@@ -115,7 +115,7 @@ const SKILL_REF_PATTERNS = [
  * by a run of exactly the same length (#437). The forms that regex let through:
  *
  *   - tilde fences (`~~~`)
- *   - fences indented by one to three spaces (common inside list items)
+ *   - fences indented by one to three spaces, or to a list item's content column
  *   - a closing fence longer than its opener
  *
  * A fence closes only on a run of the *same* marker at least as long as the
@@ -128,23 +128,56 @@ const SKILL_REF_PATTERNS = [
  */
 function stripFencedCodeBlocks(content) {
   const out = [];
-  let open = null; // { marker: '`' | '~', length: number } while inside a fence
+  let open = null; // { marker: '`' | '~', length, indent } while inside a fence
+  // A fence inside a list item is indented to that item's content column, which
+  // is 4+ once the marker is `- ` plus a nested level, or whenever a formatter
+  // aligns the block under the item. Those fences are past the three-space limit
+  // that applies at the top level, so tracking the open item's content column is
+  // what keeps them recognisable. Without it the block is never entered and its
+  // contents are scanned as prose: validate-reference-links then reads an example
+  // link out of a code sample and fails CI on a file that is correct.
+  let listIndent = 0;
+
+  const indentOf = (line) => line.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
 
   for (const line of content.split(/\r?\n/)) {
     if (open) {
-      const close = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
-      if (close && close[1][0] === open.marker && close[1].length >= open.length) {
+      const close = line.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+      if (
+        close &&
+        close[1][0] === open.marker &&
+        close[1].length >= open.length &&
+        indentOf(line) <= open.indent + 3
+      ) {
         open = null;
       }
       out.push('');
       continue;
     }
 
-    const start = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const indent = indentOf(line);
+
+    // Track the innermost open list item's content column. A non-blank line back
+    // at column zero that is not itself a marker ends the list, so a later fence
+    // is judged at the top level again.
+    if (line.trim() !== '') {
+      const item = line.match(/^[ \t]*([-*+]|\d{1,9}[.)])([ \t]+)/);
+      if (item) {
+        listIndent = indent + item[1].length + item[2].replace(/\t/g, '    ').length;
+      } else if (indent === 0) {
+        listIndent = 0;
+      }
+    }
+
+    const start = line.match(/^[ \t]*(`{3,}|~{3,})(.*)$/);
     // CommonMark: the info string of a backtick fence may not contain backticks,
     // so a line like ````js``` is inline code` is prose, not an opener.
-    if (start && !(start[1][0] === '`' && start[2].includes('`'))) {
-      open = { marker: start[1][0], length: start[1].length };
+    if (
+      start &&
+      indent <= listIndent + 3 &&
+      !(start[1][0] === '`' && start[2].includes('`'))
+    ) {
+      open = { marker: start[1][0], length: start[1].length, indent };
       out.push('');
       continue;
     }

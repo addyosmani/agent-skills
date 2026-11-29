@@ -9,7 +9,7 @@ const fs   = require('node:fs');
 const os   = require('node:os');
 const path = require('node:path');
 
-const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, frontmatterYamlErrors, lintPersonaContent } = require('./skill-lint.js');
+const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, frontmatterYamlErrors, lintPersonaContent, stripFencedCodeBlocks } = require('./skill-lint.js');
 
 const KNOWN = new Set(['alpha', 'beta']);
 
@@ -759,4 +759,65 @@ test('persona: a heading inside a fenced example after Composition is not a late
 test('persona: the Composition heading match is case-insensitive and tolerates trailing spaces', () => {
   const body = '# Persona\n\n## composition   \n\n- **Invoke via:** `/ship`.\n';
   assert.deepEqual(lintPersonaContent('code-reviewer', personaFile({ body })).errors, []);
+});
+
+// ─── Fences indented to a list item's content column ─────────────────────────
+//
+// A fenced block written under a list item is indented to that item's content
+// column. Past three spaces the top-level fence rule stops recognising it, so
+// the block was never entered and its contents were scanned as prose: an
+// example link inside a code sample reached validate-reference-links and
+// failed CI on a correct file. These assert on stripFencedCodeBlocks directly,
+// because an indented heading does not match the `^## ` required-section probe
+// the tests above use, so that harness cannot tell the two behaviours apart.
+
+/** The non-blank lines stripFencedCodeBlocks leaves behind. */
+function survivingProse(doc) {
+  return stripFencedCodeBlocks(doc).split('\n').filter(line => line.trim() !== '');
+}
+
+for (const [form, doc] of [
+  ['a backtick fence under a list item',
+   '- Item:\n\n    ```js\n    FENCED\n    ```'],
+  ['a tilde fence under a list item',
+   '- Item:\n\n    ~~~js\n    FENCED\n    ~~~'],
+  ['a fence under a numbered list item',
+   '1. Item:\n\n   ```js\n   FENCED\n   ```'],
+  ['a fence under a nested list item',
+   '- Outer:\n  - Inner:\n\n    ```js\n    FENCED\n    ```'],
+  ['a fence under a list item closed by a longer run',
+   '- Item:\n\n    ```js\n    FENCED\n    `````'],
+]) {
+  test(`${form} is stripped`, () => {
+    assert.equal(
+      survivingProse(doc).some(line => line.includes('FENCED')),
+      false,
+      `${form} leaked into prose`
+    );
+  });
+}
+
+test('an indented block at the top level is not treated as a fence', () => {
+  // CommonMark reads this as an indented code block, not a fenced one. Treating
+  // it as a fence would swallow every line until the next ``` run.
+  const doc = 'Paragraph.\n\n    ```js\n    KEPT\n    ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
+});
+
+test('a list ending returns later indented blocks to the top-level rule', () => {
+  const doc = '- Item:\n\nBack to prose.\n\n    ```js\n    KEPT\n    ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
+});
+
+test('prose after a list-indented fence is still linted', () => {
+  const doc = '- Item:\n\n    ```js\n    FENCED\n    ```\n\nAfter.';
+  const prose = survivingProse(doc);
+  assert.equal(prose.some(line => line.includes('FENCED')), false, 'fence body leaked');
+  assert.equal(prose.some(line => line.includes('After.')), true, 'prose after the fence was swallowed');
+});
+
+test('a backtick info string still disqualifies an opener inside a list', () => {
+  // ```js``` is inline code — prose, not a fence opener (CommonMark 4.5).
+  const doc = '- Item:\n\n    ```js``` inline\n    KEPT';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
 });
