@@ -782,7 +782,10 @@ for (const [form, doc] of [
   ['a tilde fence under a list item',
    '- Item:\n\n    ~~~js\n    FENCED\n    ~~~'],
   ['a fence under a numbered list item',
-   '1. Item:\n\n   ```js\n   FENCED\n   ```'],
+   '10. Item:\n\n    ```js\n    FENCED\n    ```'],
+  ['a fence under a list item indented with a tab',
+   // Two spaces then a tab reach column 4, the next tab stop, not column 6.
+   '- Item:\n\n  \t```js\n  \tFENCED\n  \t```'],
   ['a fence under a nested list item',
    '- Outer:\n  - Inner:\n\n    ```js\n    FENCED\n    ```'],
   ['a fence under a list item closed by a longer run',
@@ -814,6 +817,39 @@ test('prose after a list-indented fence is still linted', () => {
   const prose = survivingProse(doc);
   assert.equal(prose.some(line => line.includes('FENCED')), false, 'fence body leaked');
   assert.equal(prose.some(line => line.includes('After.')), true, 'prose after the fence was swallowed');
+});
+
+test('a closer is judged against its container, not the opener', () => {
+  // A top-level opener at three spaces still sits in a column-zero container,
+  // so a six-space run is content and the three-space run is the real closer.
+  const doc = '   ```md\n      ```\nSTILL-CODE\n   ```\nAFTER';
+  const prose = survivingProse(doc);
+  assert.equal(prose.some(line => line.includes('STILL-CODE')), false, 'over-indented run closed the fence');
+  assert.equal(prose.some(line => line.includes('AFTER')), true, 'prose after the real closer was swallowed');
+});
+
+test('a list marker inside a top-level indented code block opens no list', () => {
+  // Every line here is indented code. The ``` run sits where a real item's
+  // content column would be, so a fake item would turn it into a fence.
+  const doc = 'Paragraph.\n\n    - Item:\n\n      ```js\n      KEPT\n      ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
+});
+
+test('wide padding after a marker puts the content one column after it', () => {
+  // `-     code` is an item holding indented code, so its content column is 2.
+  const doc = '-     code\n\n      ```js\n      KEPT\n      ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
+});
+
+test('a dedented paragraph after a blank line ends the list item', () => {
+  const doc = '- Item:\n\n Para.\n\n    ```js\n    KEPT\n    ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('KEPT')), true);
+});
+
+test('a nested item ending returns to its parent item', () => {
+  // The fence is past the top-level limit, so only the parent's column keeps it.
+  const doc = '- Outer:\n  - Inner:\n\n  Outer again.\n\n    ```js\n    FENCED\n    ```';
+  assert.equal(survivingProse(doc).some(line => line.includes('FENCED')), false);
 });
 
 test('a backtick info string still disqualifies an opener inside a list', () => {
