@@ -85,8 +85,8 @@ jobs:
                   print(f'::error file={path}::{e}')
                   errors += 1
                   continue
-              if 'prompt' not in data:
-                  print(f'::error file={path}::missing required `prompt` key')
+              if not isinstance(data.get('prompt'), str):
+                  print(f'::error file={path}::`prompt` is missing or not a string')
                   errors += 1
           print(f'{len(paths)} TOML command files parsed, {errors} error(s)')
           sys.exit(1 if errors else 0)

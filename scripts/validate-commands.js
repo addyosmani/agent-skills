@@ -137,7 +137,7 @@ function main() {
 
   // ── Claude frontmatter validity ─────────────────────────────────────────────
   // Only the .md directory. The TOML files are parsed with Python's tomllib
-  // (and checked for a `prompt` key) by the "Parse TOML command files" step in
+  // (and checked for a string `prompt`) by the "Parse TOML command files" step in
   // .github/workflows/test-plugin-install.yml.
   console.log('\nChecking Claude command frontmatter...');
 
