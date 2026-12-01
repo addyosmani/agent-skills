@@ -577,11 +577,11 @@ test('a duplicate skips a slug occupied by an earlier literal heading', () => {
 
 // Spellings that open the right file but that sync-shared-references.js does
 // not count, so it neither writes nor keeps the copy.
-for (const [file, link, spelling] of [
-  ['SKILL.md', './references/shared/security-checklist.md', 'references/shared/security-checklist.md'],
-  ['SKILL.md', './references/shared/renamed.md', 'references/shared/renamed.md'],
-  ['references/patterns.md', 'shared/security-checklist.md', '../references/shared/security-checklist.md'],
-  ['references/patterns.md', './shared/security-checklist.md', '../references/shared/security-checklist.md'],
+for (const [file, link, advice] of [
+  ['SKILL.md', './references/shared/security-checklist.md', 'write `references/shared/security-checklist.md`'],
+  ['SKILL.md', './references/shared/renamed.md', 'write `references/shared/renamed.md`; references/renamed.md does not exist either'],
+  ['references/patterns.md', 'shared/security-checklist.md', 'write `../references/shared/security-checklist.md`'],
+  ['references/patterns.md', './shared/security-checklist.md', 'write `../references/shared/security-checklist.md`'],
 ]) {
   for (const copied of [false, true]) {
     test(`fails when ${file} links ${link} ${copied ? 'with' : 'without'} the copy present`, () => {
@@ -596,7 +596,7 @@ for (const [file, link, spelling] of [
       assert.equal(result.status, 1, result.stdout + result.stderr);
       for (const line of [3, 4]) {
         assert.ok(
-          result.stdout.includes(`L${line}: ${link} — the sync script does not see this spelling, write \`${spelling}\`\n`),
+          result.stdout.includes(`L${line}: ${link} — the sync script does not see this spelling, ${advice}\n`),
           result.stdout
         );
       }

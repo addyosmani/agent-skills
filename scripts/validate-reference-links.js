@@ -125,9 +125,10 @@ function findViolations(file, skillDir) {
       const target = path.resolve(baseDir, link);
       const spelling = sharedPrefix + name;
       if (path.dirname(target) !== sharedDir || link === spelling) continue;
+      const missing = !fs.existsSync(path.join(ROOT, 'references', name));
       // A bare `shared/x.md` may be a path in the user's own project.
-      if (!link.includes('references/') && !fs.existsSync(path.join(ROOT, 'references', name))) continue;
-      violations.push({ line: i + 1, link, target, spelling });
+      if (!link.includes('references/') && missing) continue;
+      violations.push({ line: i + 1, link, target, spelling, source: missing && `references/${name}` });
     }
   });
 
@@ -177,7 +178,7 @@ function main() {
       }
 
       console.log(`  ✗  ${toPosix(file)}`);
-      for (const { line, link, target, anchor, outside, spelling } of violations) {
+      for (const { line, link, target, anchor, outside, spelling, source } of violations) {
         errors++;
         if (anchor) {
           console.log(`       L${line}: ${link}#${anchor} — no heading in ${toPosix(target)} produces #${anchor}`);
@@ -185,7 +186,7 @@ function main() {
           continue;
         }
         if (spelling) {
-          console.log(`       L${line}: ${link} — the sync script does not see this spelling, write \`${spelling}\``);
+          console.log(`       L${line}: ${link} — the sync script does not see this spelling, write \`${spelling}\`${source ? `; ${source} does not exist either` : ''}`);
           continue;
         }
         if (outside) {
