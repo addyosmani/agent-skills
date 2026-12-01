@@ -217,6 +217,7 @@ function parseFrontmatter(content) {
  *                                    reads a nested mapping and errors
  *   \tkey: value                      tab indentation: invalid YAML whitespace
  *   description: "unterminated       an unclosed quote
+ *   description: 'don't do X'        a quote that closes before the value ends
  *   description: `skill` does X      a value opening with a YAML indicator
  *                                    (` @ % * ,) or a one-line | / > header
  *
@@ -251,12 +252,20 @@ function frontmatterYamlErrors(content) {
 
     const quote = value[0] === '"' || value[0] === "'" ? value[0] : null;
     if (quote) {
-      // An opening quote must close. `endsWith` is enough here because a
-      // trailing comment after a quoted scalar does not appear in this repo.
-      if (value.length < 2 || !value.endsWith(quote)) {
+      // An opening quote must close, and at the end of the value: a trailing
+      // comment after a quoted scalar does not appear in this repo.
+      const kind = quote === '"' ? 'double' : 'single';
+      const close = closingQuoteIndex(value);
+      if (close === -1) {
         errors.push(
-          `Frontmatter line ${lineNo} opens a ${quote === '"' ? 'double' : 'single'} quote that never closes — ` +
+          `Frontmatter line ${lineNo} opens a ${kind} quote that never closes — ` +
           `a host parsing this frontmatter as YAML rejects the whole file`
+        );
+      } else if (close !== value.length - 1) {
+        errors.push(
+          `Frontmatter line ${lineNo} has a ${kind}-quoted value whose quote closes before the end of the value — ` +
+          `a host parsing this frontmatter as YAML rejects the whole file; ` +
+          (quote === "'" ? `write an apostrophe inside single quotes as ''` : `escape a quote inside double quotes as \\"`)
         );
       }
       return;
@@ -319,6 +328,27 @@ function frontmatterYamlErrors(content) {
   });
 
   return errors;
+}
+
+/**
+ * Index of the quote that ends the quoted scalar opening `value`, or -1 when it
+ * never ends. Inside single quotes only `''` escapes; inside double quotes a
+ * backslash escapes the next character.
+ */
+function closingQuoteIndex(value) {
+  const quote = value[0];
+  for (let i = 1; i < value.length; i++) {
+    if (quote === '"' && value[i] === '\\') {
+      i++;
+    } else if (value[i] === quote) {
+      if (quote === "'" && value[i + 1] === "'") {
+        i++;
+      } else {
+        return i;
+      }
+    }
+  }
+  return -1;
 }
 
 /**
