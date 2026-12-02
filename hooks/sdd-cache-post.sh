@@ -72,17 +72,44 @@ hash_key() {
   fi
 }
 
+# SSRF guard (#295): this HEAD request runs automatically after every
+# WebFetch. Must match the pre hook's copy, which documents its limit.
+url_is_public_https() {
+  local host
+  case "$1" in https://*) ;; *) return 1 ;; esac
+  host="${1#https://}"
+  host="${host%%[/?#]*}"; host="${host##*@}"; host="${host%%:*}"
+  host=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
+  case "$host" in
+    ""|\[*) return 1 ;;                           # empty, IPv6 literal
+    0x*|*.0x*) return 1 ;;                        # hex IPv4 forms
+    *[!0-9.]*) ;;                                 # has a letter: a name
+    *) return 1 ;;                                # dotted, decimal or octal IPv4
+  esac
+  case "${host%.}" in
+    localhost|*.localhost|*.local|*.internal|metadata|metadata.*) return 1 ;;
+  esac
+  return 0
+}
+
+if ! url_is_public_https "$URL"; then
+  dbg "not a public https url, not caching"
+  exit 0
+fi
+
 CACHE_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/sdd-cache"
 mkdir -p "$CACHE_DIR"
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
-# Capture validators from the origin. Follow redirects so they match the
-# URL the agent actually talked to. Strip CR so awk's paragraph mode
-# recognises blank separators between response blocks on a redirect chain.
-HEAD_OUT=$(curl -sI -L --max-time 5 "$URL" 2>/dev/null | tr -d '\r' || true)
+# Capture validators from the origin. Redirects are not followed: a redirect
+# could aim this automatic request at an internal host, and a redirected URL
+# simply goes uncached. --max-redirs 0 still holds if a ~/.curlrc turns on
+# -L. Strip CR so awk's paragraph mode recognises blank
+# separators between response blocks.
+HEAD_OUT=$(curl -sI --proto '=https' --max-redirs 0 --max-time 5 "$URL" 2>/dev/null | tr -d '\r' || true)
 
-# Take only the final response's headers (last paragraph) to avoid picking
-# up validators from intermediate 301/302 hops.
+# Take only the final response's headers (last paragraph): an HTTPS proxy's
+# CONNECT response arrives as its own block before the origin's.
 FINAL_HEADERS=$(printf '%s' "$HEAD_OUT" | awk '
   BEGIN { RS = ""; last = "" }
   { last = $0 }
