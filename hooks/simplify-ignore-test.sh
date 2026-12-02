@@ -642,8 +642,30 @@ sql_warn=$(rt_hook_event "$PROJ" "" "" 2>&1)
 assert_eq "no false deleted warning on -- comment block" "0" "$(printf '%s' "$sql_warn" | grep -c 'was deleted by model' || true)"
 assert_eq "SQL protected block restored" "1" "$(grep -c 'SELECT 2;' "$RTSQL" || true)"
 
+# -- Test 22: no trailing newline survives Read → Edit → Stop without perl --
+# perl is not a declared dependency and is absent from minimal images; a perl
+# that fails stands in for a missing one.
+printf '\nTest 22: No-trailing-newline round trip with an edit, without perl\n'
+PROJ="$TMPDIR/rt22"; mkdir -p "$PROJ/bin"
+printf '#!/bin/sh\nexit 127\n' > "$PROJ/bin/perl"; chmod +x "$PROJ/bin/perl"
+RT="$PROJ/noperl.js"
+printf 'top\n// simplify-ignore-start\nhidden\n// simplify-ignore-end\nbottom' > "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "Read" "$RT"
+assert_eq "filtered file keeps no trailing newline" "m" "$(tail -c 1 "$RT")"
+sed 's/^bottom$/bottom edited/' "$RT" > "$PROJ/t"; printf '%s' "$(cat "$PROJ/t")" > "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "Edit" "$RT"
+PATH="$PROJ/bin:$PATH" rt_hook_event "$PROJ" "" ""
+printf 'top\n// simplify-ignore-start\nhidden\n// simplify-ignore-end\nbottom edited' > "$PROJ/expected"
+if cmp -s "$RT" "$PROJ/expected"; then
+  assert_eq "edited file restored byte-identically without perl" "identical" "identical"
 else
-  printf '\nTests 14-21 skipped: jq not available (hook no-ops without it)\n'
+  assert_eq "edited file restored byte-identically without perl" "identical" "differs"
+fi
+assert_eq "no temporary files left in the cache" "0" \
+  "$(find "$PROJ/.claude/.simplify-ignore-cache" -name '*.nnl' | wc -l | tr -d ' ')"
+
+else
+  printf '\nTests 14-22 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────

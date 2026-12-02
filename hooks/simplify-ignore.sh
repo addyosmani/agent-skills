@@ -144,10 +144,11 @@ ${line}"
     printf '%s\n' "$buf" >> "$dest"
   fi
 
-  # Preserve trailing newline status of source
+  # Preserve trailing newline status of source. $(...) drops the newline the
+  # loop added; the last line is never empty here, so nothing else is dropped.
   if [ -s "$dest" ] && [ -s "$src" ] && [ -n "$(tail -c 1 "$src")" ]; then
-    perl -pe 'chomp if eof' "$dest" > "${dest}.nnl" && \
-      cat "${dest}.nnl" > "$dest" && rm -f "${dest}.nnl"
+    local body; body=$(cat "$dest")
+    printf '%s' "$body" > "$dest"
   fi
 
   [ $count -gt 0 ] && return 0 || return 1
@@ -228,10 +229,10 @@ expand_file() {
     ;; esac
     printf '%s\n' "$line" >> "$dest"
   done < "$src"
-  # Preserve trailing newline status
+  # Preserve trailing newline status (see filter_file)
   if [ -s "$dest" ] && [ -s "$src" ] && [ -n "$(tail -c 1 "$src")" ]; then
-    perl -pe 'chomp if eof' "$dest" > "${dest}.nnl" && \
-      cat "${dest}.nnl" > "$dest" && rm -f "${dest}.nnl"
+    local body; body=$(cat "$dest")
+    printf '%s' "$body" > "$dest"
   fi
   # Warn if model deleted a protected block entirely
   for bf in "$CACHE/${fid}".block.*; do
