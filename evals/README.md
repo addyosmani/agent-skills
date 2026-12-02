@@ -48,6 +48,13 @@ not prove use: add a trace expectation when opening a reference matters.
 
 The executor runs with an explicit permission mode (`--permission-mode acceptEdits` plus a pre-approved tool list) so execution evals can genuinely edit files, run commands, inspect diffs, and make commits rather than being denied and narrating instead. Traces are fenced as untrusted data in the grader prompt and piped to the grader over stdin (they can be megabytes; argv would hit the OS argument-size limit), executor and grader calls carry timeouts, and grader output is validated as JSON before being written to `evals/results/` (gitignored) in skill-creator's `grading.json` shape. Discipline skills also include pressure cases for time pressure, sunk cost, and authority pressure; these verify that the workflow still holds when the prompt argues for skipping it.
 
+The throwaway repository is a working directory, not a sandbox. The pre-approved
+tools include `Bash`, `WebFetch`, and `WebSearch`, so the executor can reach
+anything your user account can: files outside the workspace, credentials in the
+environment or home directory, and the network. Run Tier 3 evals in a container
+or VM without credentials you would not hand to an untrusted prompt. The
+deterministic tiers never call the agent and need no containment.
+
 Only completed executor streams reach the grader: require an explicit successful
 terminal result, no permission denials, and a returned observation for every tool
 call. A returned failed probe may still recover before completion. Failed or
