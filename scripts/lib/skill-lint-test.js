@@ -416,7 +416,8 @@ test('starts that YAML accepts are deliberately NOT rejected', () => {
     '-hyphenated is fine',        // a dash not followed by a space
     'Designs `alpha` things',     // a backtick anywhere but the first character
     'Designs @team things',       // an at sign anywhere but the first character
-    '#not-a-comment-here',
+    // `#not-a-comment-here` used to be listed here as a value YAML accepts. It
+    // parses, but as a comment, so the value is null; see the ` #` tests below.
     '&anchor-like but valid',     // `&foo` parses; only `& ` is an indicator
     '[a, b]',                     // a flow sequence is valid, so `[` stays allowed
     // `{a: b}` is valid YAML too, and `{` is likewise not flagged here — but it
@@ -474,6 +475,69 @@ test('the error names the line so the fix is obvious', () => {
     KNOWN,
   );
   assert.match(yamlErrors(result)[0], /^Frontmatter line 4 /);
+});
+
+// ── ` #` in an unquoted value starts a YAML comment ──────────────────────────
+// PyYAML and psych both read `description: Builds alphas #fast. Use when X` as
+// `Builds alphas`, and `description: #alpha` as null. The lint has to judge the
+// value a host will see, not the raw line, or a description can lose its trigger
+// (or vanish) while CI stays green.
+
+const triggerErrors = result => result.errors.filter(e => /no 'when to use' trigger/.test(e));
+
+test('a " #" in an unquoted description cuts the value where YAML does', () => {
+  const result = lintSkillContent(
+    'alpha',
+    fmLines('description: Designs alphas #fast. Use when building one.'),
+    KNOWN,
+  );
+  // YAML sees `Designs alphas`, which has no trigger.
+  assert.equal(triggerErrors(result).length, 1, result.errors.join('\n'));
+});
+
+test('an unquoted description starting with "#" is empty to YAML', () => {
+  const result = lintSkillContent(
+    'alpha',
+    fmLines('description: #alpha designs things. Use when building one.'),
+    KNOWN,
+  );
+  assert.ok(
+    result.errors.includes("Frontmatter missing required field: 'description'"),
+    result.errors.join('\n'),
+  );
+});
+
+test('a trailing comment is not part of the name or the colon check', () => {
+  // Both lines are valid YAML; the comment must not leak into either rule.
+  const result = lintSkillContent(
+    'alpha',
+    withAllSections([
+      '---',
+      'name: alpha # matches the directory',
+      'description: Designs alphas. Use when building one. # note: keep it short',
+      '---',
+    ].join('\n')),
+    KNOWN,
+  );
+  assert.deepEqual(result.errors, []);
+});
+
+test('parseFrontmatter drops a YAML comment but keeps a "#" inside a word or quotes', () => {
+  const content = [
+    '---',
+    'name: alpha # comment',
+    'description: Use when writing C# or F#, see issue#12',
+    'license: "MIT #1"',
+    'compatibility: #all',
+    '---',
+    '',
+  ].join('\n');
+  assert.deepEqual(parseFrontmatter(content), {
+    name: 'alpha',
+    description: 'Use when writing C# or F#, see issue#12',
+    license: 'MIT #1',
+    compatibility: '',
+  });
 });
 
 // ─── Context budget ──────────────────────────────────────────────────────────

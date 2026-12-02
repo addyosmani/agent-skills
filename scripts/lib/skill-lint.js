@@ -173,9 +173,23 @@ function topLevelFrontmatterKeys(content) {
 }
 
 /**
+ * YAML ends an unquoted value at a `#` that starts it or follows a space or
+ * tab: the rest of the line is a comment. So `description: Builds X #fast. Use
+ * when Y` is `Builds X` to every host, and `description: #X` is null. A `#`
+ * inside a word (`C#`, `issue#12`) is plain text. Quoted values are returned
+ * unchanged.
+ */
+function stripPlainComment(value) {
+  if (value[0] === '"' || value[0] === "'") return value;
+  const at = value.search(/(^|[ \t])#/);
+  return at === -1 ? value : value.slice(0, at).trimEnd();
+}
+
+/**
  * Parse YAML-style frontmatter from the top of a markdown file.
  * Returns a key→value object, or null if no frontmatter block found.
- * Values are stripped of surrounding quotes.
+ * Values are stripped of surrounding quotes, and an unquoted value loses a
+ * trailing YAML comment, so the rules below judge what a host will read.
  */
 function parseFrontmatter(content) {
   const match = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n/);
@@ -187,7 +201,7 @@ function parseFrontmatter(content) {
     const m = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
     if (!m) continue;
     const key   = m[1];
-    const value = m[2].trim().replace(/^['"]|['"]$/g, '');
+    const value = stripPlainComment(m[2].trim()).replace(/^['"]|['"]$/g, '');
     result[key] = value;
   }
   return result;
@@ -246,7 +260,7 @@ function frontmatterYamlErrors(content) {
 
     const colonIdx = line.indexOf(':');
     if (colonIdx === -1) return;
-    const value = line.slice(colonIdx + 1).trim();
+    const value = stripPlainComment(line.slice(colonIdx + 1).trim());
     if (!value) return;
 
     const quote = value[0] === '"' || value[0] === "'" ? value[0] : null;
@@ -269,7 +283,7 @@ function frontmatterYamlErrors(content) {
     // rejected — a guard that flags valid frontmatter gets switched off.
     //
     // Deliberately not rejected, because each parses cleanly: `:` or `-` when NOT
-    // followed by a space (`:platform`, `-hyphenated`), `#`, `&anchor`, and
+    // followed by a space (`:platform`, `-hyphenated`), `&anchor`, and
     // `[`/`{`, which begin valid flow collections — `[a, b]` and `{a: b}` both
     // parse, so flagging the opening bracket would reject valid frontmatter.
     //
