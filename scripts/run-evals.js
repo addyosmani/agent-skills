@@ -120,12 +120,18 @@ const TOKEN_ALIASES = new Map(
   }),
 );
 
+// Tokens of two characters or fewer are dropped as noise, except these
+// domain acronyms users type and skill names carry ("ci-cd-and-automation",
+// "frontend-ui-engineering"); see #833. A short alias key also needs an entry
+// here, since the length filter runs before TOKEN_ALIASES.
+const SHORT_TERMS = new Set(['ui', 'ux', 'ci', 'cd', 'pr', 'db', 'qa']);
+
 function tokenize(text) {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9\s-]/g, ' ')
     .split(/[\s-]+/)
-    .filter((t) => t.length > 2 && !STOP.has(t))
+    .filter((t) => (t.length > 2 || SHORT_TERMS.has(t)) && !STOP.has(t))
     .map((t) => stem(TOKEN_ALIASES.get(t) || t));
 }
 
