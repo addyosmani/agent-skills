@@ -23,7 +23,7 @@
         "top_k": 3
       },
       {
-        "prompt": "Write a failing JUnit test for this Java service bug before fixing it",
+        "prompt": "Fix this bug in our Java service: tasks completed yesterday are still showing as pending",
         "top_k": 3
       }
     ],
