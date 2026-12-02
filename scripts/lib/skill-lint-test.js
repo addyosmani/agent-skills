@@ -135,6 +135,27 @@ test('a description whose only triggers are negated is rejected regardless of ho
   assert.match(errors[0], /no 'when to use' trigger/);
 });
 
+test('a negated trigger with a curly apostrophe or extra spaces is still negated', () => {
+  for (const negated of [
+    'Don\u2019t use when building betas.',
+    'Don\u2019t use this when building betas.',
+    'Do not  use when building betas.',
+    'Do  not use when building betas.',
+    'Never\tuse when building betas.',
+  ]) {
+    const content = withAllSections(
+      ['---', 'name: alpha', `description: Designs alphas. ${negated}`, '---'].join('\n')
+    );
+    const { errors } = lintSkillContent('alpha', content, KNOWN);
+    assert.equal(errors.length, 1, negated);
+    assert.match(errors[0], /no 'when to use' trigger/, negated);
+  }
+  const control = withAllSections(
+    ['---', 'name: alpha', 'description: Designs alphas. Don\u2019t use when building betas. Use when building alphas.', '---'].join('\n')
+  );
+  assert.deepEqual(lintSkillContent('alpha', control, KNOWN).errors, []);
+});
+
 test('reports frontmatter name that disagrees with the directory', () => {
   const content = withAllSections(
     ['---', 'name: beta', 'description: Designs alphas. Use when building one.', '---'].join('\n')

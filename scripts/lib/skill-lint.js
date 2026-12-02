@@ -59,9 +59,11 @@ const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // (docs/skill-anatomy.md → Required). Accept the canonical "Use when …"
 // plus the equivalent "Use before/after/during …" phrasings in use today.
 // Reject negated forms ("Do not use when …", "Don't use when …") — those
-// describe exclusions, not trigger conditions.
+// describe exclusions, not trigger conditions. The negation accepts a curly
+// apostrophe and any whitespace before "use": a form it misses still holds a
+// "use when" that the trigger matches.
 const DESCRIPTION_TRIGGER        = /\buse (this )?when\b|\buse (before|after|during)\b/i;
-const DESCRIPTION_TRIGGER_NEGATE = /\b(do not|don't|never) use (this )?(when|before|after|during)\b/i;
+const DESCRIPTION_TRIGGER_NEGATE = /\b(do\s+not|don['\u2019]t|never)\s+use (this )?(when|before|after|during)\b/i;
 // Same pattern, global — used to strip *every* negated clause before checking
 // whether a positive trigger remains. Without /g only the first is removed, so
 // a description carrying two or more negated clauses and no positive one would
