@@ -21,6 +21,10 @@
       {
         "prompt": "Rework the profile page into reusable components with proper state management",
         "top_k": 3
+      },
+      {
+        "prompt": "The UI looks broken on mobile",
+        "top_k": 1
       }
     ],
     "negative": [
