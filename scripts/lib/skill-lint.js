@@ -115,7 +115,7 @@ const SKILL_REF_PATTERNS = [
  * by a run of exactly the same length (#437). The forms that regex let through:
  *
  *   - tilde fences (`~~~`)
- *   - fences indented by one to three spaces (common inside list items)
+ *   - fences indented by one to three spaces, or to a list item's content column
  *   - a closing fence longer than its opener
  *
  * A fence closes only on a run of the *same* marker at least as long as the
@@ -128,23 +128,79 @@ const SKILL_REF_PATTERNS = [
  */
 function stripFencedCodeBlocks(content) {
   const out = [];
-  let open = null; // { marker: '`' | '~', length: number } while inside a fence
+  // { marker: '`' | '~', length, container } while inside a fence. `container`
+  // is the content column of the list item the fence opened in (0 at the top
+  // level); the closer's three-space allowance is measured from there.
+  let open = null;
+  // A fence inside a list item is indented to that item's content column, which
+  // is 4+ once the marker is `- ` plus a nested level, or whenever a formatter
+  // aligns the block under the item. Those fences are past the three-space limit
+  // that applies at the top level, so tracking the open items' content columns
+  // is what keeps them recognisable. Without it the block is never entered and
+  // its contents are scanned as prose: validate-reference-links then reads an
+  // example link out of a code sample and fails CI on a file that is correct.
+  const items = []; // content columns of the open list items, innermost last
+  const listIndent = () => (items.length ? items[items.length - 1] : 0);
+  let previousBlank = false;
+
+  // Column reached after `ws` when starting at `from`; a tab advances to the
+  // next four-column stop rather than by a fixed four.
+  const columnAfter = (ws, from = 0) => {
+    let col = from;
+    for (const ch of ws) col = ch === '\t' ? col + 4 - (col % 4) : col + 1;
+    return col;
+  };
+  const indentOf = (line) => columnAfter(line.match(/^[ \t]*/)[0]);
 
   for (const line of content.split(/\r?\n/)) {
     if (open) {
-      const close = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
-      if (close && close[1][0] === open.marker && close[1].length >= open.length) {
+      const close = line.match(/^[ \t]*(`{3,}|~{3,})[ \t]*$/);
+      if (
+        close &&
+        close[1][0] === open.marker &&
+        close[1].length >= open.length &&
+        indentOf(line) <= open.container + 3
+      ) {
         open = null;
       }
       out.push('');
       continue;
     }
 
-    const start = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    const indent = indentOf(line);
+    const blank = line.trim() === '';
+
+    // Track the open list items. A marker only counts within the current
+    // container's three-space allowance; past that it is indented code, and a
+    // `- ` there must not open a list. One to four spaces of padding set the
+    // content column; wider padding (or none, on an empty item) means one.
+    // After a blank line, a less-indented line closes the items it is outside
+    // of, and a non-marker line back at column zero ends the list entirely.
+    if (!blank) {
+      const item = line.match(/^([ \t]*)([-*+]|\d{1,9}[.)])([ \t]+|$)/);
+      if (item && indent <= listIndent() + 3) {
+        while (items.length && listIndent() > indent) items.pop();
+        const markerEnd = indent + item[2].length;
+        const padding = columnAfter(item[3], markerEnd) - markerEnd;
+        const rest = line.slice(item[0].length).trim();
+        items.push(markerEnd + (padding >= 1 && padding <= 4 && rest !== '' ? padding : 1));
+      } else if (indent === 0) {
+        items.length = 0;
+      } else if (previousBlank) {
+        while (items.length && listIndent() > indent) items.pop();
+      }
+    }
+    previousBlank = blank;
+
+    const start = line.match(/^[ \t]*(`{3,}|~{3,})(.*)$/);
     // CommonMark: the info string of a backtick fence may not contain backticks,
     // so a line like ````js``` is inline code` is prose, not an opener.
-    if (start && !(start[1][0] === '`' && start[2].includes('`'))) {
-      open = { marker: start[1][0], length: start[1].length };
+    if (
+      start &&
+      indent <= listIndent() + 3 &&
+      !(start[1][0] === '`' && start[2].includes('`'))
+    ) {
+      open = { marker: start[1][0], length: start[1].length, container: listIndent() };
       out.push('');
       continue;
     }
