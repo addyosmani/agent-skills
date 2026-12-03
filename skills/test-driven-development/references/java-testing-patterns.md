@@ -1,6 +1,6 @@
 # Testing Patterns Reference (Java)
 
-Java testing patterns — JUnit 5, AssertJ, a fake repository, and Spring Boot's MockMvc — illustrating the universal principles from the `test-driven-development` skill. It is the Java counterpart of the JavaScript/TypeScript reference in `shared/testing-patterns.md`, using the same `TaskService` scenario.
+Java testing patterns — JUnit 5, AssertJ, a fake repository, and Spring Boot's MockMvc — illustrating the universal principles from the `test-driven-development` skill. It is the Java counterpart of the JavaScript/TypeScript reference in `../references/shared/testing-patterns.md`, using the same `TaskService` scenario.
 
 The conventions below follow practitioner-maintained Java code, notably the test suite of [seed4j](https://github.com/seed4j/seed4j) (JUnit 5, AssertJ, Maven, Spring Boot). They are a starting point: **the repository's existing tests win.** If neighboring tests use Mockito-heavy style, Hamcrest, TestNG, or Kotlin, match them and use this file only for the principles.
 
