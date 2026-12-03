@@ -47,11 +47,40 @@ hash_key() {
   fi
 }
 
+# SSRF guard (#295): the revalidation request runs automatically on every
+# WebFetch, so only send it to a named public https host. Must match the
+# post hook's copy.
+# shortcut: matches the URL text, not the resolved address, so a public name
+# that resolves to a private IP still passes; resolve and check the IP if
+# these hooks ever run with access to sensitive internal services.
+url_is_public_https() {
+  local host
+  case "$1" in https://*) ;; *) return 1 ;; esac
+  host="${1#https://}"
+  host="${host%%[/?#]*}"; host="${host##*@}"; host="${host%%:*}"
+  host=$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')
+  case "$host" in
+    ""|\[*) return 1 ;;                           # empty, IPv6 literal
+    0x*|*.0x*) return 1 ;;                        # hex IPv4 forms
+    *[!0-9.]*) ;;                                 # has a letter: a name
+    *) return 1 ;;                                # dotted, decimal or octal IPv4
+  esac
+  case "${host%.}" in
+    localhost|*.localhost|*.local|*.internal|metadata|metadata.*) return 1 ;;
+  esac
+  return 0
+}
+
 CACHE_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.claude/sdd-cache"
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
 if [ ! -f "$CACHE_FILE" ]; then dbg "no cache file at $CACHE_FILE, exit"; exit 0; fi
 dbg "cache file exists: $CACHE_FILE"
+
+if ! url_is_public_https "$URL"; then
+  dbg "not a public https url, bypass without revalidating"
+  exit 0
+fi
 
 FETCHED_AT=$(jq -r '.fetched_at // 0' "$CACHE_FILE" 2>/dev/null || echo 0)
 ORIGINAL_PROMPT=$(jq -r '.prompt // empty' "$CACHE_FILE" 2>/dev/null || true)
@@ -69,7 +98,7 @@ HEADERS=()
 [ -n "$LAST_MOD" ] && HEADERS+=(-H "If-Modified-Since: $LAST_MOD")
 
 STATUS=$(curl -sI -o /dev/null -w "%{http_code}" \
-  --max-time 5 -L \
+  --max-time 5 --proto '=https' --max-redirs 0 \
   "${HEADERS[@]}" \
   "$URL" 2>/dev/null || echo "000")
 dbg "revalidation HEAD status=$STATUS"

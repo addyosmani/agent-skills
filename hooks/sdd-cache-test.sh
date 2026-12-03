@@ -5,9 +5,9 @@
 #   CURL_STUB_STATUS  — printed when the hook probes a status code (pre hook,
 #                       invoked with -w); defaults to 000
 #   CURL_STUB_HEADERS — printed for header captures (post hook, no -w)
-# Every test URL is a public https:// host and every seeded cache entry uses
-# a fresh fetched_at, so the suite passes both with and without the SSRF /
-# TTL hardening of the hooks (issue #295).
+#   CURL_STUB_LOG     — if set, each invocation's arguments are appended here
+# Every seeded cache entry uses a fresh fetched_at, so the suite does not
+# depend on a TTL cap (issue #295).
 #
 # Run: bash hooks/sdd-cache-test.sh
 
@@ -30,6 +30,7 @@ cat > "$STUB_BIN/curl" <<'EOF'
 #!/bin/bash
 # Deterministic curl replacement. -w present => status probe (pre hook),
 # otherwise header capture (post hook).
+[ -n "${CURL_STUB_LOG:-}" ] && printf '%s\n' "$*" >> "$CURL_STUB_LOG"
 has_w=0
 for a in "$@"; do [ "$a" = "-w" ] && has_w=1; done
 if [ $has_w -eq 1 ]; then
@@ -72,6 +73,7 @@ run_hook() {
     CLAUDE_PROJECT_DIR="$proj" PATH="$STUB_BIN:$PATH" \
     CURL_STUB_STATUS="${CURL_STUB_STATUS:-000}" \
     CURL_STUB_HEADERS="${CURL_STUB_HEADERS:-}" \
+    CURL_STUB_LOG="${CURL_STUB_LOG:-}" \
     bash "hooks/$script" 2>&1 >/dev/null) || RC=$?
 }
 
@@ -261,6 +263,45 @@ if [ -f "$CF" ]; then
   assert_eq "large response retains validator" '"large-etag"' "$(jq -r '.etag' "$CF")"
 fi
 assert_eq "no temporary cache files remain" "0" "$(find "$P/.claude/sdd-cache" -name '*.tmp' | wc -l | tr -d ' ')"
+
+# ── Test 17: SSRF guard — non-public URLs never reach curl (#295) ─────────
+printf '\nTest 17: non-public URLs are neither probed nor cached\n'
+for bad in \
+  "http://docs.example.com/guide" \
+  "https://169.254.169.254/latest/meta-data/" \
+  "https://127.0.0.1:8080/admin" \
+  "https://2130706433/" \
+  "https://0x7f000001/" \
+  "https://0177.0.0.1/" \
+  "https://[::1]/" \
+  "https://LocalHost./" \
+  "https://api.localhost/" \
+  "https://metadata.google.internal/computeMetadata/v1/" \
+  "https://printer.local/" \
+  "https://docs.example.com@10.0.0.1/" \
+  "file:///etc/passwd"; do
+  P=$(mktemp -d "$TMPDIR/t17.XXXXXX")
+  LOG="$P/curl.log"
+  CURL_STUB_LOG="$LOG" CURL_STUB_HEADERS='HTTP/2 200
+etag: "e"' run_hook sdd-cache-post.sh "$P" "$(post_input "$bad" "body")"
+  seed_entry "$P" "$bad" "poisoned"
+  CURL_STUB_LOG="$LOG" CURL_STUB_STATUS=304 run_hook sdd-cache-pre.sh "$P" "$(pre_input "$bad")"
+  assert_eq "$bad: pre not served" "0" "$RC"
+  assert_eq "$bad: curl never called" "0" "$([ -s "$LOG" ] && echo 1 || echo 0)"
+done
+
+# ── Test 18: curl is pinned to https and never follows redirects ──────────
+printf '\nTest 18: revalidation and capture requests do not follow redirects\n'
+P="$TMPDIR/t18"; mkdir -p "$P"
+LOG="$P/curl.log"
+CURL_STUB_LOG="$LOG" CURL_STUB_HEADERS='HTTP/2 200
+etag: "e"' run_hook sdd-cache-post.sh "$P" "$(post_input "$URL" "body")"
+CURL_STUB_LOG="$LOG" CURL_STUB_STATUS=304 run_hook sdd-cache-pre.sh "$P" "$(pre_input "$URL")"
+assert_eq "public URL still served" "2" "$RC"
+assert_eq "both hooks called curl" "2" "$(wc -l < "$LOG" | tr -d ' ')"
+assert_eq "every call pins --proto =https" "2" "$(grep -c -- "--proto =https" "$LOG")"
+assert_eq "every call sets --max-redirs 0" "2" "$(grep -c -- "--max-redirs 0" "$LOG")"
+assert_eq "no call follows redirects (-L)" "0" "$(grep -cE -- '(^| )-L( |$)' "$LOG" || true)"
 
 # ── Summary ──────────────────────────────────────────────────────────────
 printf '\n══════════════════════════════════════════\n'
