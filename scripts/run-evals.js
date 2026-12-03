@@ -52,6 +52,9 @@ const GRADER_TIMEOUT_MS = 5 * 60 * 1000;
 // tokens; review this list if your fixtures invoke anything unusual.
 const EXECUTOR_TOOLS = 'Read,Glob,Grep,Edit,Write,Bash,WebFetch,WebSearch';
 
+// Keeps the contributor's ~/.claude (CLAUDE.md, rules, skills, plugins, hooks, MCP) out of scored runs.
+const ISOLATION_FLAGS = ['--setting-sources', '', '--strict-mcp-config', '--disable-slash-commands'];
+
 // Required minimums per case file (evals/README.md).
 const MIN_POSITIVE = 3;
 const MIN_NEGATIVE = 2;
@@ -610,7 +613,7 @@ function gradeTrace(trace, ev, model) {
   // argv, or it would blow past the OS argument-size limit (E2BIG).
   let raw;
   try {
-    raw = execFileSync('claude', ['-p', ...(model ? ['--model', model] : [])], { input: graderPrompt, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
+    raw = execFileSync('claude', ['-p', ...ISOLATION_FLAGS, ...(model ? ['--model', model] : [])], { input: graderPrompt, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: GRADER_TIMEOUT_MS });
   } catch (error) {
     // A timeout or crash is an ungraded outcome, not an exception: callers
     // keep the evidence (the run's trace, a record's attempt) and continue.
@@ -675,7 +678,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       const artifact = kind === 'dialogue'
         ? 'dialogue transcript; no fixture required'
         : `execution trace in workspace + ${fixtures} fixture(s)`;
-      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
+      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
       if (model) console.log(`[dry-run] executor and grader model: ${model}`);
       if (record) console.log('[dry-run] save generation record before grading, listing the staged skill resources');
       continue;
@@ -710,7 +713,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
     try {
       trace = execFileSync(
         'claude',
-        ['-p', '--verbose', '--output-format', 'stream-json',
+        ['-p', ...ISOLATION_FLAGS, '--verbose', '--output-format', 'stream-json',
           '--permission-mode', 'acceptEdits',
           '--allowedTools', EXECUTOR_TOOLS,
           '--add-dir', resources.root,

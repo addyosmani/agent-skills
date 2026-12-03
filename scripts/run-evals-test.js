@@ -97,6 +97,7 @@ function runBehavioralWithGrading(root, raw, options = {}) {
       if (command !== 'claude') return execute(command, args, settings);
       const executor = args.includes('--output-format');
       fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-calls.txt'))}, executor ? 'executor\\n' : 'grader\\n');
+      fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-args.jsonl'))}, JSON.stringify(args) + '\\n');
       if (executor) { ${options.onExecute || ''} }
       if (executor && ${JSON.stringify(Boolean(options.error))}) throw Object.assign(new Error('executor failed'), ${JSON.stringify(options.error || {})});
       return executor ? ${JSON.stringify(options.trace ?? '{"type":"result","subtype":"success","is_error":false,"result":"done"}\n')} : ${JSON.stringify(raw)};
@@ -479,6 +480,23 @@ test('behavioral CLI still publishes valid grading without a rejection diagnosti
   }
 });
 
+test('executor and grader run without the contributor user config', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, { execution: true });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const calls = fs.readFileSync(path.join(root, 'claude-args.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    assert.equal(calls.length, 2);
+    for (const args of calls) {
+      assert.equal(args[args.indexOf('--setting-sources') + 1], '', JSON.stringify(args));
+      assert.ok(args.includes('--strict-mcp-config'), JSON.stringify(args));
+      assert.ok(args.includes('--disable-slash-commands'), JSON.stringify(args));
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('accepts a complete and consistent grader result', () => {
   const raw = JSON.stringify({
     expectations: [
@@ -735,6 +753,7 @@ test('dry-runs a fixtureless dialogue eval', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /dialogue transcript/);
   assert.match(result.stdout, /--add-dir <staged skill resources>/);
+  assert.match(result.stdout, /claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands /);
 });
 
 test('enforces the configured rank-1 floor', () => {
