@@ -353,6 +353,39 @@ test('an unterminated quote is rejected', () => {
   assert.match(yamlErrors(result)[0], /never closes/);
 });
 
+// The quote has to close at the end of the value, not just somewhere. An
+// apostrophe inside single quotes ends the scalar early unless it is doubled,
+// and so does a bare `"` inside double quotes. Each case below was checked
+// against PyYAML and ruby psych.
+for (const [label, value] of [
+  ['an apostrophe inside single quotes', "description: 'Use when you don't know what to build'"],
+  ['a bare double quote inside double quotes', 'description: "Use when the "fast" path breaks"'],
+]) {
+  test(`${label} is rejected`, () => {
+    const result = lintSkillContent('alpha', fmLines(value), KNOWN);
+    assert.equal(yamlErrors(result).length, 1);
+    assert.match(yamlErrors(result)[0], /closes before the end of the value/);
+  });
+}
+
+test('a double quote escaped away at the end of the value never closes', () => {
+  const result = lintSkillContent('alpha', fmLines('description: "Use when a path ends in \\"'), KNOWN);
+  assert.equal(yamlErrors(result).length, 1);
+  assert.match(yamlErrors(result)[0], /never closes/);
+});
+
+test('escaped quotes inside a quoted value are accepted', () => {
+  for (const value of [
+    "description: 'Use when it''s fine'",
+    'description: "Use when a \\"quoted\\" word appears"',
+    'description: "Use when a path ends in \\\\"',
+    "description: 'Use when a path ends in \\'",
+  ]) {
+    const result = lintSkillContent('alpha', fmLines(value), KNOWN);
+    assert.deepEqual(yamlErrors(result), [], value);
+  }
+});
+
 // A plain (unquoted) YAML scalar may not BEGIN with certain indicator characters.
 // The set below was not read off the spec — it was measured against js-yaml, both
 // with and without a following space, and only characters invalid in *both* forms
