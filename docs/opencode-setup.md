@@ -42,8 +42,6 @@ mkdir -p .opencode/skills
 cp -r .claude/skills/<skill-name> .opencode/skills/
 ```
 
-> **Note:** Per-skill installs copy only the skill directory itself. If a skill references shared files under `references/`, copy those into the installed skill directory or install the whole pack. See [#361](https://github.com/addyosmani/agent-skills/issues/361) for background.
-
 ### Option 2: Clone this repository
 
 1. Clone the repository:
@@ -247,7 +245,6 @@ These rules are enforced by your project's `AGENTS.md`, not by the copy of the s
 
 - Skill invocation depends on model compliance.
 - OpenCode does not install skills automatically; copy or install the directories you need.
-- If a skill references files under `references/`, you may need to copy those as well when installing manually.
 
 ## Summary
 
