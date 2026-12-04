@@ -15,7 +15,7 @@
         "top_k": 3
       },
       {
-        "prompt": "What do you think of this idea: a Slack bot that nags people about stale PRs?",
+        "prompt": "Is it worth building a Slack bot that nags people about stale PRs?",
         "top_k": 3
       }
     ],
