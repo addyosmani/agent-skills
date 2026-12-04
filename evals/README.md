@@ -51,6 +51,8 @@ not prove use: add a trace expectation when opening a reference matters.
 
 The executor runs with an explicit permission mode (`--permission-mode acceptEdits` plus a pre-approved tool list) so execution evals can genuinely edit files, run commands, inspect diffs, and make commits rather than being denied and narrating instead. Executor and grader both run with `--setting-sources "" --strict-mcp-config --disable-slash-commands`, so the contributor's own `~/.claude` setup (CLAUDE.md, rules, skills, plugins, hooks, MCP servers) stays out of the run and two people scoring the same case measure the same skill; the skill under test still arrives through `--append-system-prompt`. Traces are fenced as untrusted data in the grader prompt and piped to the grader over stdin (they can be megabytes; argv would hit the OS argument-size limit), executor and grader calls carry timeouts, and grader output is validated as JSON before being written to `evals/results/` (gitignored) in skill-creator's `grading.json` shape. Discipline skills also include pressure cases for time pressure, sunk cost, and authority pressure; these verify that the workflow still holds when the prompt argues for skipping it.
 
+Because these runs ignore settings files, provider variables set in the `env` block of settings.json (`ANTHROPIC_BASE_URL`, `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` and the like) must be exported in your shell instead.
+
 Only completed executor streams reach the grader: require an explicit successful
 terminal result, no permission denials, and a returned observation for every tool
 call. A returned failed probe may still recover before completion. Failed or
