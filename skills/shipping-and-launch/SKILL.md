@@ -187,48 +187,49 @@ Client metrics:
 
 ### Error Reporting
 
+```svelte
+<!-- src/routes/+error.svelte — route-level error boundary -->
+<script lang="ts">
+  import { page } from '$app/state';
+</script>
+
+<ErrorFallback
+  status={page.status}
+  message={page.error?.message ?? 'Something went wrong'}
+  onretry={() => location.reload()}
+/>
+```
+
 ```typescript
-// Set up error boundary with reporting
-class ErrorBoundary extends React.Component<React.PropsWithChildren> {
-  state = { hasError: false };
+// src/hooks.client.ts — client error reporting hook
+import type { HandleClientError } from '@sveltejs/kit';
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
+export const handleError: HandleClientError = ({ error, status }) => {
+  reportError(error, {
+    status,
+    page: window.location.pathname,
+  });
+  return { message: 'Something went wrong' };
+};
 
-  componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // Report to error tracking service
+// src/hooks.server.ts — server error reporting hook (never leak internals)
+import type { HandleServerError } from '@sveltejs/kit';
+
+export const handleError: HandleServerError = ({ error, event, status }) => {
+  if (status >= 500) {
     reportError(error, {
-      componentStack: info.componentStack,
-      userId: getCurrentUser()?.id,
-      page: window.location.pathname,
+      method: event.request.method,
+      url: event.url.pathname,
+      userId: event.locals.user?.id,
     });
   }
-
-  render() {
-    if (this.state.hasError) {
-      return <ErrorFallback onRetry={() => this.setState({ hasError: false })} />;
-    }
-    return this.props.children;
-  }
-}
-
-// Server-side error reporting
-app.use((err: Error & { status?: number }, req: Request, res: Response, next: NextFunction) => {
-  if (err.status && err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: { code: 'CLIENT_ERROR', message: err.message } });
-
-  reportError(err, {
-    method: req.method,
-    url: req.url,
-    userId: req.user?.id,
-  });
-
-  // Don't expose internals to users
-  res.status(500).json({
-    error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
-  });
-});
+  return { message: 'Something went wrong' };
+};
 ```
+
+**Environment & mobile release checks:**
+- Verify all variables declared in `src/env.ts` (`defineEnvVars`) pass schema validation in the target environment, and that Capacitor/static client vars are marked `{ public: true, static: true }` (see `references/shared/sveltekit-patterns.md`).
+- For Capacitor iOS/Android releases, also run the release checklist in `skills/capacitor-mobile/SKILL.md`.
 
 ### Post-Launch Verification
 

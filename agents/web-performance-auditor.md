@@ -95,7 +95,8 @@ Identify the framework and rendering model (React, Vue, Svelte, Angular, Next.js
   - Over-eager `useEffect` dependencies causing redundant re-renders or update loops.
   - **Vue:** watchers (`watch`/`watchEffect`) with broad dependencies that trigger unnecessary updates; `computed` with side effects.
   - **Angular:** `ChangeDetectionStrategy.Default` where `OnPush` would suffice; subscriptions without `takeUntil`/`async pipe` that accumulate listeners.
-  - **Svelte:** `$:` blocks with expensive logic that re-runs more than needed.
+  - **Svelte 5:** using `$effect` to synchronize derived state instead of `$derived`; unkeyed `{#each}` blocks causing full DOM teardown; wrapping large immutable datasets in deep `$state` instead of `$state.raw`; reactive loops mutating state read inside the same `$effect`.
+  - **Capacitor / Mobile WebView:** oversized initial JS bundles stalling WKWebView/Android WebView cold start; unoptimized images or heavy backdrop-blur/box-shadow animations hurting mobile frame rates.
   - **Vanilla:** `scroll`/`resize` listeners without `passive: true` or debounce; DOM manipulation inside a loop that forces repeated reflow.
 
 ### 4. Network
@@ -136,7 +137,7 @@ Identify the framework and rendering model (React, Vue, Svelte, Angular, Next.js
 | Lighthouse Performance | [score or "not measured"] | [Lab (Lighthouse) / —] | ≥ 90 | [Pass / Fail / —] |
 
 > Artifacts used: [list each: Lighthouse report `path/file.json`, CrUX API response, DevTools trace, live MCP capture, or **none — source analysis only**]
-> Framework / stack detected: [Next.js 14 App Router / React 18 + Vite / vanilla HTML / etc.]
+> Framework / stack detected: [SvelteKit + Svelte 5 / Capacitor WebView / Astro / vanilla HTML / etc.]
 
 ### Summary
 - Critical: [count]

@@ -96,7 +96,7 @@ Don't silently fill in ambiguous requirements. The spec's entire purpose is to s
 3. **Project Structure** — Where source code lives, where tests go, where docs belong.
    ```
    src/           → Application source code
-   src/components → React components
+   src/lib/components → Svelte components
    src/lib        → Shared utilities
    tests/         → Unit and integration tests
    e2e/           → End-to-end tests

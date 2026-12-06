@@ -270,28 +270,37 @@ def process(data):
     return do_work(data)
 ```
 
-### React / JSX
+### Svelte 5 / SvelteKit
 
-```tsx
-// SIMPLIFY: Verbose conditional rendering
+```svelte
+<!-- SIMPLIFY: Verbose conditional rendering -->
+<!-- Before -->
+{#if user.isAdmin}
+  <Badge variant="admin">Admin</Badge>
+{:else}
+  <Badge variant="default">User</Badge>
+{/if}
+
+<!-- After -->
+<Badge variant={user.isAdmin ? 'admin' : 'default'}>
+  {user.isAdmin ? 'Admin' : 'User'}
+</Badge>
+```
+
+```ts
+// SIMPLIFY: Replace $effect state syncing with $derived
 // Before
-function UserBadge({ user }: Props) {
-  if (user.isAdmin) {
-    return <Badge variant="admin">Admin</Badge>;
-  } else {
-    return <Badge variant="default">User</Badge>;
-  }
-}
-// After
-function UserBadge({ user }: Props) {
-  const variant = user.isAdmin ? 'admin' : 'default';
-  const label = user.isAdmin ? 'Admin' : 'User';
-  return <Badge variant={variant}>{label}</Badge>;
-}
+let fullName = $state('');
+$effect(() => {
+  fullName = `${first} ${last}`;
+});
 
-// SIMPLIFY: Prop drilling through intermediate components
-// Before — consider whether context or composition solves this better.
-// This is a judgment call — flag it, don't auto-refactor.
+// After
+let fullName = $derived(`${first} ${last}`);
+
+// Note: Run Svelte MCP `svelte-autofixer` (when available) or `svelte-check`
+// after simplifying `.svelte` / `.svelte.ts` files.
+// Prop drilling through intermediate components is a judgment call — flag it, don't auto-refactor.
 ```
 
 ## Common Rationalizations
