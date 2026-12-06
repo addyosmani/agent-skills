@@ -60,36 +60,45 @@ Challenge the proposed implementation before a PR exists:
 
 See `references/argue-capture-debate.md#2-argue--multi-agent-pre-implementation-challenge`.
 
-### Step 3: Check Invariants
+### Step 3: Codify — Check & Evolve Invariants
 
-Check the diff against all applicable rules found in `.engineering-review/invariants/registry.md`, `INVARIANTS.md`, `AGENTS.md`, or `CLAUDE.md`:
-- Record `PASS` or `FAIL` per invariant with its rule source.
-- Fix violations before opening the PR, or escalate an explicit exception request to the reviewer.
-- Note recurring review comments that should be codified into durable invariants.
+Check the diff against all applicable rules in `.engineering-review/invariants/registry.md` (and `INVARIANTS.md`, `AGENTS.md`, or `CLAUDE.md`):
+- Record `PASS` or `FAIL` per invariant with its rule ID, source, and owner.
+- Fix violations before opening the PR, or escalate an explicit exception request to the rule owner.
+- When recurring review comments surface a new rule, log it in `.engineering-review/invariants/registry.md` as `Proposed` and promote deterministic checks through `Proposed → Shadow → Active` (never auto-promote unverified checks).
 
-### Step 4: Prove — Evidence for Every Verdict
+See `references/codify-and-prove.md#1-codify--convert-repeated-review-comments-into-rules`.
 
-Verify every acceptance criterion and applicable invariant on a clean checkout matching PR `HEAD` (`git status --short` empty, exact `git rev-parse --short HEAD`):
+### Step 4: Prove — Generate Evidence for Every Verdict
+
+Derive a verification plan from every `AC-*` and applicable `INV-*` and execute it on a clean checkout matching PR `HEAD` (`git status --short` empty, exact `git rev-parse --short HEAD`):
 - **UI / visual / layout changes:** Capture before/after **screenshots** and/or **DOM snapshots** via `agent-browser` or `browser-testing-with-devtools`, and confirm zero console errors.
-- **Logic / API / backend changes:** Run the repo's real tests, type-checks, linters, or live request/response probes and record exact observed outputs.
-- Mark anything you could not run as `NOT RUN` with the concrete reason.
+- **Logic / API / backend changes:** Run the repo's real tests, deterministic invariant checks, type-checks, linters, or live request/response probes and record exact observed outputs.
+- Mark anything you could not run as `NOT RUN` with the concrete reason. Never fabricate proof.
+
+See `references/codify-and-prove.md#2-prove--generate-evidence-that-changes-work`.
 
 ### Step 5: Debate — Surface Decisions for Human Review
 
 Log durable decisions (from the session, `Argue`, or verification failures) in `.engineering-review/decisions/DEC-<NNN>-<slug>.md` with status `Settled`, `Human Review Required`, `Reopened`, or `Follow-up Required`:
 - Never let agents silently settle high-impact product, architecture, or security trade-offs.
-- Check existing `.engineering-review/decisions/` before starting new work so past decisions inform future changes.
+- Check existing `.engineering-review/decisions/` before starting new work so past decisions inform future changes (or are explicitly reopened).
 
 See `references/argue-capture-debate.md#3-debate--human-review-of-decisions--permanent-decision-log`.
 
-### Step 6: Publish PR & Audit Trail
+### Step 6: Own & Publish PR with Audit Trail
 
-Assemble the PR body from the change record using the 6-section template in `references/record-templates.md#template-3-pr-body-derived-from-the-change-record` (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with the exact commit SHA and lifecycle status (`Intent → Verified → Approved → Deployed`).
+Ensure every `Active` invariant and `Accepted Risk` has a named human owner (`.engineering-review/ownership.md`), then assemble the PR body from the change record using the 6-section template in `references/record-templates.md#template-3-pr-body-derived-from-the-change-record` (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with the exact commit SHA and lifecycle status (`Intent → Verified → Approved → Deployed`).
+
+See `references/governance-and-ownership.md` (and `references/onboarding.md` when bootstrapping an existing repo).
 
 ## See Also
 
-- `references/argue-capture-debate.md` — Full Author/Challenger, Capture, and Debate protocols
-- `references/record-templates.md` — `.engineering-review/` layout and templates for `CHG-*`, `DEC-*`, and PR bodies
+- `references/argue-capture-debate.md` — Phase 1: Author/Challenger, Capture, and Debate protocols
+- `references/codify-and-prove.md` — Phase 2: Comment mining, invariant schema, deterministic check promotion, and evidence matrix
+- `references/onboarding.md` — Phase 2: Optional existing-repository bootstrap workflow
+- `references/governance-and-ownership.md` — Phase 3: Ownership model, Context Debt safeguards, historical decision reuse, and reporting
+- `references/record-templates.md` — `.engineering-review/` layout and templates (`CHG-*`, `DEC-*`, `registry.md`, `ownership.md`, PR body)
 - `skills/git-workflow-and-versioning/SKILL.md` — Atomic commits, PR sizing, and secret scanning
 - `skills/code-review-and-quality/SKILL.md` — Five-axis review rubric and severity labels
 - `skills/browser-testing-with-devtools/SKILL.md` — Capturing screenshots, DOM snapshots, and console/network proof

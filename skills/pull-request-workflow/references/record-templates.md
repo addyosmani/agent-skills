@@ -9,11 +9,12 @@ Keep records small and connected by stable IDs (`CHG-YYYYMMDD-<slug>`, `DEC-NNN`
 ```text
 .engineering-review/
 ├── changes/
-│   └── CHG-20261206-webhook-timeouts.md   # Intent, AC, Argue log, Evidence, Audit Trail
+│   └── CHG-20261206-webhook-timeouts.md    # Intent, AC, Argue log, Evidence, Audit Trail
 ├── decisions/
 │   └── DEC-001-global-vs-per-plan-limit.md # Durable decisions that outlive PRs
-└── invariants/
-    └── registry.md                        # Versioned engineering rules (expanded in Phase 2)
+├── invariants/
+│   └── registry.md                         # Versioned engineering rules & check status
+└── ownership.md                            # Module, rule, and verification owners
 ```
 
 ---
@@ -121,4 +122,31 @@ Keep records small and connected by stable IDs (`CHG-YYYYMMDD-<slug>`, `DEC-NNN`
 - Change Record: `.engineering-review/changes/CHG-<id>.md`
 - Commit: `<short-sha>` (`<branch>` → `<base>`)
 - Status: **Intent** ✓ → **Verified** ✓ → **Approved** (pending) → **Deployed** (pending)
+```
+
+---
+
+## Template 4: Invariant Registry (`.engineering-review/invariants/registry.md`)
+
+```markdown
+# Engineering Invariants Registry
+
+| Rule ID | Name | Description | Scope | Verification | Provenance | Owner | Severity | Status |
+|---|---|---|---|---|---|---|---|---|
+| INV-001 | Outbound HTTP timeout | Every outbound HTTP call sets an explicit timeout | `src/**` | Deterministic (`scripts/check-http-timeout`) | 3 PR review comments (#42, #51, #63) | @owner | Blocker | Active |
+| INV-002 | Tenant isolation | Database queries scope reads/writes to the authenticated tenant | `src/server/**` | AI-assisted + integration tests | Incident #19 | @owner | Blocker | Shadow |
+```
+
+---
+
+## Template 5: Ownership Map (`.engineering-review/ownership.md`)
+
+```markdown
+# Engineering Ownership Map
+
+| Domain / Asset | Primary Owner | Backup / Team | Notes |
+|---|---|---|---|
+| Invariant Registry & CI Checks | @owner | Platform | Approves `Shadow → Active` rule promotions |
+| Core API & Security Rules | @owner | Backend | Owns `INV-001`, `INV-002` |
+| Frontend & Accessibility Verification | @owner | Web | Owns visual/DOM evidence standards |
 ```
