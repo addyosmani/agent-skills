@@ -1,112 +1,96 @@
 ---
 name: pull-request-workflow
-description: Authors evidence-backed pull requests with structured intent, acceptance criteria, decisions, invariant checks, visual/runtime proof, and an audit trail. Use when opening, updating, or preparing a pull request (PR) for human review, especially when UI screenshots, DOM snapshots, or per-criterion verification evidence are needed.
+description: Runs a repository-aware, stack-agnostic engineering review and PR workflow (Argue, Capture, Codify, Prove, Debate, Own) with persistent records, invariant checks, and concrete visual/runtime evidence. Use when planning, verifying, or opening a pull request (PR) for human review, capturing intent and acceptance criteria, recording agent/human decisions, or attaching screenshots, DOM snapshots, and command proof.
 ---
 
 # Pull Request Workflow
 
 ## Overview
 
-Turn completed work into a self-contained, reviewable pull request that proves *why* the change exists, *what* was verified, *which* decisions need human judgment, and *whether* every team invariant holds. Reviewers should be able to verify every verdict from attached evidence rather than trusting prose claims.
+Shift human review away from line-by-line diff reading toward reviewing **Intent**, **Acceptance Criteria**, **Decisions**, **Invariants**, and **Evidence** — backed by persistent, version-controlled records that outlive individual PRs.
+
+This skill is **reusable and stack-agnostic**: it inspects the target repository first and adapts to whatever language, framework, test runner, linter, browser tool, and agent orchestration exist there.
 
 ## When to Use
 
-- Opening or updating a pull request for review
-- Packaging completed feature, bugfix, or refactor work with proof
-- Attaching before/after screenshots, DOM snapshots, or test output to a PR
-- Checking a branch against recurring review-comment invariants before requesting review
+- Opening or updating a pull request with structured proof and decision context
+- Running pre-implementation Author vs. Challenger review (`Argue`) before writing or finalizing code
+- Capturing live session intent, acceptance criteria, and durable decisions (`Capture` & `Debate`)
+- Verifying a branch against repo invariants and attaching screenshots, DOM snapshots, or test output (`Prove`)
 
 **NOT for:**
-- Git branching, atomic commit splitting, or release tagging (use `git-workflow-and-versioning`)
-- Conducting a five-axis code review of someone else's PR (use `code-review-and-quality`)
+- Git branching, atomic commit splitting, or semantic versioning (use `git-workflow-and-versioning`)
+- Conducting a standalone five-axis code review of someone else's PR (use `code-review-and-quality`)
 
 ## Verify With What the Project Has
 
-Run the project's own test, type-check, lint, and browser-verification tools on the exact commit being pushed (`git rev-parse HEAD`). Do not fabricate screenshots or claim checks passed without real output; mark any check you could not run as `NOT RUN` with the reason.
+Discover and reuse the target repository's own test runner, type-checker, linter, CI scripts, and browser automation tools. Never assume a specific language, framework, or multi-agent runtime without checking first; never claim unexecuted checks passed.
+
+## Modes
+
+Choose the lightest mode that fits the change while preserving the same concepts:
+
+- **Mode A — Full Engineering Review:** New features, architectural changes, security-sensitive work, or multi-file PRs. Run all steps and persist records under `.engineering-review/`.
+- **Mode B — Targeted Review:** Small bugfixes or narrowly scoped changes. Run `Discover → Capture → targeted Argue/Invariants → Prove → PR Body` (skip creating standalone `DEC-*` files unless a real trade-off or risk was accepted).
 
 ## Process
 
-Complete all six stages before opening or updating the PR:
+### Step 0: Discover Repository Context (Stack-Agnostic)
 
-### Step 1: Capture Intent
+Before creating records or running checks, inspect the target repository to detect:
+1. **Language, framework & architecture:** Manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, etc.) and directory boundaries.
+2. **Existing rules & records:** `.engineering-review/`, `INVARIANTS.md`, `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md`, ADRs. Reuse existing conventions; never invent duplicate rule systems.
+3. **Verification tools:** Test runners, type-checkers, linters, and browser tools (`agent-browser`, Chrome DevTools MCP, Playwright).
+4. **Agent orchestration:** Check whether independent subagents are available; if not, fall back explicitly to a single-agent adversarial critique pass.
 
-State in 1–2 sentences what the change is for, distilled from the user's request, issue, or spec — not a list of edited filenames.
+### Step 1: Capture — Intent & Acceptance Criteria
 
-- Quote or paraphrase the user's actual goal (e.g., *"Stop retry storms from taking down webhook delivery."*).
-- Link the originating issue, spec, or plan if one exists.
+Create `.engineering-review/changes/CHG-<id>.md` (using `references/record-templates.md`) and record:
+- **Intent (WHY):** 1–2 sentences from the user request, issue, or spec. Never silently replace original intent.
+- **Acceptance Criteria (HOW):** Individually testable behavioral criteria (Given/When/Then where helpful). Update as requirements evolve and log `Requirement Changes` and `Unresolved Questions`.
 
-### Step 2: Check Acceptance Criteria One by One
+See `references/argue-capture-debate.md#1-capture--preserve-intent--acceptance-criteria`.
 
-List every requirement that defines "done" and verify each one individually against the current branch:
+### Step 2: Argue — Pre-Implementation Challenge
 
-- Mark each item `PASS`, `FAIL`, or `NOT RUN`.
-- Do not bundle multiple criteria into a single "works as expected" bullet.
-- If any required criterion is `FAIL`, fix it before opening the PR (or open as a draft and state what is blocked).
+Challenge the proposed implementation before a PR exists:
+- **Author** defends the approach, trade-offs, and risks.
+- **Challenger** actively hunts for bugs, edge cases, complexity, missing acceptance criteria, and simpler alternatives (independent subagent when available; explicit adversarial pass otherwise).
+- Record every meaningful disagreement in the change record with an outcome: `Accepted`, `Fixed`, `Accepted Risk`, `Deferred`, or `Human Decision Required`.
 
-### Step 3: Surface Decisions (Resolved vs. Open)
+See `references/argue-capture-debate.md#2-argue--multi-agent-pre-implementation-challenge`.
 
-Separate choices made during implementation from choices still waiting on the reviewer:
+### Step 3: Check Invariants
 
-- **Resolved:** Decisions the agent/author made, with one-line rationale and tradeoffs considered.
-- **Open for reviewer:** Ambiguous product, UX, or architecture choices that need explicit human sign-off (e.g., *"One rate limit for every plan, or per-tier limits?"*).
+Check the diff against all applicable rules found in `.engineering-review/invariants/registry.md`, `INVARIANTS.md`, `AGENTS.md`, or `CLAUDE.md`:
+- Record `PASS` or `FAIL` per invariant with its rule source.
+- Fix violations before opening the PR, or escalate an explicit exception request to the reviewer.
+- Note recurring review comments that should be codified into durable invariants.
 
-### Step 4: Check Invariants (Rules from Past Review Comments)
+### Step 4: Prove — Evidence for Every Verdict
 
-Check the diff against the repository's recurring review rules so the same review comment never has to be written twice:
+Verify every acceptance criterion and applicable invariant on a clean checkout matching PR `HEAD` (`git status --short` empty, exact `git rev-parse --short HEAD`):
+- **UI / visual / layout changes:** Capture before/after **screenshots** and/or **DOM snapshots** via `agent-browser` or `browser-testing-with-devtools`, and confirm zero console errors.
+- **Logic / API / backend changes:** Run the repo's real tests, type-checks, linters, or live request/response probes and record exact observed outputs.
+- Mark anything you could not run as `NOT RUN` with the concrete reason.
 
-1. Read project invariant/rule sources if present: `INVARIANTS.md`, `AGENTS.md`, `CLAUDE.md`, or `.github/pull_request_template.md`.
-2. Check every applicable invariant against the diff (`PASS` or `FAIL`, citing the rule source).
-3. Fix any `FAIL` before opening the PR, or call it out explicitly at the top of the PR if a documented exception is requested.
+### Step 5: Debate — Surface Decisions for Human Review
 
-### Step 5: Gather Evidence for Every Verdict
+Log durable decisions (from the session, `Argue`, or verification failures) in `.engineering-review/decisions/DEC-<NNN>-<slug>.md` with status `Settled`, `Human Review Required`, `Reopened`, or `Follow-up Required`:
+- Never let agents silently settle high-impact product, architecture, or security trade-offs.
+- Check existing `.engineering-review/decisions/` before starting new work so past decisions inform future changes.
 
-Every claim in the PR must be backed by concrete proof captured on a clean working tree (`git status --short` empty, matching PR `HEAD`):
+See `references/argue-capture-debate.md#3-debate--human-review-of-decisions--permanent-decision-log`.
 
-- **UI, layout, or client behavior changes:** Capture **before/after screenshots** and/or **DOM snapshots** using `agent-browser` or `browser-testing-with-devtools` (Chrome DevTools MCP), and confirm zero console errors.
-- **Logic, API, or backend changes:** Include exact test/probe commands and real output (e.g., unit/integration test results, type-check output, or live request/response proof like `101 requests → 429 on 101st with Retry-After`).
-- **Scope proof:** Note what was intentionally *not* touched when scope boundaries matter.
+### Step 6: Publish PR & Audit Trail
 
-### Step 6: Record the Audit Trail
-
-Include a compact lifecycle trail at the bottom of the PR body so the path from intent to deploy is traceable in one glance:
-
-- **Intent:** Captured (link to issue/spec/chat summary)
-- **Verified:** Commit SHA + checks run (`PASS` / `PARTIAL`)
-- **Approved:** Pending review (updated on reviewer sign-off)
-- **Deployed:** Pending merge/deploy
-
-## PR Body Template
-
-```markdown
-## 1. Intent
-> "<1–2 sentence goal captured from the user request / issue / spec>"
-
-## 2. Acceptance Criteria
-- [x] <Criterion 1> — **PASS** (see Evidence)
-- [x] <Criterion 2> — **PASS** (see Evidence)
-
-## 3. Decisions
-- **Resolved:** <Choice made> — <brief rationale>
-- **Needs your decision:** <Open question / tradeoff for reviewer>
-
-## 4. Invariants
-| Rule | Source | Status |
-|---|---|---|
-| <Invariant checked> | `AGENTS.md` / `INVARIANTS.md` / past review | PASS / FAIL |
-
-## 5. Evidence
-- **UI / Visual (if applicable):** Before/after screenshots or DOM snapshot from `agent-browser` / `browser-testing-with-devtools`; console errors: `0`
-- **Verification output:**
-  - `<command>` → **PASS** (`<key summary line>`)
-
-## 6. Audit Trail
-- Commit: `<short-sha>` (`<branch>` → `<base>`)
-- Status: **Intent** ✓ → **Verified** ✓ → **Approved** (pending) → **Deployed** (pending)
-```
+Assemble the PR body from the change record using the 6-section template in `references/record-templates.md#template-3-pr-body-derived-from-the-change-record` (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with the exact commit SHA and lifecycle status (`Intent → Verified → Approved → Deployed`).
 
 ## See Also
 
-- `skills/git-workflow-and-versioning/SKILL.md` — Atomic commits, PR sizing (~100 lines), and pre-push secret scanning
+- `references/argue-capture-debate.md` — Full Author/Challenger, Capture, and Debate protocols
+- `references/record-templates.md` — `.engineering-review/` layout and templates for `CHG-*`, `DEC-*`, and PR bodies
+- `skills/git-workflow-and-versioning/SKILL.md` — Atomic commits, PR sizing, and secret scanning
 - `skills/code-review-and-quality/SKILL.md` — Five-axis review rubric and severity labels
 - `skills/browser-testing-with-devtools/SKILL.md` — Capturing screenshots, DOM snapshots, and console/network proof
 - `references/shared/definition-of-done.md` — Project-wide completion bar
@@ -115,27 +99,27 @@ Include a compact lifecycle trail at the bottom of the PR body so the path from 
 
 | Rationalization | Reality |
 |---|---|
-| "The diff is self-explanatory; I don't need an Intent or Decisions section" | Diffs show *what* changed, not *why* or what tradeoffs were rejected. Reviewers waste time reverse-engineering intent. |
-| "Unit tests passed, so I don't need screenshots or a DOM snapshot" | Unit tests miss CSS regressions, layout shifts, hydration bugs, and broken focus states. Visual changes need visual proof. |
-| "I ran the tests a few edits ago" | Stale output does not prove the pushed `HEAD` works. Re-run on the final commit. |
-| "We don't have an `INVARIANTS.md`, so I'll skip the Invariants check" | Check `AGENTS.md`, `CLAUDE.md`, and recent review conventions — project rules almost always exist there. |
-| "I'll just pick one option for the ambiguous requirement and not mention it" | Silent product/architecture assumptions create rework after merge. Surface open decisions explicitly. |
+| "The diff is self-explanatory; I don't need Intent or Decisions" | Diffs show *what* changed, not *why* or what trade-offs were rejected. Reviewers lose time reverse-engineering intent. |
+| "I'll just agree with my own implementation plan" | Unchallenged proposals ship avoidable complexity and missed edge cases. Run a real adversarial challenge. |
+| "Unit tests passed, so I don't need screenshots or DOM snapshots" | Unit tests miss CSS regressions, layout shifts, hydration issues, and focus bugs. Visual changes need visual proof. |
+| "I'll silently pick one option for an ambiguous requirement" | Silent product/architecture decisions create rework and Context Debt. Escalate as `Human Decision Required`. |
+| "I ran the tests a few edits ago" | Stale output does not prove the pushed `HEAD` works. Re-verify on the final commit. |
 
 ## Red Flags
 
-- PR body lists changed files without stating the user's intent
+- Confusing Intent, Acceptance Criteria, Invariants, Decisions, and Evidence into one unstructured blob
+- Silently overwriting original Intent when requirements shift
+- Claiming multi-agent review occurred when only a single-agent pass was run
 - UI changes opened with no before/after screenshot, DOM snapshot, or live browser check
-- Acceptance criteria checked off without corresponding command output or proof
-- Known invariant violation hidden or omitted from the PR body
-- Evidence captured from a dirty working tree or an older commit than PR `HEAD`
+- Unverified claims or evidence captured from a dirty working tree / stale commit
 
 ## Verification
 
-Before requesting review on the PR, confirm:
+Before requesting human review on a PR, confirm:
 
-- [ ] Intent is stated clearly in 1–2 sentences matching the user request or spec
-- [ ] Every acceptance criterion is listed and individually verified (`PASS` / `FAIL` / `NOT RUN`)
-- [ ] Both resolved decisions and open reviewer decisions are explicitly documented
-- [ ] Repo invariants (`INVARIANTS.md`, `AGENTS.md`, `CLAUDE.md`) were checked against the diff
-- [ ] Concrete evidence (screenshots/DOM snapshots for UI changes, real command output for code changes) is attached from the pushed `HEAD` commit
-- [ ] Audit trail includes the exact commit SHA, branch/base, and current lifecycle stage
+- [ ] Repository stack, test tools, rules, and orchestration capabilities were discovered rather than assumed
+- [ ] `.engineering-review/changes/CHG-<id>.md` captures Intent (WHY), Acceptance Criteria (HOW), and Argue outcomes
+- [ ] Durable or open decisions are logged under `.engineering-review/decisions/DEC-*` with clear `Settled` / `Human Review Required` status
+- [ ] Applicable repo invariants were checked and reported honestly (`PASS` / `FAIL`)
+- [ ] Every acceptance criterion is backed by real evidence from the pushed `HEAD` commit (including screenshots/DOM snapshots for UI changes)
+- [ ] PR body includes all 6 sections and the Audit Trail with exact commit SHA
