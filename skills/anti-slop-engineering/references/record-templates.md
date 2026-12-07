@@ -9,7 +9,7 @@ Templates for proportional pull request bodies (`Template 3A` for `focused` chan
 3. **Link Formatting by Surface:**
    - **Inside `.engineering/` notes:** Use Obsidian wikilinks (`[[DEC-001-timeout-policy]]`, `[[INV-001-http-timeouts]]`) for graph navigation and backlinks.
    - **Inside GitHub / GitLab PR bodies:** Use standard relative Markdown links (`[DEC-001](.engineering/decisions/DEC-001-timeout-policy.md)` or `[ADR-004](docs/decisions/0004-timeout-policy.md)`) pointing only to tracked files in the repository.
-4. **Human Authority on Trade-offs:** Populate `Decided By` with a named `@human-owner` (or `human-review-required` awaiting sign-off) for every `Accepted Risk`, `Deferred` follow-up, invariant exception, or architectural/product trade-off.
+4. **Human Authority on Trade-offs:** Populate `Decided By` with a named `@human-owner` only after that human has actually approved (cite the review, comment, or message); otherwise write `human-review-required`. This applies to every `Accepted Risk`, `Deferred` follow-up, invariant exception, or architectural/product trade-off.
 
 ---
 
@@ -139,7 +139,7 @@ tags:
 
 ## Template 2: Durable Decision (`.engineering/decisions/DEC-<NNN>-<slug>.md`)
 
-Use in onboarded `.engineering/` repositories (otherwise follow the repository's existing `docs/decisions/` ADR format). Keep superseded decisions at their original file path with `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`.
+Use in onboarded `.engineering/` repositories; otherwise write an ADR in the repository's existing location following the `documentation-and-adrs` skill. The body sections mirror that skill's ADR format; the vault adds only the YAML frontmatter below for status, approval, and lineage tracking. Keep superseded decisions at their original file path with `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`.
 
 ```markdown
 ---
@@ -189,10 +189,11 @@ Use for `focused` mode (small bugfixes ≤ ~30 lines and isolated improvements w
 ## Evidence (on `<short-sha>`)
 - `<test / lint / typecheck command>` → **PASS** (`<concise observed output>`)
 - *(If UI changed)* Before/after screenshot or DOM check via Playwright / Chrome DevTools MCP (`0` console errors)
+- **Invariants:** <applicable rule IDs or standards> → **PASS** *(omit when no repository invariant applies)*
 
 ## Decisions / Risks
 *(Include only when an accepted risk, deferred item, or human decision exists; omit this heading entirely when none exist.)*
-- **Needs human sign-off (`human-review-required`):** <trade-off or residual risk, Decided By: `@human-owner`>
+- **Needs human sign-off:** <trade-off or residual risk> (Decided By: `human-review-required`, or the approving `@human-owner` once signed off)
 ```
 
 ---

@@ -53,7 +53,7 @@ Run an adversarial design challenge before finalizing code in `full` mode (or wh
 
 | Outcome | When to Use | Required `Decided By` Authority |
 |---|---|---|
-| `Accepted` | Existing proposal holds within established conventions and invariants | Author rationale (routine) or `@human-owner` (architectural) |
+| `Accepted` | Existing proposal holds within established conventions and invariants | Author rationale only when no risk, exception, or trade-off is involved; otherwise `@human-owner` or `human-review-required` |
 | `Fixed` | Plan or code updated to eliminate the flaw | Verified in diff and `Prove` step |
 | `Accepted Risk` | Known limitation shipped intentionally with bounded blast radius | `@human-owner` (or `human-review-required` until human sign-off) |
 | `Deferred` | Valid follow-up scoped out to a tracked issue/task | `@human-owner` + linked issue/follow-up ID (or `human-review-required`) |

@@ -35,6 +35,10 @@
       {
         "prompt": "Document an ADR explaining why we chose event sourcing and check which module docs drifted out of sync",
         "owner": "documentation-and-adrs"
+      },
+      {
+        "prompt": "Push my branch and open a pull request against main with a short commit summary",
+        "owner": "git-workflow-and-versioning"
       }
     ]
   },

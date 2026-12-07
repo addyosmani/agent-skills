@@ -1,6 +1,6 @@
 ---
 name: anti-slop-engineering
-description: Packages pull requests around verifiable intent, acceptance criteria, trade-offs, invariant checks, and runtime proof instead of raw diff volume. Use when opening or updating a pull request (PR) with structured accountability and evidence, proving a branch satisfies repository invariants and acceptance criteria, or onboarding an .engineering/ accountability vault.
+description: Packages pull requests around verifiable intent, acceptance criteria, trade-offs, invariant checks, and runtime proof instead of raw diff volume. Use when a pull request (PR) needs an accountability and evidence package for human reviewers, when proving a branch satisfies repository invariants and acceptance criteria on clean HEAD, or when onboarding an .engineering/ accountability vault.
 ---
 
 # Anti-Slop Engineering
@@ -19,7 +19,7 @@ Package changes so human reviewers evaluate **Intent**, **Acceptance Criteria**,
 - Breaking a spec into ordered implementation tasks (use the `planning-and-task-breakdown` skill)
 - Cross-examining a single in-flight design claim outside PR packaging (use the `doubt-driven-development` skill)
 - Writing standalone module documentation or a standalone ADR (use the `documentation-and-adrs` skill)
-- Splitting commits, managing branches, or tagging releases (use the `git-workflow-and-versioning` skill)
+- Routine git mechanics: committing, splitting commits, branching, pushing, or opening a PR that needs no evidence package (use the `git-workflow-and-versioning` skill)
 - Reviewing someone else's diff or PR across the five quality axes (use the `code-review-and-quality` skill)
 
 ## Vault Persistence & Proportional Modes
@@ -36,7 +36,7 @@ Commit `.engineering/` files to Git **only** when `.engineering/` already exists
 Pick the lightest mode that matches the change's blast radius:
 
 - **`focused` — Compact Proof (≤ ~30 lines, isolated bugfixes, small improvements with no architectural or product trade-off):** Skip committing `changes/CHG-*.md` and skip multi-table ceremony. Check applicable repository invariants, verify behavior on clean `HEAD`, and emit the compact 3-block PR summary (`Intent`, `Evidence` on `<short-sha>`, and `Decisions / Risks` — omitting `Decisions / Risks` entirely when none exist). See `references/record-templates.md#template-3a-compact-focused-pr-body`.
-- **`full` — Complete Accountability (new features, multi-file changes, schema/auth/security/architecture work):** Run all six steps (`Capture → Argue → Codify → Prove → Debate → Own`). Omit empty optional sections (`Requirement Changes`, `Unresolved Questions`, empty dispute tables) so every line in `CHG-*.md` (when tracked) and the PR body carries real signal. See `references/record-templates.md#template-3b-full-pr-body`.
+- **`full` — Complete Accountability (new features, multi-file changes, schema/auth/security/architecture work):** Run Steps 0–6 (`Reconcile → Capture → Argue → Codify → Prove → Debate → Own`). Omit empty optional sections (`Requirement Changes`, `Unresolved Questions`, empty dispute tables) so every line in `CHG-*.md` (when tracked) and the PR body carries real signal. See `references/record-templates.md#template-3b-full-pr-body`.
 - **`onboarding` — Opt-In Vault Bootstrap:** Inspect stack boundaries, existing governance docs, and accessible PR review history to propose `.engineering/` foundations (`Proposed` invariants and `human-review-required` decisions) for explicit human sign-off. See `references/workflow-protocols.md#7-onboarding--bootstrap-an-opt-in-engineering-vault`.
 
 ## Process
@@ -62,7 +62,7 @@ See `references/workflow-protocols.md#2-capture--intent--behavioral-acceptance-c
 Follow the `doubt-driven-development` skill to cross-examine the design before finalizing the PR:
 - Package `ARTIFACT + CONTRACT` (Intent, `AC-*`, applicable invariants/standards, and proposed diff — stripped of author conclusions) and pass it to a fresh-context Challenger subagent.
 - When subagents are unavailable, execute a single boundary-separated critique pass and label it explicitly as `degraded single-agent self-check` rather than scripting simulated two-agent dialogue.
-- When no substantive issue surfaces, record `No substantive objections` in one line. When a genuine dispute exists, record its outcome (`Fixed`, `Accepted`, `Accepted Risk`, `Deferred`, or `Human Decision Required`) with `Decided By` naming `@human-owner` or `human-review-required` for any non-routine risk or trade-off.
+- When no substantive issue surfaces, record `No substantive objections` in one line. When a genuine dispute exists, record its outcome (`Fixed`, `Accepted`, `Accepted Risk`, `Deferred`, or `Human Decision Required`) with `Decided By` naming `@human-owner` or `human-review-required`. Only `Fixed` and `Accepted` items that stay entirely within documented conventions may cite author rationale; everything else goes to a human.
 
 See `references/workflow-protocols.md#3-argue--fresh-context-pre-implementation-challenge`.
 
@@ -116,6 +116,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 | "Even a 10-line bugfix needs all 6 sections and a full dispute table" | Ceremony on trivial changes buries signal. Use `focused` mode (`Template 3A`) and omit empty optional sections. |
 | "No subagent is available, so I'll script an Author vs. Challenger conversation" | Simulated two-agent dialogue is theater. Run a single honest critique labeled `degraded single-agent self-check`, or state `No substantive objections` in one line. |
 | "I can mark this `Accepted Risk` or `Deferred` item approved myself" | Agents advise; humans own risk, debt, invariant exceptions, and product/architecture trade-offs (`human-review-required`). |
+| "The owner is `@alice`, so I'll write `Decided By: @alice`" | Name a human only after that human actually approved (a review, comment, or message you can cite). Until then write `human-review-required`. |
 | "Tests passed two edits ago, so `HEAD` is verified" | Post-test edits invalidate prior runs. Capture evidence on a clean working tree at the exact PR `HEAD` SHA. |
 | "Unit tests passed, so the UI change is proven" | Unit tests miss layout breaks, CSS regressions, and runtime console errors. Capture DOM/visual proof via browser tooling. |
 
@@ -125,7 +126,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 - Emitting `full` 6-section ceremony, `Requirement Changes: None` boilerplate, or manufactured filler objections on a small `focused` fix
 - Roleplaying fake multi-agent transcripts when running in a single-agent runtime, or filling `Decided By` with an agent on `Accepted Risk`, `Deferred`, or architectural decisions
 - Creating a parallel `.engineering/` glossary, standards doc, or decision folder that duplicates existing root `GLOSSARY.md`, `CONSTRAINTS.md`, or `docs/decisions/` ADRs
-- Leaving raw `[[wikilinks]]`, `.obsidian/workspace*` state, or unapproved binary screenshot dumps in Git history
+- Leaving raw `[[wikilinks]]` in PR bodies or files outside `.engineering/`, committing `.obsidian/workspace*` state, or unapproved binary screenshot dumps in Git history
 - Reporting evidence from a dirty working tree or claiming unexecuted checks passed instead of marking `NOT RUN`
 
 ## Verification
