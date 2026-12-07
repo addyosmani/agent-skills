@@ -133,4 +133,4 @@ Examples:
 | 1 | Should the fast lane auto-merge with no human at all? | **No.** Keep one human approval on every PR at first. Revisit after a month of revert-rate data. |
 | 2 | Where does the CI check live: this repo (shared with everyone) or the factory's own repo? | The factory repo first. Upstream it only once it's proven. |
 | 3 | Do factory repos onboard the `.engineering/` vault? | Only long-lived repos you own. External and OSS repos stay vault-free. |
-| 4 | Which agent host runs builders: Claude Code, Antigravity or both? | Either. Layers 1 and 3 in section 3 work on every host; the hook in layer 2 is Claude Code only. |
+| 4 | Which agent host runs builders: Claude Code, Antigravity or both? | Either. Builder instructions and the `validate-pr-evidence` CI check (section 3, layers 1 and 3) work on every host. The PreToolUse hook (layer 2) only works in Claude Code; on Antigravity, a PR body without evidence is caught by CI after the PR opens instead of before. |
