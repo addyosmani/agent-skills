@@ -61,7 +61,7 @@ See `references/workflow-protocols.md#2-capture--intent--behavioral-acceptance-c
 
 Follow the `doubt-driven-development` skill to cross-examine the design before finalizing the PR:
 - Package `ARTIFACT + CONTRACT` (Intent, `AC-*`, applicable invariants/standards, and proposed diff — stripped of author conclusions) and pass it to a fresh-context Challenger subagent.
-- When subagents are unavailable, execute a single boundary-separated critique pass and label it explicitly as `degraded single-agent self-check` rather than scripting simulated two-agent dialogue.
+- When subagents are unavailable, surface that to the user first and let them run the challenge. As a last resort only, when the user cannot be reached, execute a single boundary-separated critique pass labelled `degraded single-agent self-check` rather than scripting simulated two-agent dialogue.
 - When no substantive issue surfaces, record `No substantive objections` in one line. When a genuine dispute exists, record its outcome (`Fixed`, `Accepted`, `Accepted Risk`, `Deferred`, or `Human Decision Required`) with `Decided By` naming `@human-owner` or `human-review-required`. Only `Fixed` and `Accepted` items that stay entirely within documented conventions may cite author rationale; everything else goes to a human.
 
 See `references/workflow-protocols.md#3-argue--fresh-context-pre-implementation-challenge`.
@@ -86,7 +86,7 @@ See `references/workflow-protocols.md#5-prove--clean-head-runtime--static-eviden
 ### Step 5: Debate — Escalate Trade-Offs to Human Authority
 
 Record durable decisions in the repository's established ADR location following the `documentation-and-adrs` skill (`docs/decisions/` or `docs/adr/`), or in `.engineering/decisions/DEC-<NNN>-<slug>.md` when `.engineering/` is active:
-- Route every `Accepted Risk`, `Deferred` debt item, invariant exception, and architectural, security, or product trade-off to human review with `status: human-review-required`, `approval: agent-recommended`, and `Decided By: human-review-required` (or the approving `@human-owner`).
+- Route every `Accepted Risk`, `Deferred` debt item, invariant exception, and architectural, security, or product trade-off to human review. In a repository ADR, use that skill's `Status: Proposed` until a human accepts it. In a vault `DEC-*` record, use `status: human-review-required` and `approval: agent-recommended`. In both, set `Decided By: human-review-required` (or the approving `@human-owner`).
 - Supersede prior `.engineering/decisions/DEC-*` records in place (`status: superseded` + `superseded_by`) so existing GitHub and vault links remain valid.
 
 See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardship`.
@@ -114,7 +114,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 |---|---|
 | "I should initialize `.engineering/` and commit `CHG-*.md` on every repo" | Unsolicited `.engineering/` files pollute un-onboarded repos and external PRs. Persist vault files only when `.engineering/` exists or the user opts in. |
 | "Even a 10-line bugfix needs all 6 sections and a full dispute table" | Ceremony on trivial changes buries signal. Use `focused` mode (`Template 3A`) and omit empty optional sections. |
-| "No subagent is available, so I'll script an Author vs. Challenger conversation" | Simulated two-agent dialogue is theater. Run a single honest critique labeled `degraded single-agent self-check`, or state `No substantive objections` in one line. |
+| "No subagent is available, so I'll script an Author vs. Challenger conversation" | Simulated two-agent dialogue is theater. Ask the user to run the challenge; only if they cannot be reached, run a single honest critique labelled `degraded single-agent self-check`, or state `No substantive objections` in one line. |
 | "I can mark this `Accepted Risk` or `Deferred` item approved myself" | Agents advise; humans own risk, debt, invariant exceptions, and product/architecture trade-offs (`human-review-required`). |
 | "The owner is `@alice`, so I'll write `Decided By: @alice`" | Name a human only after that human actually approved (a review, comment, or message you can cite). Until then write `human-review-required`. |
 | "Tests passed two edits ago, so `HEAD` is verified" | Post-test edits invalidate prior runs. Capture evidence on a clean working tree at the exact PR `HEAD` SHA. |

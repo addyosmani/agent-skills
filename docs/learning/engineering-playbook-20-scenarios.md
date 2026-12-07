@@ -215,7 +215,7 @@ During a project-wide assessment, you discover a hardcoded third-party API key c
 **Decision:** Stop, keep the assessment read-only, immediately alert the human owner as a `Critical` finding, and advise them to **rotate/revoke the leaked credential first** before removing it from code/history.
 **Alternatives considered:** Silently deleting the line (useless because the key is already exposed in Git history and unrotated; also violates assessment boundaries and destructive-git rules).
 **Tradeoff:** Requires immediate human intervention, but actually neutralizes the security risk instead of hiding it.
-**Verification:** Human confirms key rotation, then a dedicated `focused` mode PR removes the secret and adds a secret-scanning check (`git-workflow-and-versioning`).
+**Verification:** Human confirms key rotation, then a dedicated `full` mode PR removes the secret and adds a secret-scanning check (`git-workflow-and-versioning`).
 
 ---
 
@@ -393,7 +393,7 @@ You use **Claude Code** for backend/API architecture work and **Google Antigravi
 
 ### C. Recommended Workflow
 1. **Establish a single universal knowledge layer in Git.**
-   - *What to do:* Keep architecture, specs, ADRs (`DEC-*`), invariants, `GLOSSARY.md`, and `CODING-STANDARDS.md` in tool-neutral Markdown files. Keep `CLAUDE.md` and `AGENTS.md` thin — pointing to the same shared docs rather than duplicating rules.
+   - *What to do:* Keep architecture, specs, ADRs (`DEC-*`), invariants, `GLOSSARY.md`, and `CODING_STANDARDS.md` in tool-neutral Markdown files. Keep `CLAUDE.md` and `AGENTS.md` thin — pointing to the same shared docs rather than duplicating rules.
    - *Why it matters:* Prevents Claude Code and Antigravity from following diverging rulebooks.
    - *Information needed:* Existing repo instruction files.
    - *Output produced:* Thin tool pointers + single shared source of truth.
@@ -458,7 +458,7 @@ Match the underlying change: **`focused` mode** for a small single-agent handoff
 
 ### I. Common Mistakes
 1. **Running Claude Code and Antigravity simultaneously in the same working directory:** They overwrite each other's uncommitted edits and confuse `git status`. *Fix:* Use separate Git worktrees/branches or run sequentially.
-2. **Duplicating 300 lines of rules in both `CLAUDE.md` and `AGENTS.md`:** Rules immediately drift out of sync. *Fix:* Keep rules in shared Markdown (`CODING-STANDARDS.md`, `.engineering/invariants/registry.md`) and link from both files.
+2. **Duplicating 300 lines of rules in both `CLAUDE.md` and `AGENTS.md`:** Rules immediately drift out of sync. *Fix:* Keep rules in shared Markdown (`CODING_STANDARDS.md`, `.engineering/invariants/registry.md`) and link from both files.
 3. **Copying chat transcripts as handoffs:** Bloats context with dead ends. *Fix:* Hand off commit SHA, frozen contract path, completed AC, and remaining AC.
 
 ### J. Decision Exercise
@@ -583,7 +583,7 @@ Your `docs/specs/student-book-ai-assistant.md` spec (Scenario 6) is approved. No
    - *What to do:* Make Issue #1 define shared types/contracts + DB schema/RLS, then slice vertically (e.g., Issue #2: Enrollment-guarded Q&A endpoint with stubbed/real retrieval; Issue #3: Quota enforcement; Issue #4: SvelteKit chat drawer).
    - *Why it matters:* Vertical slices deliver testable end-to-end value early instead of waiting until week 4 to discover frontend and backend don't match.
    - *Information needed:* Spec Acceptance Criteria + layer boundaries.
-   - *Output produced:* Ordered slice list targeting ~100–250 lines per PR where practical.
+   - *Output produced:* Ordered slice list targeting ~100 lines per PR where practical (per `git-workflow-and-versioning`).
    - *If skipped:* Horizontal "all DB, then all API, then all UI" silos cause painful late integration bugs.
 3. **Draw the dependency graph and mark parallel tracks.**
    - *What to do:* Explicitly state `Blocked by #N` on every Issue so agents and humans know which Issues can run concurrently without file conflicts.
@@ -1028,7 +1028,7 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 3. **Implement incrementally with TDD per vertical slice.**
    - *What to do:* Build each slice red-green-refactor (`test-driven-development` + `incremental-implementation`), verifying RLS, API validation, AI timeout handling, and Svelte 5 runes (`$state`, `$derived`) cleanly.
    - *Why it matters:* Keeps every commit green and reviewable.
-   - *Information needed:* Slice Acceptance Criteria + `CODING-STANDARDS.md`.
+   - *Information needed:* Slice Acceptance Criteria + `CODING_STANDARDS.md`.
    - *Output produced:* Small, tested, sequential (or contract-decoupled parallel) PRs.
    - *If skipped:* One mega-PR breaks CI and hides bugs across layers.
 4. **Run cross-layer integration and live browser verification (`Prove`).**
@@ -1057,7 +1057,7 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 **`full` mode** — Touches database/RLS, external AI, API, web UI, and mobile. Full Anti-Slop (`Discover → Capture → Argue → Codify → Prove → Debate → Own & PR`) is explicitly justified.
 
 ### H. Expected Deliverables
-- Merged vertical-slice PRs (each green, ~100–250 lines).
+- Merged vertical-slice PRs (each green, ~100 lines).
 - Verified RLS isolation, API timeout/quota handling, UI visual/DOM proof (`0` console errors), and complete 6-section PR audit trail.
 
 ### I. Common Mistakes
@@ -1182,7 +1182,7 @@ Candidate A (Cloud OCR) achieves 97% accuracy and takes 1 day to integrate, whil
 3. **Refactor in small, reversible steps (`code-simplification`).**
    - *What to do:* Extract one cohesive responsibility at a time (e.g., pure `evaluateAccessDecision()` policy function separated from DB fetching and email side effects), running tests after every single extraction. Preserve the original public export signatures (or re-export from `course-access.ts`).
    - *Why it matters:* If a test turns red, you know the exact 15-line move that broke it.
-   - *Information needed:* Green characterization tests + `CODING-STANDARDS.md`.
+   - *Information needed:* Green characterization tests + `CODING_STANDARDS.md`.
    - *Output produced:* Clean, modular, low-nesting code with identical behavior.
    - *If skipped:* Giant "rewrite everything" diffs hide subtle regressions.
 4. **Verify zero unintended behavior changes (`doubt-driven-development`).**
@@ -1360,7 +1360,7 @@ Code review reveals that three backend API routes (`src/routes/api/**/+server.ts
 
 ### D. Skills and Personas
 - **`anti-slop-engineering`** *(Essential — Codify & Own steps)* — Governs the `Proposed → Shadow → Active` lifecycle, opt-in `.engineering/` discipline, and named human ownership schema.
-- **`doubt-driven-development`** *(Essential)* — Challenges the check logic in a fresh-context `Argue` pass (or flags a degraded single-agent self-check if subagents aren't available) to catch false positives like signed webhooks before `Shadow`.
+- **`doubt-driven-development`** *(Essential)* — Challenges the check logic in a fresh-context `Argue` pass (or, if subagents aren't available and the user can't be reached, flags a degraded single-agent self-check) to catch false positives like signed webhooks before `Shadow`.
 - **`constraint-driven-development`** *(Essential)* — Helps formalize enforceable project-wide quality floors.
 - **`security-and-hardening`** *(Essential)* — Ensures the authz helper pattern itself is airtight.
 - **`security-auditor`** *(Essential persona)* — Reviews the public-route allowlist and verifies the check cannot be trivially bypassed.
@@ -1389,7 +1389,7 @@ Code review reveals that three backend API routes (`src/routes/api/**/+server.ts
 ### I. Common Mistakes
 1. **Jumping straight from `Proposed` to `Active` in one commit:** Blocks unrelated PRs with false positives on `/api/health` or webhooks. *Fix:* Always validate in `Shadow` first.
 2. **Creating an ownerless invariant:** When the framework evolves, nobody knows who can update or deprecate it. *Fix:* Every `Active` invariant requires a named human owner in `OWNERSHIP.md`.
-3. **Altering production code weirdly just to appease a buggy lint rule:** *Fix:* Fix or deprecate the rule instead (`[Existing Rule]` — `codify-and-prove.md`).
+3. **Altering production code weirdly just to appease a buggy lint rule:** *Fix:* Fix or deprecate the rule instead (`[Existing Rule]` — `skills/anti-slop-engineering/references/workflow-protocols.md`).
 
 ### J. Decision Exercise
 Your Shadow-mode check catches 3 genuinely vulnerable endpoints *and* flags `/api/webhooks/stripe` (which uses HMAC signature verification instead of a student session cookie). Should you add `requireAuth()` to the Stripe webhook to satisfy the rule?
@@ -1413,16 +1413,16 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 - Decide confidently between **`full` mode**, **`focused` mode**, and **`onboarding` mode**.
 
 ### C. Recommended Workflow
-1. **Step 0 — Discover:** Inspect stack, test/browser tools, orchestration capabilities, and progressively retrieve `.engineering/INDEX.md`, `GLOSSARY.md`, `CODING-STANDARDS.md`, `ARCHITECTURE.md`, and relevant `[[DEC-*]]` / `[[INV-*]]` (e.g., `INV-007` server authz).
+1. **Step 0 — Discover:** Inspect stack, test/browser tools, orchestration capabilities, and progressively retrieve `.engineering/INDEX.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `ARCHITECTURE.md`, and relevant `[[DEC-*]]` / `[[INV-*]]` (e.g., `INV-007` server authz).
    - *Output:* Verified context brief; any conflict with prior auth decisions surfaced upfront.
    - *If skipped:* Violates existing auth/RLS conventions and duplicates helpers.
 2. **Step 1 — Capture:** Create `.engineering/changes/CHG-20261207-institution-invites.md` recording immutable **Intent (WHY)** and individually testable **Acceptance Criteria (HOW)** (e.g., `AC-1`: invite token expires in 72h and is single-use; `AC-2`: student cannot elevate own role; `AC-3`: expired token shows actionable UI error).
    - *Output:* `CHG-*` note with YAML frontmatter.
    - *If skipped:* Scope drifts silently mid-build.
-3. **Step 2 — Argue:** Run Author vs. Challenger before finalizing implementation using a `doubt-driven-development` fresh-context Challenger subagent (or explicitly flag a degraded single-agent self-check when subagents aren't available). Challenge token hashing (store SHA-256 hash, never plaintext token in DB), race condition on concurrent invite acceptance, and email-mismatch handling.
+3. **Step 2 — Argue:** Run Author vs. Challenger before finalizing implementation using a `doubt-driven-development` fresh-context Challenger subagent (or, if subagents aren't available and the user can't be reached, explicitly flag a degraded single-agent self-check). Challenge token hashing (store SHA-256 hash, never plaintext token in DB), race condition on concurrent invite acceptance, and email-mismatch handling.
    - *Output:* `Argue Log` in `CHG-*` with outcomes (`Fixed`, `Accepted`, `Accepted Risk` — requiring a named **human** owner, or `Human Decision Required`).
    - *If skipped:* Plaintext invite tokens or race conditions ship into production.
-4. **Step 3 — Codify:** Check diff against `invariants/registry.md` (`INV-007`, RLS enabled on every `public.*` table) and `CODING-STANDARDS.md`. If a new recurring security rule emerges (e.g., "Never store raw bearer/invite tokens in Postgres"), log it as `Proposed`.
+4. **Step 3 — Codify:** Check diff against `invariants/registry.md` (`INV-007`, RLS enabled on every `public.*` table) and `CODING_STANDARDS.md`. If a new recurring security rule emerges (e.g., "Never store raw bearer/invite tokens in Postgres"), log it as `Proposed`.
    - *Output:* Per-invariant `PASS`/`FAIL` table in `CHG-*`.
    - *If skipped:* Regression against established team guardrails.
 5. **Step 4 — Prove:** On clean `HEAD` (`git status --short` empty), run unit/integration/RLS tests, type-check, linter, API probes (reuse of accepted token → `410 Gone`), and before/after browser screenshots + DOM snapshot of the invite acceptance flow (`0` console errors).
@@ -1566,13 +1566,13 @@ You are starting a brand-new SvelteKit 5 + TypeScript + Supabase + Tailwind v4 p
 
 ### C. Recommended Workflow
 1. **Create the lean root instruction pointers (`AGENTS.md` / `CLAUDE.md`).**
-   - *What to do:* Write a short (~40-line) `AGENTS.md` (for Antigravity/OpenCode/universal) and thin `CLAUDE.md` (pointing to `AGENTS.md` or shared rules) defining: stack, exact test/check commands, **Context Loading Protocol** (read `.engineering/INDEX.md` + `GLOSSARY.md` + `CODING-STANDARDS.md` first), and skill routing. Remember `[Existing Rule]`: never copy `agent-skills`'s own contributor `AGENTS.md` into your app repo.
+   - *What to do:* Write a short (~40-line) `AGENTS.md` (for Antigravity/OpenCode/universal) and thin `CLAUDE.md` (pointing to `AGENTS.md` or shared rules) defining: stack, exact test/check commands, **Context Loading Protocol** (read `.engineering/INDEX.md` + `GLOSSARY.md` + `CODING_STANDARDS.md` first), and skill routing. Remember `[Existing Rule]`: never copy `agent-skills`'s own contributor `AGENTS.md` into your app repo.
    - *Why it matters:* Gives both Claude Code and Antigravity identical, non-conflicting project rules from commit #1.
    - *Information needed:* Chosen stack + package manager + CI commands.
    - *Output produced:* Thin `AGENTS.md` and `CLAUDE.md`.
    - *If skipped:* Every agent session guesses commands and invents conflicting conventions.
 2. **Initialize the minimum viable `.engineering/` Markdown knowledge layer.**
-   - *What to do:* Create only the **essential** starter files: `.engineering/.gitignore`, `INDEX.md`, `GLOSSARY.md` (seed 5–10 core domain terms), `CODING-STANDARDS.md` (1 page of real stack rules, e.g., Svelte 5 runes, Tailwind v4), `OWNERSHIP.md`, and `invariants/registry.md` (start with 2–3 high-value starter invariants like "CI passes on `HEAD`" and "RLS enabled on `public.*`"). Create `decisions/` and `changes/` **lazily** when the first real decision/feature arrives.
+   - *What to do:* Create only the **essential** starter files: `.engineering/.gitignore`, `INDEX.md`, `GLOSSARY.md` (seed 5–10 core domain terms), `CODING_STANDARDS.md` (1 page of real stack rules, e.g., Svelte 5 runes, Tailwind v4), `OWNERSHIP.md`, and `invariants/registry.md` (start with 2–3 high-value starter invariants like "CI passes on `HEAD`" and "RLS enabled on `public.*`"). Create `decisions/` and `changes/` **lazily** when the first real decision/feature arrives.
    - *Why it matters:* Avoids empty boilerplate while establishing the exact home for future records.
    - *Information needed:* Initial domain vocabulary and team owners.
    - *Output produced:* Lean, Obsidian-compatible `.engineering/` directory.
@@ -1584,7 +1584,7 @@ You are starting a brand-new SvelteKit 5 + TypeScript + Supabase + Tailwind v4 p
    - *Output produced:* Automated CI + standardized PR template.
    - *If skipped:* Unverified code merges straight to `main`.
 4. **Install/enable the minimal starter skill pack (and scale on demand).**
-   - *What to do:* Follow `[Existing Rule]` (`docs/getting-started.md`): start with the 3 highest-leverage skills (`spec-driven-development`, `test-driven-development`, `code-review-and-quality`) plus `anti-slop-engineering`, and let Claude Code / Antigravity activate specialist skills (`security-and-hardening`, `frontend-ui-engineering`, etc.) on demand.
+   - *What to do:* Follow `[Existing Rule]` (`docs/getting-started.md`): start with the 3 highest-leverage skills (`spec-driven-development`, `test-driven-development`, `code-review-and-quality`), and let Claude Code / Antigravity activate specialist skills (`security-and-hardening`, `frontend-ui-engineering`, etc.) on demand.
    - *Why it matters:* Keeps agent context lean and fast.
    - *Information needed:* Claude Code plugin / Antigravity `agy plugin install`.
    - *Output produced:* Verified tool setup for both environments.
@@ -1611,7 +1611,7 @@ my-lms/
 │   ├── INDEX.md                     # Entry map (domains, glossary, standards, invariants)
 │   ├── ARCHITECTURE.md              # Added once core modules exist
 │   ├── GLOSSARY.md                  # 5–10 core domain terms
-│   ├── CODING-STANDARDS.md          # 1-page stack conventions
+│   ├── CODING_STANDARDS.md          # 1-page stack conventions
 │   ├── OWNERSHIP.md                 # Human owners
 │   ├── invariants/registry.md       # 2–3 starter invariants
 │   ├── decisions/                   # Populated lazily on first hard-to-reverse choice
@@ -1641,7 +1641,7 @@ my-lms/
 On Day 1 of a solo/2-person MVP, a teammate proposes creating 6 empty folders (`01-specs`, `02-rfcs`, `03-runbooks`, `04-postmortems`, `05-metrics`, `06-playbooks`) with placeholder templates inside each. Should you approve?
 
 ### K. Expert Walkthrough
-**Decision:** **No — create directories lazily when the first real document exists.** Ship only `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md`, `ci.yml`, and the minimal `.engineering/` starter files (`INDEX.md`, `GLOSSARY.md`, `CODING-STANDARDS.md`, `OWNERSHIP.md`, `invariants/registry.md`).
+**Decision:** **No — create directories lazily when the first real document exists.** Ship only `AGENTS.md`, `CLAUDE.md`, `.github/pull_request_template.md`, `ci.yml`, and the minimal `.engineering/` starter files (`INDEX.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `OWNERSHIP.md`, `invariants/registry.md`).
 **Alternatives considered:** Scaffolding every possible enterprise folder upfront (creates empty-template noise that agents waste tokens reading).
 **Tradeoff:** Zero upfront bloat; new folders appear organically when real needs arise.
 **Verification:** Every file committed on Day 1 contains real, project-specific content — zero placeholder stubs.
@@ -1826,7 +1826,7 @@ Use this table to route any incoming request to the right initial action, skills
 | Knowledge Category | Authoritative Home | Owned By | Agent Access Pattern |
 |---|---|---|---|
 | **Agent Instructions** | `AGENTS.md` (+ thin `CLAUDE.md` pointer) | Engineering Lead | Auto-loaded on session start |
-| **Persistent Project Knowledge** (Architecture, Glossary, Coding Standards, Ownership) | `.engineering/INDEX.md`, `ARCHITECTURE.md`, `GLOSSARY.md` (or root), `CODING-STANDARDS.md` (or root), `OWNERSHIP.md` | Engineering Owners | Progressive retrieval via `INDEX.md` (never bulk-loaded) |
+| **Persistent Project Knowledge** (Architecture, Glossary, Coding Standards, Ownership) | `.engineering/INDEX.md`, `ARCHITECTURE.md`, `GLOSSARY.md` (or root), `CODING_STANDARDS.md` (or root), `OWNERSHIP.md` | Engineering Owners | Progressive retrieval via `INDEX.md` (never bulk-loaded) |
 | **Specifications** (Feature requirements & AC) | `docs/specs/<feature>.md` | Product + Eng Lead | Loaded per active Epic/Feature |
 | **Historical Decisions (ADRs)** | `.engineering/decisions/DEC-*.md` (or existing `docs/adr/`) | Decision Owner | Retrieved by domain/link; superseded in place (never deleted) |
 | **Engineering Invariants** | `.engineering/invariants/registry.md` + CI scripts | Named Rule Owners | Checked on every PR (`Codify` & `Prove`) |
@@ -1849,7 +1849,7 @@ repo-root/
     ├── INDEX.md                     # Navigation map (never lists every CHG-*)
     ├── ARCHITECTURE.md              # Evergreen system boundaries
     ├── GLOSSARY.md                  # Canonical domain language (or link root GLOSSARY.md)
-    ├── CODING-STANDARDS.md          # Idiomatic conventions (or link root CODING_STANDARDS.md)
+    ├── CODING_STANDARDS.md          # Idiomatic conventions (or link root CODING_STANDARDS.md)
     ├── OWNERSHIP.md                 # Human owners for domains, invariants, & risks
     ├── decisions/                   # DEC-NNN-<slug>.md (superseded in place)
     ├── invariants/                  # registry.md + optional INV-NNN-<slug>.md
@@ -1886,7 +1886,7 @@ flowchart LR
 
 | `anti-slop-engineering` Mode | When to Use | Proportional Scope & Zero-Noise Rules |
 |---|---|---|
-| **`full`** | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`). Uses `doubt-driven-development` fresh-context `Argue` challenge (or explicitly flags a degraded single-agent self-check when subagents aren't available). Requires a named **human** owner (never agent self-approval) for any `Accepted Risk` or architectural/product trade-off. Commits `CHG-*` + `DEC-*` + `OWNERSHIP` in opted-in `.engineering/` repos (or keeps working notes in scratch + outputs a self-contained 6-section PR body in un-onboarded/OSS repos). |
+| **`full`** | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`). Uses `doubt-driven-development` fresh-context `Argue` challenge (or, if subagents aren't available and the user can't be reached, explicitly flags a degraded single-agent self-check). Requires a named **human** owner (never agent self-approval) for any `Accepted Risk` or architectural/product trade-off. Commits `CHG-*` + `DEC-*` + `OWNERSHIP` in opted-in `.engineering/` repos (or keeps working notes in scratch + outputs a self-contained 6-section PR body in un-onboarded/OSS repos). |
 | **`focused`** | Small bugfixes, isolated tweaks, doc cleanups | Skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files — checks invariants, proves behavior on clean `HEAD` (**never skip `Prove`**), and emits a compact 3-part PR summary (`Intent`, `Evidence`, and `Decisions/Risks` only if any exist, omitting empty sections). |
 | **`onboarding`** | Explicit first-time opt-in adoption in an existing or new repo | Read-only codebase & review-comment inspection → proposes opt-in `.engineering/` vault + `Proposed` invariants + named human `OWNERSHIP.md` for explicit human approval (never auto-activates invariants; never commits unsolicited `.engineering/` files without opt-in). |
 
@@ -1904,8 +1904,8 @@ flowchart LR
 ## E. Agent Coordination Reference (Claude Code + Antigravity)
 
 ### Universal Rules (Apply to Both Tools)
-1. **Single Shared Knowledge Layer:** Store specs, ADRs, invariants, `GLOSSARY.md`, and `CODING-STANDARDS.md` in tool-neutral Markdown; keep `CLAUDE.md` and `AGENTS.md` as thin pointers.
-2. **Progressive Context Loading:** Always read `INDEX.md` → `GLOSSARY.md` → `CODING-STANDARDS.md` → affected `DEC-*`/`INV-*` rather than bulk-loading the repo.
+1. **Single Shared Knowledge Layer:** Store specs, ADRs, invariants, `GLOSSARY.md`, and `CODING_STANDARDS.md` in tool-neutral Markdown; keep `CLAUDE.md` and `AGENTS.md` as thin pointers.
+2. **Progressive Context Loading:** Always read `INDEX.md` → `GLOSSARY.md` → `CODING_STANDARDS.md` → affected `DEC-*`/`INV-*` rather than bulk-loading the repo.
 3. **Sequential vs. Parallel:** Run **sequentially** until interfaces/schemas are frozen; run **in parallel** only on disjoint file paths using separate Git branches or worktrees.
 4. **Handoff Packet:** Every tool switch requires a pushed commit SHA, frozen contract paths, completed vs. remaining `AC-*`, and exact verification commands posted on the GitHub Issue or `CHG-*`.
 5. **Tool-Blind Review:** Every PR passes the exact same CI, invariant checks, and persona/human review regardless of whether Claude Code or Antigravity authored it.
@@ -2159,7 +2159,7 @@ Your LMS has been live for 3 months on SvelteKit 5 + Node.js + Supabase PostgreS
    - **Multi-client impact:** Both SvelteKit web and Capacitor mobile submit answers (offline/contract compatibility matters).
 
 2. **Workflow Sequence:**
-   - **Phase 0 (Discover + Stop on Conflict):** Read `.engineering/INDEX.md`, `GLOSSARY.md`, `CODING-STANDARDS.md`, `DEC-012`, and `invariants/registry.md`. Inspect the 400-line prototype read-only. **Do not write production code yet.**
+   - **Phase 0 (Discover + Stop on Conflict):** Read `.engineering/INDEX.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `DEC-012`, and `invariants/registry.md`. Inspect the 400-line prototype read-only. **Do not write production code yet.**
    - **Phase 1 (Define + Debate ADR Conflict):** Run `interview-me` → `idea-refine` → `spec-driven-development` and surface the `DEC-012` conflict with options (e.g., allow teacher-authored rubrics scoped per-course with strict sanitization & prompt-injection guardrails, superseding `DEC-012` in place).
    - **Phase 2 (Plan):** Convert approved spec into an Epic + ordered vertical-slice GitHub Issues with frozen contracts.
    - **Phase 3 (Build & Prove):** Implement slices via TDD + incremental PRs; run `Prove` on clean `HEAD` with RLS tests, API probes, and browser/mobile evidence.

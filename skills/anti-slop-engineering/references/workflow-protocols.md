@@ -22,7 +22,7 @@ Treat `.engineering/` as an **opt-in** persistence layer rather than an automati
    - Reuse the repository's native ADR folder, `CONSTRAINTS.md`, and root glossary/standards files directly.
    - Publish a self-contained PR body with zero unsolicited `.engineering/` files committed and zero links to non-existent `.engineering/` paths.
 3. **When `.engineering/` already exists** (or the user explicitly requests `onboarding` or `.engineering/` persistence):
-   - Start at `.engineering/INDEX.md` and progressively load only affected sections of `ARCHITECTURE.md`, `GLOSSARY.md`, `CODING-STANDARDS.md`, `invariants/registry.md`, and linked `decisions/DEC-*` notes.
+   - Start at `.engineering/INDEX.md` and progressively load only affected sections of `ARCHITECTURE.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `invariants/registry.md`, and linked `decisions/DEC-*` notes.
    - Respect `.engineering/.gitignore`: some teams gitignore `changes/CHG-*.md` to keep per-change logs solely in Git/PR history while tracking durable `decisions/DEC-*` and `invariants/registry.md`.
    - Surface any conflict between the requested task and an active invariant, domain term, coding standard, or prior decision before writing implementation code.
 
@@ -45,8 +45,8 @@ Run an adversarial design challenge before finalizing code in `full` mode (or wh
 
 1. **Extract `ARTIFACT + CONTRACT`:** Package the Intent, Acceptance Criteria, applicable invariants/standards, and proposed design or diff, stripping out the author's persuasive rationale so the reviewer evaluates the artifact on its own merits.
 2. **Dispatch by runtime capability:**
-   - **Subagent available:** Spawn a fresh-context, read-only Challenger subagent instructed to disprove safety, hunt edge cases, flag `GLOSSARY.md` or `CODING-STANDARDS.md` drift, and propose simpler designs.
-   - **Subagent unavailable:** Run a single-pass self-review with a hard context boundary and label it explicitly as `degraded single-agent self-check` (per the `doubt-driven-development` skill). Present one honest critique block rather than scripting simulated two-agent dialogue.
+   - **Subagent available:** Spawn a fresh-context, read-only Challenger subagent instructed to disprove safety, hunt edge cases, flag `GLOSSARY.md` or `CODING_STANDARDS.md` drift, and propose simpler designs.
+   - **Subagent unavailable:** Surface this to the user first and prefer their escalation path. As a last resort only, when the user cannot be reached, run a single-pass self-review with a hard context boundary and label it explicitly as `degraded single-agent self-check` (per the `doubt-driven-development` skill). Present one honest critique block rather than scripting simulated two-agent dialogue.
 3. **Record only substantive outcomes:**
    - If the challenge uncovers no real flaw, write one line: `Argue: No substantive objections (<fresh-context subagent | degraded single-agent self-check>).`
    - For each genuine dispute, classify the resolution and record human decision authority:
@@ -118,6 +118,6 @@ Run `onboarding` mode only when a user explicitly asks to adopt `.engineering/` 
 1. **Inspect stack & boundaries:** Read package manifests, directory layout, build/test scripts, and CI workflows.
 2. **Inventory existing governance docs:** Locate `AGENTS.md`, `CLAUDE.md`, `CONSTRAINTS.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`, and existing ADRs so `.engineering/INDEX.md` links directly to existing files instead of duplicating them.
 3. **Mine accessible review history:** Query recent PR comments (for example via `gh` when authenticated) to surface recurring review rules; if PR history is unavailable, report that clearly and derive candidates from repository configs and user input.
-4. **Draft vault foundations:** Propose `.engineering/.gitignore`, `INDEX.md`, `ARCHITECTURE.md`, `OWNERSHIP.md`, `invariants/registry.md` (every mined rule in `Proposed` status with provenance), and `GLOSSARY.md` / `CODING-STANDARDS.md` only when root equivalents do not already exist.
+4. **Draft vault foundations:** Propose `.engineering/.gitignore`, `INDEX.md`, `ARCHITECTURE.md`, `OWNERSHIP.md`, `invariants/registry.md` (every mined rule in `Proposed` status with provenance), and `GLOSSARY.md` / `CODING_STANDARDS.md` only when root equivalents do not already exist.
 5. **Seed unsettled decisions & shadow checks:** Draft candidate `DEC-*` notes as `approval: agent-recommended` / `status: human-review-required`, and identify deterministic linter or AST checks ready for `Shadow` evaluation.
 6. **Pause for human sign-off:** Present the proposed files, candidate rule owners, and verification command inventory to the human team before marking any invariant `Active` or any decision `human-approved`.

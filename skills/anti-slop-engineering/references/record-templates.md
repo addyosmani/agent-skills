@@ -21,7 +21,7 @@ Templates for proportional pull request bodies (`Template 3A` for `focused` chan
 ├── INDEX.md                             # Navigation map: architecture, glossary, standards, ownership, invariants, decisions
 ├── ARCHITECTURE.md                      # Module boundaries and critical data flows referencing real source paths
 ├── GLOSSARY.md                          # Canonical domain terms (omit if linking root GLOSSARY.md)
-├── CODING-STANDARDS.md                  # Repository conventions (omit if linking root CODING_STANDARDS.md)
+├── CODING_STANDARDS.md                  # Repository conventions (omit if linking root CODING_STANDARDS.md)
 ├── OWNERSHIP.md                         # Named human owners for domains, invariants, and accepted risks
 ├── decisions/
 │   └── DEC-001-timeout-policy.md        # Durable decisions superseded in place via frontmatter
@@ -63,7 +63,7 @@ Entry map for progressive retrieval. Follow only links relevant to the active ta
 ## Core Maps
 - [[ARCHITECTURE]] — System boundaries, module map, and critical data flows
 - [[GLOSSARY]] — Canonical domain terms *(or `[GLOSSARY.md](../GLOSSARY.md)` when kept at repo root)*
-- [[CODING-STANDARDS]] — Coding conventions *(or `[CODING_STANDARDS.md](../CODING_STANDARDS.md)` / `[CONSTRAINTS.md](../CONSTRAINTS.md)` at repo root)*
+- [[CODING_STANDARDS]] — Coding conventions *(or `[CODING_STANDARDS.md](../CODING_STANDARDS.md)` / `[CONSTRAINTS.md](../CONSTRAINTS.md)` at repo root)*
 - [[OWNERSHIP]] — Human owners for domains, invariants, and risk sign-off
 - [[registry|Invariant Registry]] — `Proposed`, `Shadow`, `Active`, and `Deprecated` engineering rules
 
@@ -113,7 +113,7 @@ tags:
 
 ## 3. Argue Log
 - **Review mode:** Fresh-context Challenger subagent | Degraded single-agent self-check
-- **Context checked:** [[GLOSSARY]], [[CODING-STANDARDS]], [[DEC-001-timeout-policy]], `INV-001`
+- **Context checked:** [[GLOSSARY]], [[CODING_STANDARDS]], [[DEC-001-timeout-policy]], `INV-001`
 
 *(If clean, write one line: `No substantive objections.` Otherwise record genuine disputes below:)*
 
@@ -139,7 +139,7 @@ tags:
 
 ## Template 2: Durable Decision (`.engineering/decisions/DEC-<NNN>-<slug>.md`)
 
-Use in onboarded `.engineering/` repositories; otherwise write an ADR in the repository's existing location following the `documentation-and-adrs` skill. The body sections mirror that skill's ADR format; the vault adds only the YAML frontmatter below for status, approval, and lineage tracking. Keep superseded decisions at their original file path with `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`.
+Use in onboarded `.engineering/` repositories; otherwise write an ADR in the repository's existing location following the `documentation-and-adrs` skill. `DEC-*` records are the vault's own format: the status and approval values below apply only inside `.engineering/`, while repository ADRs keep that skill's statuses (`Proposed` until a human accepts). Keep superseded decisions at their original file path with `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`.
 
 ```markdown
 ---
@@ -269,7 +269,7 @@ updated: <YYYY-MM-DD>
 | Auth & Data Boundaries | @owner | Backend | Owns `INV-001`, `INV-002`, and security risk sign-off |
 ```
 
-**`.engineering/GLOSSARY.md` & `.engineering/CODING-STANDARDS.md`** *(create only when root `GLOSSARY.md`, `CODING_STANDARDS.md`, or `CONSTRAINTS.md` do not already exist)*:
+**`.engineering/GLOSSARY.md` & `.engineering/CODING_STANDARDS.md`** *(create only when root `GLOSSARY.md`, `CODING_STANDARDS.md`, or `CONSTRAINTS.md` do not already exist)*:
 ```markdown
 ---
 id: GLOSSARY

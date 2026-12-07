@@ -37,7 +37,7 @@ Task arrives
     │   ├── Performance concerns? ────→ performance-optimization
     │   └── Accessibility concerns? ──→ accessibility-engineering
     ├── Committing/branching? ─────────→ git-workflow-and-versioning
-    ├── Opening/updating a PR? ────────→ anti-slop-engineering
+    ├── PR needs reviewer evidence? ───→ anti-slop-engineering
     ├── CI/CD pipeline work? ──────────→ ci-cd-and-automation
     ├── Deprecating/migrating? ────────→ deprecation-and-migration
     ├── Writing docs/ADRs? ───────────→ documentation-and-adrs
@@ -159,8 +159,8 @@ For a complete feature, the typical skill sequence is:
 11. code-review-and-quality     → Review before merge
 12. code-simplification         → Reduce unnecessary complexity while preserving behavior
 13. git-workflow-and-versioning → Clean commit history
-14. anti-slop-engineering       → Package PR with intent, invariants, decisions, and runtime proof
-15. documentation-and-adrs      → Document decisions
+14. documentation-and-adrs      → Document decisions
+15. anti-slop-engineering       → Package PR with intent, invariants, decisions, and runtime proof
 16. deprecation-and-migration   → Retire old systems and move users safely when needed
 17. shipping-and-launch         → Deploy safely
 ```
