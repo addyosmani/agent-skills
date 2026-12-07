@@ -191,6 +191,9 @@ Use for `focused` mode (small bugfixes ≤ ~30 lines and isolated improvements w
 - *(If UI changed)* Before/after screenshot or DOM check via Playwright / Chrome DevTools MCP (`0` console errors)
 - **Invariants:** <applicable rule IDs or standards> → **PASS** *(omit when no repository invariant applies)*
 
+## Merge Danger
+**Door:** two-way · **Blast Radius:** <one word, e.g. `isolated`>
+
 ## Decisions / Risks
 *(Include only when an accepted risk, deferred item, or human decision exists; omit this heading entirely when none exist.)*
 - **Needs human sign-off:** <trade-off or residual risk> (Decided By: `human-review-required`, or the approving `@human-owner` once signed off)
@@ -223,7 +226,12 @@ Use for `full` mode (new features, multi-file changes, schema/auth/security/arch
 - `<exact test / check command>` → **PASS** (`<observed result>`)
 - *(If UI changed)* Before/after screenshots attached + DOM/console check (`0` console errors)
 
-## 6. Audit Trail
+## 6. Merge Danger
+**Door:** <one-way or two-way> — <how to roll back, or why it cannot be rolled back>
+**Blast Radius:** <one word, e.g. `isolated`, `module`, `cross-service`, `all-users`, `consumers`>
+<Optional: what could break if this is wrong: data loss, consumer breakage, layout shift, mobile regressions, cost spikes.>
+
+## 7. Audit Trail
 - **Verified Commit:** `<short-sha>` (`<branch>` → `<base>`)
 - **Accountable Owner:** `<@human-owner or human-review-required>`
 - *(Include only when tracked in Git)* **Change Record:** [`.engineering/changes/CHG-<id>.md`](.engineering/changes/CHG-<id>.md)

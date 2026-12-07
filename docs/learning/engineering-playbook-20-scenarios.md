@@ -1058,7 +1058,7 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 
 ### H. Expected Deliverables
 - Merged vertical-slice PRs (each green, ~100 lines).
-- Verified RLS isolation, API timeout/quota handling, UI visual/DOM proof (`0` console errors), and complete 6-section PR audit trail.
+- Verified RLS isolation, API timeout/quota handling, UI visual/DOM proof (`0` console errors), and complete 7-section PR audit trail.
 
 ### I. Common Mistakes
 1. **Bundling DB save + AI call into one synchronous request:** An AI timeout loses the student's highlight. *Fix:* Decouple highlight creation from AI explanation during `Argue`.
@@ -1431,7 +1431,7 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 6. **Step 5 — Debate:** Record durable decisions in `.engineering/decisions/DEC-NNN-hashed-single-use-invite-tokens.md` (`approval: human-approved | agent-recommended`, `status: settled | human-review-required`). Escalate any open security/product trade-off (e.g., whether an invite can be accepted by a different email than invited) for explicit human sign-off.
    - *Output:* Durable `DEC-*` note(s) linked via `[[DEC-*]]`.
    - *If skipped:* Agents silently make security policy decisions.
-7. **Step 6 — Own & PR:** Confirm every active invariant and `Accepted Risk` has a named **human** owner in `OWNERSHIP.md` (never agent self-approval), update `INDEX.md`/`ARCHITECTURE.md` *only* for the new durable decision/domain (never listing every `CHG-*`), and publish the 6-section PR body (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with standard clickable Markdown links. *(Note: commit `.engineering/` notes only in repos opted in via `onboarding`; in un-onboarded or external OSS repos, keep working checks in scratch and publish a clean self-contained PR body without unsolicited files or broken links.)*
+7. **Step 6 — Own & PR:** Confirm every active invariant and `Accepted Risk` has a named **human** owner in `OWNERSHIP.md` (never agent self-approval), update `INDEX.md`/`ARCHITECTURE.md` *only* for the new durable decision/domain (never listing every `CHG-*`), and publish the 7-section PR body (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with standard clickable Markdown links. *(Note: commit `.engineering/` notes only in repos opted in via `onboarding`; in un-onboarded or external OSS repos, keep working checks in scratch and publish a clean self-contained PR body without unsolicited files or broken links.)*
    - *Output:* Review-ready PR where humans review **intent, decisions, rules, and evidence** instead of raw diff archaeology.
    - *If skipped:* Reviewer must reverse-engineer 800 lines of diff with zero context.
 
@@ -1445,7 +1445,7 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 - `.engineering/changes/CHG-20261207-institution-invites.md` (single unified change record).
 - `.engineering/decisions/DEC-025-invite-token-security.md` (durable decision).
 - Updated `.engineering/INDEX.md` (linking `[[DEC-025-invite-token-security]]`) & `ARCHITECTURE.md` (new `institutions` module).
-- 6-section GitHub PR body with exact `HEAD` SHA and clickable relative links.
+- 7-section GitHub PR body with exact `HEAD` SHA and clickable relative links.
 
 ### F. Agent Responsibilities
 - **Universal:** Capture `CHG-*` incrementally during execution; never fabricate proof; escalate `human-review-required` decisions before merging.
@@ -1458,7 +1458,7 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 - *When to use **`onboarding` mode** instead:* First-time opt-in setup of `.engineering/` invariants and human ownership on an existing repo.
 
 ### H. Expected Deliverables
-- Complete `CHG-*` record, durable `DEC-*` note(s), passing RLS + API + browser evidence on clean `HEAD`, and a 6-section PR body ready for fast human decision review.
+- Complete `CHG-*` record, durable `DEC-*` note(s), passing RLS + API + browser evidence on clean `HEAD`, and a 7-section PR body ready for fast human decision review.
 
 ### I. Common Mistakes
 1. **Writing all Anti-Slop docs in one rush after coding:** Misses mid-session `Argue` catches and turns the process into performative paperwork. *Fix:* Capture incrementally at each step.
@@ -1578,7 +1578,7 @@ You are starting a brand-new SvelteKit 5 + TypeScript + Supabase + Tailwind v4 p
    - *Output produced:* Lean, Obsidian-compatible `.engineering/` directory.
    - *If skipped:* Teams either skip docs completely or create 30 empty files nobody maintains.
 3. **Set up GitHub Issues, PR template, and basic CI gate.**
-   - *What to do:* Add `.github/pull_request_template.md` (the 6-section Anti-Slop PR structure), configure GitHub Issue labels (`epic`, `bug`, `security`, `p0-blocker`), and add a minimal `.github/workflows/ci.yml` running type-check, lint, unit tests, and secret scan.
+   - *What to do:* Add `.github/pull_request_template.md` (the 7-section Anti-Slop PR structure), configure GitHub Issue labels (`epic`, `bug`, `security`, `p0-blocker`), and add a minimal `.github/workflows/ci.yml` running type-check, lint, unit tests, and secret scan.
    - *Why it matters:* Makes GitHub Issues the single source of truth for tasks and CI the deterministic floor for every PR.
    - *Information needed:* GitHub repo + CI runner.
    - *Output produced:* Automated CI + standardized PR template.
@@ -1604,7 +1604,7 @@ my-lms/
 ├── AGENTS.md                        # Universal repo rules + Context Loading Protocol
 ├── CLAUDE.md                        # Thin pointer to AGENTS.md + Claude-specific notes
 ├── .github/
-│   ├── pull_request_template.md     # 6-section Anti-Slop PR template
+│   ├── pull_request_template.md     # 7-section Anti-Slop PR template
 │   └── workflows/ci.yml             # Type-check + lint + unit tests + secret scan
 ├── .engineering/
 │   ├── .gitignore                   # Ignores .obsidian/workspace*, .artifacts/
@@ -1756,7 +1756,7 @@ Use this table to route any incoming request to the right initial action, skills
 | Situation | Initial Action | Relevant Skills | Relevant Personas | Required Artifacts | Recommended Mode |
 |---|---|---|---|---|---|
 | **New idea** (vague) | Interview human to clarify constraints & scope | `interview-me`, `idea-refine`, `spec-driven-development` | None (optional `security-auditor` on finished spec) | Approved spec (`docs/specs/*.md`), `GLOSSARY.md` updates | Pre-build Define |
-| **New feature** (approved spec) | Break into vertical slices + freeze interfaces | `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `anti-slop-engineering` | `code-reviewer`, `test-engineer` (+ `security-auditor` if auth/data) | Epic/Issues, `CHG-*`/`DEC-*` (if opted in), tests, 6-section PR | **`full`** |
+| **New feature** (approved spec) | Break into vertical slices + freeze interfaces | `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `anti-slop-engineering` | `code-reviewer`, `test-engineer` (+ `security-auditor` if auth/data) | Epic/Issues, `CHG-*`/`DEC-*` (if opted in), tests, 7-section PR | **`full`** |
 | **Bug** | Gather logs/evidence & build failing repro test | `debugging-and-error-recovery`, `observability-and-instrumentation`, `test-driven-development`, `anti-slop-engineering` | Optional `test-engineer` | Failing→passing regression test, compact 3-part PR proof (no `CHG-*` boilerplate) | **`focused`** |
 | **Repository onboarding** | Read-only manifest, entry-point & baseline discovery | `context-engineering`, `anti-slop-engineering` | None | Onboarding report, proposed opt-in `.engineering/` foundations | **`onboarding`** |
 | **Project-wide assessment** | Pin commit SHA; gather static/runtime metrics read-only | `code-review-and-quality`, `security-and-hardening`, `performance-optimization`, `accessibility-engineering` | Parallel fan-out: `code-reviewer`, `security-auditor`, `test-engineer` (+ `web-performance-auditor`, `accessibility-auditor`) | Pinned-SHA assessment report + prioritized roadmap (zero code edits) | **`Assessment`** |
@@ -1840,7 +1840,7 @@ repo-root/
 ├── AGENTS.md                        # Tool-neutral instructions + Context Loading Protocol
 ├── CLAUDE.md                        # Thin pointer to AGENTS.md + Claude-specific notes
 ├── .github/
-│   ├── pull_request_template.md     # 6-section Anti-Slop PR template
+│   ├── pull_request_template.md     # 7-section Anti-Slop PR template
 │   └── workflows/ci.yml             # Deterministic CI checks
 ├── docs/
 │   └── specs/                       # Approved feature specifications
@@ -1881,14 +1881,16 @@ flowchart LR
   S2 --> S3["Step 3: Codify (Check/Propose INV-*)"]
   S3 --> S4["Step 4: Prove (Real Evidence on Clean HEAD)"]
   S4 --> S5["Step 5: Debate (DEC-* Human Sign-Off)"]
-  S5 --> S6["Step 6: Own & PR (OWNERSHIP + 6-Section PR)"]
+  S5 --> S6["Step 6: Own & PR (OWNERSHIP + 7-Section PR)"]
 ```
 
 | `anti-slop-engineering` Mode | When to Use | Proportional Scope & Zero-Noise Rules |
 |---|---|---|
-| **`full`** | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`). Uses `doubt-driven-development` fresh-context `Argue` challenge (or, if subagents aren't available and the user can't be reached, explicitly flags a degraded single-agent self-check). Requires a named **human** owner (never agent self-approval) for any `Accepted Risk` or architectural/product trade-off. Commits `CHG-*` + `DEC-*` + `OWNERSHIP` in opted-in `.engineering/` repos (or keeps working notes in scratch + outputs a self-contained 6-section PR body in un-onboarded/OSS repos). |
+| **`full`** | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`). Uses `doubt-driven-development` fresh-context `Argue` challenge (or, if subagents aren't available and the user can't be reached, explicitly flags a degraded single-agent self-check). Requires a named **human** owner (never agent self-approval) for any `Accepted Risk` or architectural/product trade-off. Commits `CHG-*` + `DEC-*` + `OWNERSHIP` in opted-in `.engineering/` repos (or keeps working notes in scratch + outputs a self-contained 7-section PR body in un-onboarded/OSS repos). |
 | **`focused`** | Small bugfixes, isolated tweaks, doc cleanups | Skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files — checks invariants, proves behavior on clean `HEAD` (**never skip `Prove`**), and emits a compact 3-part PR summary (`Intent`, `Evidence`, and `Decisions/Risks` only if any exist, omitting empty sections). |
 | **`onboarding`** | Explicit first-time opt-in adoption in an existing or new repo | Read-only codebase & review-comment inspection → proposes opt-in `.engineering/` vault + `Proposed` invariants + named human `OWNERSHIP.md` for explicit human approval (never auto-activates invariants; never commits unsolicited `.engineering/` files without opt-in). |
+
+**Merge Danger picks the mode** (`[Existing Rule]` — `skills/anti-slop-engineering/SKILL.md`): every PR states its **door** (two-way = cheap to revert; one-way = destructive migration, data deletion, public contract removal, published release) and its **blast radius** (one word: `isolated`, `module`, `cross-service`, `all-users`, `consumers`). A one-way door, or a blast radius beyond the changed module, always uses `full` mode with a human merge decision, regardless of line count.
 
 ### Compact Worked Example (Student Quota Guard)
 - **Step 0 (Discover):** Reads `INDEX.md`, `GLOSSARY.md` (*Student*, *Question Quota*), `INV-007` (server authz).
@@ -1897,7 +1899,7 @@ flowchart LR
 - **Step 3 (Codify):** Verifies `INV-007` (`PASS`); no new invariant needed.
 - **Step 4 (Prove):** Clean `HEAD` `9a2c4f1` → Vitest concurrent-request integration test (`30× 200, 1× 429` — **PASS**), `pnpm check` (**PASS**).
 - **Step 5 (Debate):** Logs `DEC-022-atomic-postgres-quota` (`status: settled`, `approval: human-approved`).
-- **Step 6 (Own & PR):** Links `@backend-lead` in `OWNERSHIP.md`, opens 6-section PR with clickable relative links and SHA `9a2c4f1`.
+- **Step 6 (Own & PR):** Links `@backend-lead` in `OWNERSHIP.md`, opens 7-section PR with clickable relative links and SHA `9a2c4f1`.
 
 ---
 
@@ -2189,7 +2191,7 @@ Your LMS has been live for 3 months on SvelteKit 5 + Node.js + Supabase PostgreS
    - Superseding ADR (`DEC-NNN-scoped-rubric-ai-access.md`) + in-place `status: superseded` on `DEC-012`.
    - Versioned Supabase migration + positive/negative RLS test suite.
    - GitHub Epic + Issues `#301`–`#306` (single source of truth for task status).
-   - `.engineering/changes/CHG-*.md` records + 6-section PR bodies with clickable relative links.
+   - `.engineering/changes/CHG-*.md` records + 7-section PR bodies with clickable relative links.
 
 7. **Verification Criteria (`Prove` on Clean `HEAD`):**
    - **DB/RLS:** Automated tests proving: (a) Student A cannot `SELECT` Student B's submission (`0 rows`), (b) Student A cannot read `grades` where `published = false`, (c) Student cannot `UPDATE` own grade.

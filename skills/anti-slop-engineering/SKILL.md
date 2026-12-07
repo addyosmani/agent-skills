@@ -35,8 +35,9 @@ Commit `.engineering/` files to Git **only** when `.engineering/` already exists
 
 Pick the lightest mode that matches the change's blast radius:
 
-- **`focused` — Compact Proof (≤ ~30 lines, isolated bugfixes, small improvements with no architectural or product trade-off):** Skip committing `changes/CHG-*.md` and skip multi-table ceremony. Check applicable repository invariants, verify behavior on clean `HEAD`, and emit the compact 3-block PR summary (`Intent`, `Evidence` on `<short-sha>`, and `Decisions / Risks` — omitting `Decisions / Risks` entirely when none exist). See `references/record-templates.md#template-3a-compact-focused-pr-body`.
+- **`focused` — Compact Proof (≤ ~30 lines, isolated bugfixes, small improvements with no architectural or product trade-off):** Skip committing `changes/CHG-*.md` and skip multi-table ceremony. Check applicable repository invariants, verify behavior on clean `HEAD`, and emit the compact PR summary (`Intent`, `Evidence` on `<short-sha>`, `Merge Danger`, and `Decisions / Risks` — omitting `Decisions / Risks` entirely when none exist). See `references/record-templates.md#template-3a-compact-focused-pr-body`.
 - **`full` — Complete Accountability (new features, multi-file changes, schema/auth/security/architecture work):** Run Steps 0–6 (`Reconcile → Capture → Argue → Codify → Prove → Debate → Own`). Omit empty optional sections (`Requirement Changes`, `Unresolved Questions`, empty dispute tables) so every line in `CHG-*.md` (when tracked) and the PR body carries real signal. See `references/record-templates.md#template-3b-full-pr-body`.
+- **Merge Danger decides the mode:** Classify every PR before choosing. A **two-way door** can be reverted cheaply (revert the commit, flip a flag). A **one-way door** cannot: destructive migrations, data deletion, public API or contract removals, published releases, irreversible external calls. **Blast radius** names who or what breaks if the change is wrong. A one-way door, or a blast radius beyond the changed module, always uses `full` mode and routes the merge decision to a human (`human-review-required`), whatever the line count. A `focused` PR is by definition a two-way door with an isolated blast radius.
 - **`onboarding` — Opt-In Vault Bootstrap:** Inspect stack boundaries, existing governance docs, and accessible PR review history to propose `.engineering/` foundations (`Proposed` invariants and `human-review-required` decisions) for explicit human sign-off. See `references/workflow-protocols.md#7-onboarding--bootstrap-an-opt-in-engineering-vault`.
 
 ## Process
@@ -94,7 +95,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 ### Step 6: Own & Publish Proportional PR Body
 
 1. **Vault hygiene (only when `.engineering/` is active):** Confirm every `Active` invariant and `Accepted Risk` names a human owner in `.engineering/OWNERSHIP.md`, update `INDEX.md` or `ARCHITECTURE.md` only when structural boundaries, active invariants, or durable decisions changed, and keep individual `CHG-*` entries out of `INDEX.md`.
-2. **Publish PR body:** Emit `Template 3A` (`focused` mode) or `Template 3B` (`full` mode) from `references/record-templates.md`, converting any internal `[[wikilinks]]` into clickable relative Markdown links to tracked repository files.
+2. **Publish PR body:** State `Merge Danger` (door + blast radius) in every PR body, then emit `Template 3A` (`focused` mode) or `Template 3B` (`full` mode) from `references/record-templates.md`, converting any internal `[[wikilinks]]` into clickable relative Markdown links to tracked repository files.
 
 ## See Also
 
@@ -123,7 +124,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 ## Red Flags
 
 - Committing `.engineering/` files into a repository that has not onboarded `.engineering/`, or emitting dead links to untracked `.engineering/...` paths in a PR body
-- Emitting `full` 6-section ceremony, `Requirement Changes: None` boilerplate, or manufactured filler objections on a small `focused` fix
+- Emitting `full` 7-section ceremony, `Requirement Changes: None` boilerplate, or manufactured filler objections on a small `focused` fix
 - Roleplaying fake multi-agent transcripts when running in a single-agent runtime, or filling `Decided By` with an agent on `Accepted Risk`, `Deferred`, or architectural decisions
 - Creating a parallel `.engineering/` glossary, standards doc, or decision folder that duplicates existing root `GLOSSARY.md`, `CONSTRAINTS.md`, or `docs/decisions/` ADRs
 - Leaving raw `[[wikilinks]]` in PR bodies or files outside `.engineering/`, committing `.obsidian/workspace*` state, or unapproved binary screenshot dumps in Git history
@@ -134,7 +135,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 Before requesting human review on the pull request, confirm:
 
 - [ ] Existing repository conventions (`CONSTRAINTS.md`, `docs/decisions/`, `GLOSSARY.md`, `CODING_STANDARDS.md`, and `.engineering/` if present) were inspected and reused without unsolicited `.engineering/` commits
-- [ ] Mode matches blast radius (`focused` compact 3-block `Template 3A` vs. `full` 6-section `Template 3B`), with empty optional subsections omitted
+- [ ] Mode matches blast radius (`focused` compact `Template 3A` vs. `full` 7-section `Template 3B`), with both stating `Merge Danger` (door + blast radius), and empty optional subsections omitted
 - [ ] Non-trivial changes ran a fresh-context Challenger subagent (or an explicitly labeled `degraded single-agent self-check`) per the `doubt-driven-development` skill
 - [ ] Every `Accepted Risk`, `Deferred` item, invariant exception, and architectural/product trade-off is marked `human-review-required` or names the approving `@human-owner` in `Decided By`
 - [ ] Every acceptance criterion and applicable invariant is backed by observed output on clean `HEAD` (`<short-sha>`), including browser/DOM proof for UI changes and honest `NOT RUN` notes for blocked checks
