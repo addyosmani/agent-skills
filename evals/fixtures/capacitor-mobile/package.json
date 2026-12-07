@@ -1,0 +1,6 @@
+{
+  "name": "capacitor-sveltekit-fixture",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module"
+}

@@ -1,153 +1,140 @@
 ---
 name: anti-slop-engineering
-description: Runs a repository-aware, stack-agnostic, evidence-driven engineering change accountability workflow (Capture, Argue, Codify, Prove, Debate, Own) backed by an Obsidian-compatible `.engineering/` knowledge vault (`INDEX.md`, YAML frontmatter, `[[wikilinks]]`, progressive context retrieval) across Full, Focused, and Onboarding modes. Use when planning, challenging, verifying, or opening a pull request (PR) for human review, capturing intent and acceptance criteria, recording durable decisions, bootstrapping a repo's engineering invariants, or attaching visual/runtime proof.
+description: Packages pull requests around verifiable intent, acceptance criteria, trade-offs, invariant checks, and runtime proof instead of raw diff volume. Use when opening or updating a pull request (PR) with structured accountability and evidence, proving a branch satisfies repository invariants and acceptance criteria, or onboarding an .engineering/ accountability vault.
 ---
 
 # Anti-Slop Engineering
 
 ## Overview
 
-Shift human review away from line-by-line diff reading toward reviewing **Intent**, **Acceptance Criteria**, **Decisions**, **Invariants**, and **Evidence** — backed by an **Obsidian-compatible Markdown knowledge vault (`.engineering/`)** that preserves navigable engineering memory across AI sessions and outlives individual PRs.
-
-> *"Stop reviewing the diff. Review the intent, decisions, rules, and evidence instead."*
-
-This skill is **reusable and stack-agnostic**: it inspects the target repository first, progressively loads only relevant vault context, and adapts to whatever language, framework, test runner, linter, browser tool, and agent orchestration exist there.
+Package changes so human reviewers evaluate **Intent**, **Acceptance Criteria**, **Decisions**, **Invariants**, and **Evidence** rather than reverse-engineering raw diff volume. Scale artifacts proportionally to the blast radius of the change, reuse the repository's existing governance files first, and persist `.engineering/` vault notes only in repositories that opt into them.
 
 ## When to Use
 
-- Opening or updating a pull request with structured proof and decision context
-- Running pre-implementation Author vs. Challenger review (`Argue`) before writing or finalizing code
-- Capturing live session intent, acceptance criteria, and durable decisions (`Capture` & `Debate`) in `.engineering/`
-- Verifying a branch against repo invariants and attaching screenshots, DOM snapshots, or test output (`Prove`)
-- Bootstrapping an existing repository's `.engineering/` knowledge vault, invariant registry, and ownership map (`onboarding` mode)
+- Opening or updating a pull request that needs verifiable proof, invariant checks, and explicit trade-off accountability
+- Proving a branch satisfies behavioral acceptance criteria and standing repository rules on clean `HEAD` before requesting human review
+- Bootstrapping an opt-in `.engineering/` knowledge vault, invariant registry, and ownership map (`onboarding` mode)
 
-**NOT for:**
-- Git branching, atomic commit splitting, or semantic versioning (use `git-workflow-and-versioning`)
-- Conducting a standalone five-axis code review of someone else's PR (use `code-review-and-quality`)
+**When NOT to use:**
+- Breaking a spec into ordered implementation tasks (use the `planning-and-task-breakdown` skill)
+- Cross-examining a single in-flight design claim outside PR packaging (use the `doubt-driven-development` skill)
+- Writing standalone module documentation or a standalone ADR (use the `documentation-and-adrs` skill)
+- Splitting commits, managing branches, or tagging releases (use the `git-workflow-and-versioning` skill)
+- Reviewing someone else's diff or PR across the five quality axes (use the `code-review-and-quality` skill)
 
-## Verify With What the Project Has
+## Vault Persistence & Proportional Modes
 
-Discover and reuse the target repository's own test runner, type-checker, linter, CI scripts, and browser automation tools. Never assume a specific language, framework, Obsidian installation, or multi-agent runtime without checking first; never claim unexecuted checks passed.
+### Opt-In `.engineering/` Vault Rule
 
-## Modes
+Commit `.engineering/` files to Git **only** when `.engineering/` already exists in the target repository or the user explicitly requests `onboarding` / `.engineering/` persistence:
 
-Choose the lightest mode that fits the change while preserving the same core concepts:
+- **When `.engineering/` is absent** (un-onboarded repositories and external OSS contributions): Keep working notes in untracked session scratch context, reconcile directly with existing repo conventions (`CONSTRAINTS.md`, `docs/decisions/` or `docs/adr/`, `GLOSSARY.md`, `CODING_STANDARDS.md`, `AGENTS.md`, `CLAUDE.md`), and publish a self-contained PR body with zero unsolicited `.engineering/` files and zero `.engineering/` links.
+- **When `.engineering/` is present:** Retrieve context progressively starting at `.engineering/INDEX.md`, and respect `.engineering/.gitignore` — teams may gitignore `changes/CHG-*.md` when they prefer Git/PR history for per-change logs while tracking durable `decisions/DEC-*` and `invariants/registry.md`.
 
-- **`full` — Complete Lifecycle:** New features, architectural changes, security-sensitive work, or multi-file changes. Run Step 0 (`Discover` + progressive vault retrieval) and all six steps (`Capture → Argue → Codify → Prove → Debate → Own & PR`), capturing records incrementally under `.engineering/`.
-- **`focused` — Targeted Lifecycle:** Small bugfixes or narrowly scoped improvements. Read `.engineering/INDEX.md` and applicable `[[DEC-*]]` / `[[INV-*]]` in Step 0, then run `Capture → targeted Argue & Invariants → Prove → PR Body`. Skip standalone `DEC-*` files and `INDEX.md` updates unless a genuine architectural trade-off or accepted risk exists. Never compromise verification to save time.
-- **`onboarding` — Repository Bootstrap:** One-time setup for adopting `anti-slop-engineering` in an existing repo. Inspect codebase boundaries, domain language, coding conventions, and recurring review comments to propose `.engineering/INDEX.md`, `.engineering/ARCHITECTURE.md`, `.engineering/GLOSSARY.md` (or link existing root `GLOSSARY.md` / `GLOSSARY-MAP.md`), `.engineering/CODING-STANDARDS.md` (or link existing `CODING_STANDARDS.md` / `CONTRIBUTING.md`), `.engineering/OWNERSHIP.md`, `.engineering/invariants/registry.md`, and `.engineering/.gitignore` for human approval (never auto-activate proposed invariants). See `references/onboarding.md`.
+### Mode Selection
+
+Pick the lightest mode that matches the change's blast radius:
+
+- **`focused` — Compact Proof (≤ ~30 lines, isolated bugfixes, small improvements with no architectural or product trade-off):** Skip committing `changes/CHG-*.md` and skip multi-table ceremony. Check applicable repository invariants, verify behavior on clean `HEAD`, and emit the compact 3-block PR summary (`Intent`, `Evidence` on `<short-sha>`, and `Decisions / Risks` — omitting `Decisions / Risks` entirely when none exist). See `references/record-templates.md#template-3a-compact-focused-pr-body`.
+- **`full` — Complete Accountability (new features, multi-file changes, schema/auth/security/architecture work):** Run all six steps (`Capture → Argue → Codify → Prove → Debate → Own`). Omit empty optional sections (`Requirement Changes`, `Unresolved Questions`, empty dispute tables) so every line in `CHG-*.md` (when tracked) and the PR body carries real signal. See `references/record-templates.md#template-3b-full-pr-body`.
+- **`onboarding` — Opt-In Vault Bootstrap:** Inspect stack boundaries, existing governance docs, and accessible PR review history to propose `.engineering/` foundations (`Proposed` invariants and `human-review-required` decisions) for explicit human sign-off. See `references/workflow-protocols.md#7-onboarding--bootstrap-an-opt-in-engineering-vault`.
 
 ## Process
 
-Capture knowledge **incrementally during execution**, not as an afterthought at the end. Keep per-change artifacts unified inside one `changes/CHG-*.md` note to prevent markdown sprawl.
+### Step 0: Reconcile Repository Context
 
-### Step 0: Discover Repository Context & Progressive Vault Retrieval
+Inspect package manifests, verification scripts, and existing governance docs before writing records or PR prose:
+1. Locate existing quality bars (`CONSTRAINTS.md`), decision logs (`docs/decisions/`, `docs/adr/`), domain terms (`GLOSSARY.md`), and coding standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`).
+2. If `.engineering/INDEX.md` exists, load it and follow only links touching the active subsystem (`ARCHITECTURE.md`, `invariants/registry.md`, relevant `decisions/DEC-*`), checking `status` and `superseded_by` lineage.
+3. Surface any conflict with an active invariant, domain term, coding standard, or settled decision to the user before proceeding.
+4. Select `focused`, `full`, or `onboarding` mode.
 
-Before creating records or writing code, inspect the target repository without auto-loading the entire vault:
-1. **Language, framework & architecture:** Manifests (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, etc.) and directory boundaries.
-2. **Progressive vault, glossary & standards retrieval (if `.engineering/` or root equivalents exist):**
-   - Read `.engineering/INDEX.md` first (plus `AGENTS.md`, `CLAUDE.md`, `INVARIANTS.md`, or existing ADRs — reuse existing conventions rather than inventing duplicate systems).
-   - **Domain Language (`GLOSSARY.md`):** Load `.engineering/GLOSSARY.md` (or root `GLOSSARY.md` / `GLOSSARY-MAP.md`). Keep referring to it throughout every subsequent step so prompts, code identifiers, records, and PR prose use canonical domain terms and avoid banned synonyms.
-   - **Coding Standards (`CODING-STANDARDS.md`):** Load `.engineering/CODING-STANDARDS.md` (or root `CODING_STANDARDS.md` / `CONTRIBUTING.md` / `AGENTS.md`). Keep referring to it during design, implementation, challenge, and verification.
-   - Identify the domains/subsystems affected by the task and read relevant sections of `.engineering/ARCHITECTURE.md`.
-   - Search frontmatter/links for applicable `decisions/DEC-*` and `invariants/registry.md` rules; follow only relevant `[[wikilinks]]`.
-   - Check decision `status` and `superseded_by` lineage. If the task conflicts with an accepted decision, domain definition, coding standard, or active invariant, **surface the conflict explicitly** before implementing.
-3. **Verification tools:** Test runners, type-checkers, linters, and browser tools (`agent-browser`, Chrome DevTools MCP, Playwright).
-4. **Agent orchestration:** Check whether independent subagents are available; if not, fall back explicitly to a single-agent adversarial critique pass.
+See `references/workflow-protocols.md#1-repository-reconciliation--opt-in-vault-persistence`.
 
-### Step 1: Capture — Intent & Acceptance Criteria
+### Step 1: Capture — Intent & Behavioral Criteria
 
-Create or update `.engineering/changes/CHG-<id>.md` with YAML frontmatter and `[[wikilinks]]` (using `references/record-templates.md`) and record:
-- **Intent (WHY):** 1–2 sentences from the user request, issue, or spec, expressed in canonical `GLOSSARY.md` domain language. Never silently replace original intent.
-- **Acceptance Criteria (HOW):** Individually testable behavioral criteria (Given/When/Then where helpful) using exact `GLOSSARY.md` terms. Update incrementally as requirements evolve, update `GLOSSARY.md` inline whenever a new domain concept crystallizes, and log `Requirement Changes` and `Unresolved Questions`.
+Record **Intent (WHY)** in 1–2 sentences using canonical domain vocabulary from `GLOSSARY.md`, followed by individually testable **Acceptance Criteria (`AC-1`, `AC-2`, …)**. Write `CHG-<id>.md` only in `full` mode when `.engineering/` is active and `changes/` is tracked; otherwise hold working criteria in untracked scratch notes. Log dated `Requirement Changes` or `Unresolved Questions` only when scope actually shifts or ambiguity requires human input.
 
-See `references/argue-capture-debate.md#1-capture--preserve-intent--acceptance-criteria`.
+See `references/workflow-protocols.md#2-capture--intent--behavioral-acceptance-criteria`.
 
-### Step 2: Argue — Pre-Implementation Challenge
+### Step 2: Argue — Fresh-Context Design Challenge (`full` mode & boundary changes)
 
-Challenge the proposed implementation before a PR exists:
-- **Author** defends the approach, trade-offs, risks, and alignment with linked `[[DEC-*]]` / `[[INV-*]]` notes, `GLOSSARY.md` domain concepts, and `CODING-STANDARDS.md`.
-- **Challenger** actively hunts for bugs, edge cases, complexity, missing acceptance criteria, domain-language drift (fuzzy or overloaded names contradicting `GLOSSARY.md`), coding-standard violations (`CODING-STANDARDS.md`), and simpler alternatives (independent subagent when available; explicit adversarial pass otherwise).
-- Record every meaningful disagreement inside the `Argue Log` section of `.engineering/changes/CHG-<id>.md` (not a separate folder) with an outcome: `Accepted`, `Fixed`, `Accepted Risk`, `Deferred`, or `Human Decision Required`.
+Follow the `doubt-driven-development` skill to cross-examine the design before finalizing the PR:
+- Package `ARTIFACT + CONTRACT` (Intent, `AC-*`, applicable invariants/standards, and proposed diff — stripped of author conclusions) and pass it to a fresh-context Challenger subagent.
+- When subagents are unavailable, execute a single boundary-separated critique pass and label it explicitly as `degraded single-agent self-check` rather than scripting simulated two-agent dialogue.
+- When no substantive issue surfaces, record `No substantive objections` in one line. When a genuine dispute exists, record its outcome (`Fixed`, `Accepted`, `Accepted Risk`, `Deferred`, or `Human Decision Required`) with `Decided By` naming `@human-owner` or `human-review-required` for any non-routine risk or trade-off.
 
-See `references/argue-capture-debate.md#2-argue--multi-agent-pre-implementation-challenge`.
+See `references/workflow-protocols.md#3-argue--fresh-context-pre-implementation-challenge`.
 
-### Step 3: Codify — Check & Evolve Invariants
+### Step 3: Codify — Verify & Evolve Invariants
 
-Check the diff against all applicable rules in `.engineering/invariants/registry.md` and documented coding conventions in `CODING-STANDARDS.md` (plus `INVARIANTS.md`, `CODING_STANDARDS.md`, `AGENTS.md`, or `CLAUDE.md`):
-- Record `PASS` or `FAIL` per invariant with its rule ID, source, and owner, and confirm compliance with `CODING-STANDARDS.md` and `GLOSSARY.md` naming.
-- Fix violations before opening the PR, or escalate an explicit exception request to the rule owner.
-- When recurring review comments or repeated `CODING-STANDARDS.md` breaches surface a non-negotiable rule, log it in `.engineering/invariants/registry.md` as `Proposed` (optionally adding `.engineering/invariants/INV-<NNN>-<slug>.md` if detailed examples are needed) and promote deterministic checks through `Proposed → Shadow → Active` (never auto-promote unverified checks).
+Reconcile standing rules with the `constraint-driven-development` skill (`CONSTRAINTS.md`, linter/CI gates, and `.engineering/invariants/registry.md` when present):
+- Verify every applicable invariant against the diff (`PASS` / `FAIL`) with its rule source and human owner. Resolve violations before opening the PR, or escalate an exception marked `human-review-required` to the rule owner.
+- When recurring review feedback exposes a missing guardrail in an onboarded repo, add it to `.engineering/invariants/registry.md` as `Proposed` and advance deterministic checks through `Proposed → Shadow → Active` with human owner approval.
 
-See `references/codify-and-prove.md#1-codify--convert-repeated-review-comments-into-rules`.
+See `references/workflow-protocols.md#4-codify--invariant-checks--deterministic-promotion`.
 
-### Step 4: Prove — Generate Evidence for Every Verdict
+### Step 4: Prove — Capture Clean-HEAD Evidence
 
-Derive a verification plan from every `AC-*` and applicable `INV-*` and execute it on a clean checkout matching PR `HEAD` (`git status --short` empty, exact `git rev-parse --short HEAD`):
-- **UI / visual / layout changes:** Capture before/after **screenshots** and/or **DOM snapshots** via `agent-browser` or `browser-testing-with-devtools`, and confirm zero console errors. Keep raw binary screenshots in gitignored `.engineering/.artifacts/` for PR attachment rather than bloating Git history (unless the repo explicitly tracks visual snapshots).
-- **Logic / API / backend changes:** Run the repo's real tests, deterministic invariant checks, type-checks, linters, or live request/response probes and record exact observed outputs in `.engineering/changes/CHG-<id>.md`.
-- Mark anything you could not run as `NOT RUN` with the concrete reason. Never fabricate proof.
+Verify every `AC-*` and applicable invariant on a clean working tree matching PR `HEAD` (`git status --short` empty; record exact `git rev-parse --short HEAD`):
+- **Logic, API & static checks:** Run the project's own test runner, type-checker, linter, build, and request/response probes; record exact commands and observed outputs.
+- **UI & browser changes:** Capture before/after screenshots or DOM snapshots and confirm `0` console errors using the `browser-testing-with-devtools` skill, Chrome DevTools MCP, Playwright, or headless browser tooling. Stage binary screenshots in gitignored scratch space for PR attachment unless the repo versions visual snapshots.
+- Report unexecutable checks honestly as `NOT RUN (<concrete environment reason>)`.
 
-See `references/codify-and-prove.md#2-prove--generate-evidence-that-changes-work`.
+See `references/workflow-protocols.md#5-prove--clean-head-runtime--static-evidence`.
 
-### Step 5: Debate — Surface Decisions for Human Review
+### Step 5: Debate — Escalate Trade-Offs to Human Authority
 
-Log durable decisions (from the session, `Argue`, or verification failures) in `.engineering/decisions/DEC-<NNN>-<slug>.md` with YAML frontmatter (`status: settled | human-review-required | reopened | follow-up-required | superseded` and `approval: human-approved | agent-recommended`):
-- Never let agents silently settle high-impact product, architecture, or security trade-offs.
-- Never silently overwrite or move an accepted decision to an archive folder (moving breaks GitHub links). Supersede in place by setting `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"` on the old note and linking back from the new note.
+Record durable decisions in the repository's established ADR location following the `documentation-and-adrs` skill (`docs/decisions/` or `docs/adr/`), or in `.engineering/decisions/DEC-<NNN>-<slug>.md` when `.engineering/` is active:
+- Route every `Accepted Risk`, `Deferred` debt item, invariant exception, and architectural, security, or product trade-off to human review with `status: human-review-required`, `approval: agent-recommended`, and `Decided By: human-review-required` (or the approving `@human-owner`).
+- Supersede prior `.engineering/decisions/DEC-*` records in place (`status: superseded` + `superseded_by`) so existing GitHub and vault links remain valid.
 
-See `references/argue-capture-debate.md#3-debate--human-review-of-decisions--permanent-decision-log`.
+See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardship`.
 
-### Step 6: Own & Publish PR with Audit Trail
+### Step 6: Own & Publish Proportional PR Body
 
-Ensure every `Active` invariant and `Accepted Risk` has a named human owner (`.engineering/OWNERSHIP.md`), keep `GLOSSARY.md` and `CODING-STANDARDS.md` synchronized if new domain terms or coding conventions were approved during the change, update `.engineering/INDEX.md` or `.engineering/ARCHITECTURE.md` **only** when architecture, invariants, glossary/standards links, or durable decisions changed (never list every `CHG-*` in `INDEX.md`, avoiding merge conflicts), and verify no broken `[[wikilinks]]` were introduced.
-
-Assemble the PR body (using canonical `GLOSSARY.md` terminology) from the change record using the 6-section template in `references/record-templates.md#template-3-pr-body-derived-from-the-change-record` (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`), converting vault `[[wikilinks]]` into standard relative Markdown links so they click cleanly on GitHub/GitLab.
-
-See `references/governance-and-ownership.md` (and `references/onboarding.md` when bootstrapping an existing repo).
+1. **Vault hygiene (only when `.engineering/` is active):** Confirm every `Active` invariant and `Accepted Risk` names a human owner in `.engineering/OWNERSHIP.md`, update `INDEX.md` or `ARCHITECTURE.md` only when structural boundaries, active invariants, or durable decisions changed, and keep individual `CHG-*` entries out of `INDEX.md`.
+2. **Publish PR body:** Emit `Template 3A` (`focused` mode) or `Template 3B` (`full` mode) from `references/record-templates.md`, converting any internal `[[wikilinks]]` into clickable relative Markdown links to tracked repository files.
 
 ## See Also
 
-- `references/argue-capture-debate.md` — Phase 1: Author/Challenger, Capture, Debate, and decision superseding protocols
-- `references/codify-and-prove.md` — Phase 2: Comment mining, invariant schema, deterministic check promotion, and evidence hygiene
-- `references/onboarding.md` — Phase 2: Existing-repository `.engineering/` vault bootstrap workflow
-- `references/governance-and-ownership.md` — Phase 3: Ownership model, Context Debt safeguards, vault stewardship, and reporting
-- `references/record-templates.md` — Obsidian-compatible `.engineering/` vault layout, YAML frontmatter contract, progressive retrieval, and templates (`INDEX.md`, `CHG-*`, `DEC-*`, `registry.md`, `OWNERSHIP.md`, PR body)
-- `skills/git-workflow-and-versioning/SKILL.md` — Atomic commits, PR sizing, and secret scanning
-- `skills/code-review-and-quality/SKILL.md` — Five-axis review rubric and severity labels
-- `skills/browser-testing-with-devtools/SKILL.md` — Capturing screenshots, DOM snapshots, and console/network proof
-- `references/shared/definition-of-done.md` — Project-wide completion bar
+- `references/workflow-protocols.md` — Step-by-step protocols for repository reconciliation, `Capture`, `Argue`, `Codify`, `Prove`, `Debate & Own`, and opt-in `onboarding`
+- `references/record-templates.md` — `Template 3A` (focused PR), `Template 3B` (full PR), opt-in `.engineering/` layout, and YAML frontmatter templates
+- `references/shared/definition-of-done.md` — Standing completion bar across all changes
+- Use the `doubt-driven-development` skill for `ARTIFACT + CONTRACT` adversarial review mechanics
+- Use the `constraint-driven-development` skill for establishing `CONSTRAINTS.md` thresholds
+- Use the `documentation-and-adrs` skill for standalone ADRs and doc-drift checks
+- Use the `browser-testing-with-devtools` skill for live DOM, console, network, and visual verification
+- Use the `git-workflow-and-versioning` skill for atomic commit hygiene and release versioning
+- Use the `code-review-and-quality` skill when reviewing an existing diff or pull request
 
 ## Common Rationalizations
 
 | Rationalization | Reality |
 |---|---|
-| "The diff is self-explanatory; I don't need Intent or Decisions" | Diffs show *what* changed, not *why* or what trade-offs were rejected. Reviewers lose time reverse-engineering intent. |
-| "I'll load the entire `.engineering/` vault into context just in case" | Dumping every note wastes context and buries active constraints under superseded history. Start at `INDEX.md` and follow relevant links. |
-| "I'll just agree with my own implementation plan" | Unchallenged proposals ship avoidable complexity and missed edge cases. Run a real adversarial challenge. |
-| "Unit tests passed, so I don't need screenshots or DOM snapshots" | Unit tests miss CSS regressions, layout shifts, hydration issues, and focus bugs. Visual changes need visual proof. |
-| "I'll silently pick one option for an ambiguous requirement" | Silent product/architecture decisions create rework and Context Debt. Escalate as `human-review-required`. |
-| "I'll write all the vault notes at the very end" | End-of-session reconstruction loses mid-session requirement shifts, rejected alternatives, and real test outputs. Capture incrementally. |
-| "I ran the tests a few edits ago" | Stale output does not prove the pushed `HEAD` works. Re-verify on the final commit. |
+| "I should initialize `.engineering/` and commit `CHG-*.md` on every repo" | Unsolicited `.engineering/` files pollute un-onboarded repos and external PRs. Persist vault files only when `.engineering/` exists or the user opts in. |
+| "Even a 10-line bugfix needs all 6 sections and a full dispute table" | Ceremony on trivial changes buries signal. Use `focused` mode (`Template 3A`) and omit empty optional sections. |
+| "No subagent is available, so I'll script an Author vs. Challenger conversation" | Simulated two-agent dialogue is theater. Run a single honest critique labeled `degraded single-agent self-check`, or state `No substantive objections` in one line. |
+| "I can mark this `Accepted Risk` or `Deferred` item approved myself" | Agents advise; humans own risk, debt, invariant exceptions, and product/architecture trade-offs (`human-review-required`). |
+| "Tests passed two edits ago, so `HEAD` is verified" | Post-test edits invalidate prior runs. Capture evidence on a clean working tree at the exact PR `HEAD` SHA. |
+| "Unit tests passed, so the UI change is proven" | Unit tests miss layout breaks, CSS regressions, and runtime console errors. Capture DOM/visual proof via browser tooling. |
 
 ## Red Flags
 
-- Confusing Intent, Acceptance Criteria, Invariants, Decisions, and Evidence into one unstructured blob — or scattering a single change across separate `arguments/` and `evidence/` folders
-- Silently overwriting original Intent or accepted `DEC-*` records instead of superseding in place (`status: superseded` + `superseded_by`)
-- Appending every `CHG-*` to `.engineering/INDEX.md` (causes constant Git merge conflicts) or saving full chat transcripts / duplicated source code into the vault
-- Committing personal `.obsidian/workspace*` files or unapproved raw binary screenshots into Git history
-- Leaving raw `[[wikilinks]]` inside a GitHub/GitLab PR body where they render as dead text
-- Claiming multi-agent review occurred when only a single-agent pass was run, or presenting `agent-recommended` choices as `human-approved`
-- Unverified claims or evidence captured from a dirty working tree / stale commit
+- Committing `.engineering/` files into a repository that has not onboarded `.engineering/`, or emitting dead links to untracked `.engineering/...` paths in a PR body
+- Emitting `full` 6-section ceremony, `Requirement Changes: None` boilerplate, or manufactured filler objections on a small `focused` fix
+- Roleplaying fake multi-agent transcripts when running in a single-agent runtime, or filling `Decided By` with an agent on `Accepted Risk`, `Deferred`, or architectural decisions
+- Creating a parallel `.engineering/` glossary, standards doc, or decision folder that duplicates existing root `GLOSSARY.md`, `CONSTRAINTS.md`, or `docs/decisions/` ADRs
+- Leaving raw `[[wikilinks]]`, `.obsidian/workspace*` state, or unapproved binary screenshot dumps in Git history
+- Reporting evidence from a dirty working tree or claiming unexecuted checks passed instead of marking `NOT RUN`
 
 ## Verification
 
-Before requesting human review on a PR, confirm:
+Before requesting human review on the pull request, confirm:
 
-- [ ] Repository stack, test tools, existing `.engineering/INDEX.md` map, `GLOSSARY.md` domain language, `CODING-STANDARDS.md`, and applicable `[[DEC-*]]` / `[[INV-*]]` records were progressively retrieved rather than assumed
-- [ ] Code identifiers, `CHG-<id>.md`, `DEC-*`, and PR prose consistently follow `GLOSSARY.md` domain vocabulary and `CODING-STANDARDS.md` conventions
-- [ ] `.engineering/changes/CHG-<id>.md` has valid YAML frontmatter and captures Intent (WHY), Acceptance Criteria (HOW), Argue outcomes, Invariants checked, and Evidence
-- [ ] Durable or open decisions are logged under `.engineering/decisions/DEC-*` with accurate `status` and `approval` (`human-approved` vs. `agent-recommended`), superseding older decisions in place without breaking links
-- [ ] `.engineering/INDEX.md`, `ARCHITECTURE.md`, and `OWNERSHIP.md` reflect any new durable decisions, structural changes, or active invariants — with zero broken `[[wikilinks]]` and no `.obsidian/workspace*` noise staged
-- [ ] Every acceptance criterion is backed by real evidence from the pushed `HEAD` commit (including screenshots/DOM snapshots for UI changes)
-- [ ] PR body includes all 6 sections, standard clickable Markdown links, and the Audit Trail with exact commit SHA
+- [ ] Existing repository conventions (`CONSTRAINTS.md`, `docs/decisions/`, `GLOSSARY.md`, `CODING_STANDARDS.md`, and `.engineering/` if present) were inspected and reused without unsolicited `.engineering/` commits
+- [ ] Mode matches blast radius (`focused` compact 3-block `Template 3A` vs. `full` 6-section `Template 3B`), with empty optional subsections omitted
+- [ ] Non-trivial changes ran a fresh-context Challenger subagent (or an explicitly labeled `degraded single-agent self-check`) per the `doubt-driven-development` skill
+- [ ] Every `Accepted Risk`, `Deferred` item, invariant exception, and architectural/product trade-off is marked `human-review-required` or names the approving `@human-owner` in `Decided By`
+- [ ] Every acceptance criterion and applicable invariant is backed by observed output on clean `HEAD` (`<short-sha>`), including browser/DOM proof for UI changes and honest `NOT RUN` notes for blocked checks
+- [ ] Every link in the PR body is a standard Markdown link resolving to an actual tracked file in the repository

@@ -1,62 +1,49 @@
-# Obsidian Engineering Knowledge Vault & Templates
+# PR Templates & Opt-In `.engineering/` Vault Specification
 
-Store engineering records in an **Obsidian-compatible, Markdown-first knowledge vault** under `.engineering/` in the target repository (or adapt to an existing equivalent such as `docs/adr/` if Step 0 detects one — never invent a duplicate system).
+Templates for proportional pull request bodies (`Template 3A` for `focused` changes, `Template 3B` for `full` changes) and the opt-in, Obsidian-compatible `.engineering/` knowledge vault.
 
-The vault is the repository's **navigable engineering memory and knowledge graph** across AI sessions, readable by any plain Markdown editor or CLI search (`rg`/`grep`) without requiring Obsidian or third-party plugins.
+## Persistence & Signal Rules
 
-## Directory Layout (Clean Folder Names)
-
-Keep per-change context unified inside a single `changes/CHG-*.md` note (avoid splitting arguments and evidence into separate folders), and extract durable, cross-cutting knowledge into `decisions/` and `invariants/` linked by stable IDs (`CHG-YYYYMMDD-<slug>`, `DEC-NNN`, `INV-NNN`):
-
-```text
-.engineering/
-├── .gitignore                              # Ignores .obsidian/workspace*, .artifacts/
-├── INDEX.md                                # Navigation map: domains, glossary, standards, invariants, decisions
-├── ARCHITECTURE.md                         # Evergreen system boundaries, data flows & module map
-├── GLOSSARY.md                             # Ubiquitous domain language (or link root GLOSSARY.md / GLOSSARY-MAP.md)
-├── CODING-STANDARDS.md                     # Idiomatic coding conventions (or link root CODING_STANDARDS.md)
-├── OWNERSHIP.md                            # Domain, invariant, and accepted-risk owners
-├── decisions/
-│   └── DEC-001-global-vs-per-plan-limit.md # Durable decisions (linked via [[DEC-001-global-vs-per-plan-limit]])
-├── invariants/
-│   ├── registry.md                         # Canonical table of Proposed / Shadow / Active / Deprecated rules
-│   └── INV-001-http-timeouts.md            # Optional deep-dive note only when a rule needs examples
-└── changes/
-    └── CHG-20261207-webhook-timeouts.md    # Unified note: Intent + AC + Argue Log + Invariants + Evidence
-```
-
-## Knowledge Graph, Frontmatter & Integrity Rules
-
-1. **Progressive Context Retrieval (Never Load the Entire Vault):**
-   - Start at `.engineering/INDEX.md`.
-   - Load domain vocabulary (`GLOSSARY.md` — either `.engineering/GLOSSARY.md` or root `GLOSSARY.md` / `GLOSSARY-MAP.md`) and coding conventions (`CODING-STANDARDS.md` — either `.engineering/CODING-STANDARDS.md` or root `CODING_STANDARDS.md` / `CONTRIBUTING.md` / `AGENTS.md`) and **keep referring to both** across `Capture → Argue → Codify → Prove → Debate → Own`.
-   - Identify affected subsystems and read relevant sections of `ARCHITECTURE.md`.
-   - Search frontmatter/links for related `decisions/DEC-*` and `invariants/registry.md`.
-   - Follow only relevant `[[wikilinks]]`, checking `status` and `superseded_by` lineage.
-   - Surface any conflict with an active decision, domain term, coding standard, or invariant **before** writing code.
-2. **Structured YAML Frontmatter:** Include `id`, `type` (`index | architecture | glossary | standards | ownership | change | decision | invariant`), `title`, `status`, `created`, `updated`, `owner`, `related`, and `tags` on vault notes so both agents and Obsidian can query them cleanly.
-3. **Dual-Link Convention (Obsidian vs. GitHub PRs):**
-   - **Inside `.engineering/` notes:** Use Obsidian wikilinks (`[[DEC-001-global-vs-per-plan-limit]]`, `[[INV-001-http-timeouts]]`) so graph view and backlinks work natively.
-   - **Inside GitHub/GitLab PR bodies:** Convert to standard relative Markdown links (`[DEC-001](.engineering/decisions/DEC-001-global-vs-per-plan-limit.md)`), because web forges render `[[wikilinks]]` as plain text.
-4. **Supersede In Place (No `archive/` Moves):** Never delete, silently overwrite, or move superseded `DEC-*` files to an archive folder (moving breaks GitHub links and `git log` history). Instead, update the old note's frontmatter to `status: superseded` and `superseded_by: "[[DEC-014-new-slug]]"`.
-5. **Merge-Conflict & Git-Bloat Prevention:**
-   - `INDEX.md` maps **domains, architecture, active invariants, and major decisions** — never append every `CHG-*` to `INDEX.md`.
-   - Keep personal Obsidian state (`.obsidian/workspace*`, `.obsidian/cache`) and raw binary screenshots (`.artifacts/`) gitignored unless the team explicitly opts in.
-   - Reference source/test file paths instead of duplicating code, and never dump raw chat transcripts into the vault.
+1. **Opt-In Vault Footprint:** Commit `.engineering/` files only when `.engineering/` already exists in the repository or the user explicitly requests `onboarding` / vault persistence. In repositories without `.engineering/`, emit `Template 3A` or `Template 3B` directly and link existing repository files (`CONSTRAINTS.md`, `docs/decisions/ADR-*.md`, `GLOSSARY.md`, `CODING_STANDARDS.md`) so every link in the PR resolves.
+2. **Signal-Only Sections:** Include optional subsections (`Requirement Changes`, `Unresolved Questions`, `Decisions / Risks` in `focused` mode, or `Argue` dispute tables) only when they carry real entries. Omit empty placeholders and boilerplate tables.
+3. **Link Formatting by Surface:**
+   - **Inside `.engineering/` notes:** Use Obsidian wikilinks (`[[DEC-001-timeout-policy]]`, `[[INV-001-http-timeouts]]`) for graph navigation and backlinks.
+   - **Inside GitHub / GitLab PR bodies:** Use standard relative Markdown links (`[DEC-001](.engineering/decisions/DEC-001-timeout-policy.md)` or `[ADR-004](docs/decisions/0004-timeout-policy.md)`) pointing only to tracked files in the repository.
+4. **Human Authority on Trade-offs:** Populate `Decided By` with a named `@human-owner` (or `human-review-required` awaiting sign-off) for every `Accepted Risk`, `Deferred` follow-up, invariant exception, or architectural/product trade-off.
 
 ---
 
-## Vault `.gitignore` & `INDEX.md` Map (`.engineering/.gitignore`, `.engineering/INDEX.md`)
+## Opt-In `.engineering/` Directory Layout
+
+```text
+.engineering/
+├── .gitignore                           # Ignores .obsidian/workspace*, .artifacts/, and optionally changes/CHG-*.md
+├── INDEX.md                             # Navigation map: architecture, glossary, standards, ownership, invariants, decisions
+├── ARCHITECTURE.md                      # Module boundaries and critical data flows referencing real source paths
+├── GLOSSARY.md                          # Canonical domain terms (omit if linking root GLOSSARY.md)
+├── CODING-STANDARDS.md                  # Repository conventions (omit if linking root CODING_STANDARDS.md)
+├── OWNERSHIP.md                         # Named human owners for domains, invariants, and accepted risks
+├── decisions/
+│   └── DEC-001-timeout-policy.md        # Durable decisions superseded in place via frontmatter
+├── invariants/
+│   ├── registry.md                      # Proposed / Shadow / Active / Deprecated rules table
+│   └── INV-001-http-timeouts.md         # Optional deep-dive note when a rule requires code examples
+└── changes/
+    └── CHG-20261207-webhook-timeouts.md # Full-mode change record (tracked or gitignored per team preference)
+```
 
 **`.engineering/.gitignore`:**
 ```gitignore
-# Personal Obsidian workspace state (keep shared vault notes tracked, ignore UI layout)
+# Personal Obsidian workspace state
 .obsidian/workspace*
 .obsidian/cache
 .trash/
 
-# Local staging folder for binary screenshots / traces attached to PRs
+# Local staging folder for binary screenshots and trace attachments
 .artifacts/
+
+# Optional: uncomment if the team prefers keeping per-change logs only in Git/PR history
+# changes/CHG-*.md
 ```
 
 **`.engineering/INDEX.md`:**
@@ -71,39 +58,40 @@ updated: <YYYY-MM-DD>
 
 # Engineering Knowledge Map
 
-Entry point for progressive context retrieval. Read this map first, then follow only links relevant to your task. Do **not** list every individual `CHG-*` here (discover recent changes in `changes/`).
+Entry map for progressive retrieval. Follow only links relevant to the active task; keep individual `CHG-*` notes in `changes/` out of this index so parallel branches merge cleanly.
 
 ## Core Maps
 - [[ARCHITECTURE]] — System boundaries, module map, and critical data flows
-- [[GLOSSARY]] — Ubiquitous domain language & synonyms to avoid *(or link `[GLOSSARY.md](../GLOSSARY.md)` if kept at repo root)*
-- [[CODING-STANDARDS]] — Idiomatic coding conventions & patterns *(or link `[CODING_STANDARDS.md](../CODING_STANDARDS.md)` if kept at repo root)*
-- [[OWNERSHIP]] — Domain, invariant, and accepted-risk human owners
-- [[registry|Invariant Registry]] — Canonical `Proposed` / `Shadow` / `Active` engineering rules
+- [[GLOSSARY]] — Canonical domain terms *(or `[GLOSSARY.md](../GLOSSARY.md)` when kept at repo root)*
+- [[CODING-STANDARDS]] — Coding conventions *(or `[CODING_STANDARDS.md](../CODING_STANDARDS.md)` / `[CONSTRAINTS.md](../CONSTRAINTS.md)` at repo root)*
+- [[OWNERSHIP]] — Human owners for domains, invariants, and risk sign-off
+- [[registry|Invariant Registry]] — `Proposed`, `Shadow`, `Active`, and `Deprecated` engineering rules
 
 ## Active Domains & Key Decisions
-- **API & Webhooks:** [[DEC-001-global-vs-per-plan-limit]], `INV-001`
-- **Auth & Tenant Isolation:** `INV-002`
+- **API & Webhooks:** [[DEC-001-timeout-policy]], `INV-001`
 ```
 
 ---
 
-## Template 1: Change Record (`.engineering/changes/CHG-<id>.md`)
+## Template 1: Full-Mode Change Record (`.engineering/changes/CHG-<id>.md`)
+
+Write this file only in `full` mode inside an onboarded `.engineering/` repository where `changes/` is tracked. Omit `Requirement Changes` and `Unresolved Questions` when none occurred, and collapse `Argue Log` to a single line when no substantive objection arose.
 
 ```markdown
 ---
 id: CHG-<YYYYMMDD>-<slug>
 type: change
 title: "<Short Change Title>"
-mode: full | focused
+mode: full
 status: intent | verified | approved | deployed
 branch: "<branch>"
 commit: "<short-sha>"
-origin: "<Issue / PR / Chat reference>"
+origin: "<Issue / Ticket / Request>"
 owner: "<@human-owner>"
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 related:
-  - "[[DEC-001-global-vs-per-plan-limit]]"
+  - "[[DEC-001-timeout-policy]]"
 tags:
   - change
 ---
@@ -111,45 +99,47 @@ tags:
 # CHG-<id>: <Short Change Title>
 
 ## 1. Intent (WHY)
-> "<Original user goal in 1–2 sentences. Never silently overwrite.>"
+> "<Original user goal in 1–2 sentences using canonical domain terms.>"
 
-### Requirement Changes
-- None (or: `<YYYY-MM-DD> — <what changed, why, approved by>`)
+### Requirement Changes (include only when scope changed mid-task)
+- `<YYYY-MM-DD>` — <what changed and why> (Decided By: `<@human-owner>`)
 
-### Unresolved Questions
-- None (or: `- [ ] <open question>`)
+### Unresolved Questions (include only while open questions remain)
+- [ ] <question requiring human resolution>
 
 ## 2. Acceptance Criteria (HOW)
-- [ ] **AC-1:** Given <context>, when <action>, then <expected behavior>. — **PASS / FAIL / NOT RUN**
-- [ ] **AC-2:** <behavioral criterion>. — **PASS / FAIL / NOT RUN**
+- [x] **AC-1:** Given <context>, when <action>, then <observable outcome>. — **PASS**
+- [x] **AC-2:** <verifiable behavioral criterion>. — **PASS**
 
-## 3. Argue Log (Pre-Implementation Challenge)
-- **Mode used:** Multi-agent (Author + Challenger subagent) | Single-agent adversarial pass
-- **Prior context checked:** [[GLOSSARY]], [[CODING-STANDARDS]], [[DEC-001-global-vs-per-plan-limit]], `INV-001`
+## 3. Argue Log
+- **Review mode:** Fresh-context Challenger subagent | Degraded single-agent self-check
+- **Context checked:** [[GLOSSARY]], [[CODING-STANDARDS]], [[DEC-001-timeout-policy]], `INV-001`
 
-| # | Disputed Point | Author Position | Challenger Position | Alternatives | Outcome | Approver |
-|---|---|---|---|---|---|---|
-| 1 | <topic> | <why> | <challenge> | <options> | Accepted / Fixed / Accepted Risk / Deferred / Human Decision Required | <agent/human> |
+*(If clean, write one line: `No substantive objections.` Otherwise record genuine disputes below:)*
+
+| # | Disputed Point | Author Position | Challenger Critique | Outcome | Decided By |
+|---|---|---|---|---|---|
+| 1 | <issue> | <initial design> | <concrete risk or simpler option> | Fixed / Accepted / Accepted Risk / Deferred / Human Decision Required | `Fixed in diff` / `@human-owner` / `human-review-required` |
 
 ## 4. Invariants Checked
-| Rule ID | Rule | Source | Status |
-|---|---|---|---|
-| INV-001 | <invariant> | `.engineering/invariants/registry.md` / `AGENTS.md` | PASS / FAIL |
+| Rule ID | Rule | Source | Owner | Status |
+|---|---|---|---|---|
+| INV-001 | <invariant summary> | `.engineering/invariants/registry.md` | `@owner` | PASS |
 
-## 5. Evidence
-- **AC-1:** `<command / test / DOM snapshot>` → **PASS** (`<observed result>`)
-- **UI / Visual (if applicable):** Before/after screenshots staged in `.engineering/.artifacts/` and attached to PR (or DOM snapshot excerpt); console errors: `0`
+## 5. Evidence (on `<short-sha>`)
+- **AC-1 / INV-001:** `<exact command or probe>` → **PASS** (`<observed output summary>`)
+- **Browser / UI (when UI changed):** Before/after screenshots or DOM snapshot via `browser-testing-with-devtools` / Playwright / Chrome DevTools MCP; console errors: `0`
 
 ## 6. Audit Trail
-- **Intent:** Captured (`<YYYY-MM-DD>`)
-- **Verified:** `<short-sha>` — `<checks summary>`
-- **Approved:** Pending
-- **Deployed:** Pending
+- **Verified Commit:** `<short-sha>` (`git status --short` clean)
+- **Human Sign-Off:** `<@human-owner or pending>`
 ```
 
 ---
 
 ## Template 2: Durable Decision (`.engineering/decisions/DEC-<NNN>-<slug>.md`)
+
+Use in onboarded `.engineering/` repositories (otherwise follow the repository's existing `docs/decisions/` ADR format). Keep superseded decisions at their original file path with `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`.
 
 ```markdown
 ---
@@ -158,8 +148,8 @@ type: decision
 title: "<Decision Title>"
 status: settled | human-review-required | reopened | follow-up-required | superseded
 approval: human-approved | agent-recommended
-origin: coding-session | agent-argument | verification-failure
-owner: "<@human-owner or Unassigned>"
+decided_by: "<@human-owner or human-review-required>"
+origin: coding-session | argue-challenge | verification-pivot
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 supersedes: []
@@ -173,57 +163,76 @@ tags:
 # DEC-<NNN>: <Decision Title>
 
 ## Context
-<What problem, constraint, or ambiguity forced this choice?>
+<Constraint, requirement conflict, or failure mode that forced a choice.>
 
 ## Alternatives Considered
-1. **Option A:** <summary + pros/cons>
-2. **Option B:** <summary + pros/cons>
+1. **Option A:** <approach + concrete pros/cons>
+2. **Option B:** <approach + concrete pros/cons>
 
-## Chosen Option & Reasoning
-<What was chosen, why, and whether this is `human-approved` or currently `agent-recommended` awaiting review.>
+## Decision & Authority
+<Chosen option, rationale, and whether signed off by `@human-owner` (`human-approved`) or proposed as `agent-recommended` (`human-review-required`).>
 
-## Consequences & Trade-offs
-- <Accepted trade-off, risk, invariant impact, or follow-up requirement>
+## Consequences
+- <Operational trade-off, invariant update, or tracked follow-up issue>
 ```
 
 ---
 
-## Template 3: PR Body (Derived from the Change Record)
+## Template 3A: Compact Focused PR Body
 
-Use standard relative Markdown links (not raw `[[wikilinks]]`) so every reference is clickable on GitHub/GitLab:
+Use for `focused` mode (small bugfixes ≤ ~30 lines and isolated improvements with no architectural or product trade-off). Skip committing `CHG-*.md` and omit `Decisions / Risks` altogether when no trade-off or residual risk exists.
+
+```markdown
+## Intent
+<1–2 sentences stating why this change exists and which behavior or invariant it restores.>
+
+## Evidence (on `<short-sha>`)
+- `<test / lint / typecheck command>` → **PASS** (`<concise observed output>`)
+- *(If UI changed)* Before/after screenshot or DOM check via Playwright / Chrome DevTools MCP (`0` console errors)
+
+## Decisions / Risks
+*(Include only when an accepted risk, deferred item, or human decision exists; omit this heading entirely when none exist.)*
+- **Needs human sign-off (`human-review-required`):** <trade-off or residual risk, Decided By: `@human-owner`>
+```
+
+---
+
+## Template 3B: Full PR Body
+
+Use for `full` mode (new features, multi-file changes, schema/auth/security/architecture work). Link `.engineering/` files only when tracked in the repository; otherwise link existing `CONSTRAINTS.md` / `docs/decisions/` files or inline the summary so zero broken links appear.
 
 ```markdown
 ## 1. Intent
-> "<1–2 sentence goal from CHG-<id>>"
+> <1–2 sentence user or engineering goal using canonical repository terminology.>
 
 ## 2. Acceptance Criteria
-- [x] **AC-1:** <criterion> — **PASS** (see Evidence)
-- [x] **AC-2:** <criterion> — **PASS** (see Evidence)
+- [x] **AC-1:** <verifiable behavioral criterion> — **PASS**
+- [x] **AC-2:** <verifiable behavioral criterion> — **PASS**
 
 ## 3. Decisions
-- **Settled:** [`DEC-001`](.engineering/decisions/DEC-001-<slug>.md) — <1-line summary>
-- **Needs your decision:** [`DEC-002`](.engineering/decisions/DEC-002-<slug>.md) — <open question / trade-off for reviewer>
+- **Needs human decision (`human-review-required`):** <trade-off summary + link to `DEC-*` or `ADR-*` if tracked> (Decided By: `human-review-required`)
+- **Settled within conventions:** <summary + link if tracked>
 
 ## 4. Invariants
-| Rule | Source | Status |
-|---|---|---|
-| `INV-001` <invariant> | `AGENTS.md` / `.engineering/invariants/registry.md` | PASS / FAIL |
+| Rule | Source | Owner | Status |
+|---|---|---|---|
+| `<INV-001 or constraint>` | `CONSTRAINTS.md` / `.engineering/invariants/registry.md` | `@owner` | PASS |
 
-## 5. Evidence
-- **UI / Visual (if applicable):** Before/after screenshots attached or DOM snapshot (`agent-browser` / `browser-testing-with-devtools`); console errors: `0`
-- **Verification output (on `<short-sha>`):**
-  - `<command>` → **PASS** (`<summary>`)
+## 5. Evidence (on `<short-sha>`)
+- `<exact test / check command>` → **PASS** (`<observed result>`)
+- *(If UI changed)* Before/after screenshots attached + DOM/console check (`0` console errors)
 
 ## 6. Audit Trail
-- Change Record: [`.engineering/changes/CHG-<id>.md`](.engineering/changes/CHG-<id>.md)
-- Commit: `<short-sha>` (`<branch>` → `<base>`)
-- Status: **Intent** ✓ → **Verified** ✓ → **Approved** (pending) → **Deployed** (pending)
+- **Verified Commit:** `<short-sha>` (`<branch>` → `<base>`)
+- **Accountable Owner:** `<@human-owner or human-review-required>`
+- *(Include only when tracked in Git)* **Change Record:** [`.engineering/changes/CHG-<id>.md`](.engineering/changes/CHG-<id>.md)
 ```
 
 ---
 
-## Template 4: Invariant Registry (`.engineering/invariants/registry.md`)
+## Template 4: Invariant Registry, Ownership & Domain Maps
 
+**`.engineering/invariants/registry.md`:**
 ```markdown
 ---
 id: INV-REGISTRY
@@ -237,15 +246,11 @@ updated: <YYYY-MM-DD>
 
 | Rule ID | Name | Description | Scope | Verification | Provenance | Owner | Severity | Status |
 |---|---|---|---|---|---|---|---|---|
-| INV-001 | Outbound HTTP timeout | Every outbound HTTP call sets an explicit timeout | `src/**` | Deterministic (`scripts/check-http-timeout`) | 3 PR review comments (#42, #51, #63) | @owner | Blocker | Active |
-| INV-002 | Tenant isolation | Database queries scope reads/writes to the authenticated tenant | `src/server/**` | AI-assisted + integration tests | Incident #19 | @owner | Blocker | Shadow |
+| INV-001 | Outbound HTTP timeout | Outbound HTTP calls set an explicit timeout | `src/**` | Deterministic (`scripts/check-timeouts`) | PRs #42, #51, #63 | @owner | Blocker | Active |
+| INV-002 | Tenant-scoped queries | Queries scope reads and writes to the authenticated tenant | `src/db/**` | Integration suite + AST rule | Incident #19 | @owner | Blocker | Shadow |
 ```
 
----
-
-## Template 5: Ownership Map & Architecture Map (`.engineering/OWNERSHIP.md`, `.engineering/ARCHITECTURE.md`)
-
-**`.engineering/OWNERSHIP.md`:**
+**`.engineering/OWNERSHIP.md` & `.engineering/ARCHITECTURE.md`:**
 ```markdown
 ---
 id: OWNERSHIP
@@ -257,38 +262,13 @@ updated: <YYYY-MM-DD>
 
 # Engineering Ownership Map
 
-| Domain / Asset | Primary Owner | Backup / Team | Notes |
+| Area / Asset | Primary Owner | Backup / Team | Accountability Scope |
 |---|---|---|---|
-| Invariant Registry & CI Checks | @owner | Platform | Approves `Shadow → Active` rule promotions |
-| Core API & Security Rules | @owner | Backend | Owns `INV-001`, `INV-002` |
-| Frontend & Accessibility Verification | @owner | Web | Owns visual/DOM evidence standards |
+| Invariant Registry & Gates | @owner | Platform | Signs off on `Shadow → Active` rule promotions |
+| Auth & Data Boundaries | @owner | Backend | Owns `INV-001`, `INV-002`, and security risk sign-off |
 ```
 
-**`.engineering/ARCHITECTURE.md`:**
-```markdown
----
-id: ARCHITECTURE
-type: architecture
-title: System Architecture & Boundaries
-status: active
-updated: <YYYY-MM-DD>
----
-
-# System Architecture & Boundaries
-
-High-level module boundaries, critical data flows, and domain links. Update only when structural boundaries change (reference source files rather than duplicating code).
-
-## Modules & Boundaries
-- **<Module / Layer>:** `<path/>` — <responsibility, key constraints, linked `[[DEC-*]]` / `INV-*`>
-```
-
----
-
-## Template 6: Domain Glossary & Coding Standards (`.engineering/GLOSSARY.md`, `.engineering/CODING-STANDARDS.md`)
-
-> **Reuse rule:** If the repository already has a root `GLOSSARY.md` / `GLOSSARY-MAP.md` or `CODING_STANDARDS.md` / `CONTRIBUTING.md`, **do not duplicate it** — link directly to the existing file from `.engineering/INDEX.md` and keep referring to it throughout every step.
-
-**`.engineering/GLOSSARY.md` (pure domain language — zero implementation clutter):**
+**`.engineering/GLOSSARY.md` & `.engineering/CODING-STANDARDS.md`** *(create only when root `GLOSSARY.md`, `CODING_STANDARDS.md`, or `CONSTRAINTS.md` do not already exist)*:
 ```markdown
 ---
 id: GLOSSARY
@@ -300,36 +280,5 @@ updated: <YYYY-MM-DD>
 
 # Domain Glossary
 
-Canonical domain terms used across specs, code identifiers, change records, decisions, and PRs. Pick one canonical term per concept and list synonyms under `_Avoid_`. Keep definitions free of implementation details.
-
-## Language
-
-**Order**:
-A confirmed customer request to purchase one or more line items.
-_Avoid_: Purchase, transaction, cart
-
-**Invoice**:
-A request for payment for an **Order**, issued to its **Customer**.
-_Avoid_: Bill, receipt, payment request
-```
-
-**`.engineering/CODING-STANDARDS.md` (idiomatic conventions vs. hard invariants):**
-```markdown
----
-id: CODING-STANDARDS
-type: standards
-title: Coding Standards
-status: active
-updated: <YYYY-MM-DD>
----
-
-# Coding Standards
-
-Documented conventions for how code is structured, named, typed, and tested in this repository. *(Hard, non-negotiable PASS/FAIL guardrails belong in `[[registry|invariants/registry.md]]`; promote recurring standards breaches there when deterministic enforcement is warranted.)*
-
-## Naming & Domain Alignment
-- Use canonical domain terms from [[GLOSSARY]] in types, modules, endpoints, and tests.
-
-## Architecture & Module Conventions
-- <Repo-specific patterns, error handling, state/data boundaries, testing idioms>
+**Order**: Confirmed customer request to purchase one or more line items. (_Avoid_: purchase, cart, transaction)
 ```

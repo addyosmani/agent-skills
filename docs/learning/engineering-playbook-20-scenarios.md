@@ -15,14 +15,13 @@ Throughout this document, established rules are strictly separated from commenta
 - **`[Recommendation]`** — A practical improvement or pattern proposed for your workflow, not yet an established rule.
 - **`[Gap]`** — Missing, outdated, or ambiguous documentation requiring an explicit human decision.
 
-### Repository Audit & Discrepancies Found Before Writing
+### Repository Baseline & Architecture
 
-Inspecting the repository before drafting surfaced four discrepancies you should know about upfront:
+This playbook reflects the verified baseline of the `agent-skills` repository:
 
-1. **`[Gap / Naming Drift]` `pull-request-workflow` vs. `anti-slop-engineering`:** On this branch (`feat/pull-request-workflow-phases-2-3`), `skills/pull-request-workflow/` was renamed to `skills/anti-slop-engineering/`, and its modes were updated from `Mode A Full` / `Mode B Targeted` / `Onboarding` to `full` / `focused` / `onboarding` (with vault records under `.engineering/`). To preserve strict fidelity to the established Playbook vocabulary, this document retains **`pull-request-workflow`** and **`Mode A Full` / `Mode B Targeted` / `Onboarding`** while noting the current repository mapping (`anti-slop-engineering` → `full` / `focused` / `onboarding`) wherever relevant.
-2. **`[Gap]` `capacitor-mobile` skill location:** `capacitor-mobile` is listed in the established 28-skill catalog, but it is **not** present in `skills/` on this branch (27 skills are present here; a separate branch `feat/sveltekit-svelte5-capacitor-skills` exists in Git). It is preserved by exact name and flagged where used.
-3. **`[Gap]` Outdated persona list in `docs/antigravity-setup.md`:** `agents/` contains 5 personas (`code-reviewer`, `security-auditor`, `test-engineer`, `web-performance-auditor`, `accessibility-auditor`), while `docs/antigravity-setup.md` lists only 3.
-4. **`[Existing Rule]` Three-Layer Orchestration (`docs/agents.md`):**
+1. **`[Existing Rule]` 28-Skill Catalog (`skills/`):** All 28 skills are present on this branch, including **`anti-slop-engineering`** (`full`, `focused`, and `onboarding` modes) and **`capacitor-mobile`** (SvelteKit `adapter-static`, safe areas, `isNativePlatform()` guards, WebView debugging, and mobile release checks).
+2. **`[Existing Rule]` 5 Specialist Personas (`agents/`):** `code-reviewer`, `security-auditor`, `test-engineer`, `web-performance-auditor`, and `accessibility-auditor` — registered across Claude Code and Google Antigravity (`docs/agents.md`, `docs/antigravity-setup.md`).
+3. **`[Existing Rule]` Three-Layer Orchestration (`docs/agents.md`):**
    - **Skills** (`skills/<name>/SKILL.md`) = the *how* (workflows with steps and exit criteria).
    - **Personas** (`agents/<role>.md`) = the *who* (single perspective and report format). **Personas never invoke other personas.**
    - **Commands / User** (`.claude/commands/*.md` or direct invocation) = the *when* (orchestration). The only endorsed multi-persona pattern is **parallel fan-out with a merge step** (e.g., `/ship`).
@@ -83,7 +82,7 @@ You inherit an existing Node.js + SvelteKit 5 LMS repository with sparse documen
 
 ### D. Skills and Personas
 - **`context-engineering`** *(Essential)* — Activated at Step 1 to structure progressive context loading without overflowing the context window.
-- **`pull-request-workflow`** *(Essential — Onboarding mode; mapped to `anti-slop-engineering` `onboarding`)* — Activated when bootstrapping repository invariants, ownership, and `.engineering/` foundations.
+- **`anti-slop-engineering`** *(Essential — `onboarding` mode)* — Activated when bootstrapping opt-in repository invariants, human ownership, and `.engineering/` foundations.
 - **`using-agent-skills`** *(Optional)* — Only needed if your harness does not auto-route skills from frontmatter descriptions (`[Existing Rule]` — do not double-load routers).
 - **Personas:** *Unnecessary* during initial discovery. Do not invoke `code-reviewer` or `security-auditor` until you know what exists or are running a formal assessment (Scenario 2).
 
@@ -96,7 +95,7 @@ You inherit an existing Node.js + SvelteKit 5 LMS repository with sparse documen
 - Stack: SvelteKit 5 (`svelte@5.x`), Tailwind CSS v4, TypeScript 5, Supabase Postgres
 - Auth entry: `src/hooks.server.ts` (creates per-request Supabase client via `@supabase/ssr`)
 - Verification: `pnpm check` (PASS), `pnpm test:unit` (14/14 PASS), E2E (NOT CONFIGURED)
-- Gaps: No `GLOSSARY.md`, no RLS test suite, deployment target undocumented
+- Gaps (`[Gap]` in target repo): No `GLOSSARY.md`, no RLS test suite, deployment target undocumented
 ```
 
 ### F. Agent Responsibilities
@@ -106,7 +105,7 @@ You inherit an existing Node.js + SvelteKit 5 LMS repository with sparse documen
 - **Handoff & Review:** Output a concise Markdown onboarding report pinned to `git rev-parse --short HEAD` for human sign-off before any feature or bugfix starts.
 
 ### G. Mode Selection
-**`Onboarding`** (read-only discovery + proposed repository foundations). `Mode A Full` and `Mode B Targeted` are for *changing* code; running them before understanding the repo leads to blind edits. Switch to `Mode B Targeted` *after* discovery to fix the signup bug.
+**`onboarding` mode** (read-only discovery + proposed opt-in repository foundations). `full` mode and `focused` mode are for *changing* code; running them before understanding the repo leads to blind edits. Switch to `focused` mode *after* discovery to fix the signup bug.
 
 ### H. Expected Deliverables
 - Verified tech stack and command baseline (`PASS` / `FAIL` / `NOT RUN`).
@@ -122,7 +121,7 @@ You inherit an existing Node.js + SvelteKit 5 LMS repository with sparse documen
 You open `src/routes/signup/+page.server.ts` during onboarding and spot an obvious typo causing the signup bug. It's a 1-line fix. Should you fix and commit it immediately inside your onboarding session, or finish the onboarding report first?
 
 ### K. Expert Walkthrough
-**Decision:** Finish the read-only onboarding baseline first, record the suspected bug with file/line evidence, and then fix it in a separate `Mode B Targeted` task on a clean branch.
+**Decision:** Finish the read-only onboarding baseline first, record the suspected bug with file/line evidence, and then fix it in a separate `focused` mode task on a clean branch.
 **Alternatives considered:** Fixing inline (faster by 5 minutes, but skips checking existing auth invariants, test baseline, and branch conventions).
 **Tradeoff:** Slight upfront delay in exchange for a verified baseline and zero unreviewed side effects.
 **Verification:** Confirm `git status --short` is clean after discovery, get human confirmation on the onboarding report, then open a focused bugfix branch with a regression test.
@@ -194,7 +193,7 @@ After 9 months of rapid feature delivery, your SvelteKit + Node.js + Supabase LM
 - **Boundary:** Zero edits to `src/`, `supabase/`, or config files.
 
 ### G. Mode Selection
-**`Assessment`** (read-only diagnostic). Neither `Mode A Full` nor `Mode B Targeted` applies yet because no code change has been approved. Once the human approves specific findings, each remediation enters `Mode A Full` or `Mode B Targeted` based on risk.
+**`Assessment`** (read-only diagnostic). Neither `full` mode nor `focused` mode applies yet because no code change has been approved. Once the human approves specific findings, each remediation enters `full` mode or `focused` mode based on risk.
 
 ### H. Expected Deliverables
 - Pinned-SHA assessment report with evidence-backed findings, severity matrix, and phased roadmap.
@@ -216,7 +215,7 @@ During a project-wide assessment, you discover a hardcoded third-party API key c
 **Decision:** Stop, keep the assessment read-only, immediately alert the human owner as a `Critical` finding, and advise them to **rotate/revoke the leaked credential first** before removing it from code/history.
 **Alternatives considered:** Silently deleting the line (useless because the key is already exposed in Git history and unrotated; also violates assessment boundaries and destructive-git rules).
 **Tradeoff:** Requires immediate human intervention, but actually neutralizes the security risk instead of hiding it.
-**Verification:** Human confirms key rotation, then a dedicated `Mode B Targeted` PR removes the secret and adds a secret-scanning check (`git-workflow-and-versioning`).
+**Verification:** Human confirms key rotation, then a dedicated `focused` mode PR removes the secret and adds a secret-scanning check (`git-workflow-and-versioning`).
 
 ---
 
@@ -259,7 +258,7 @@ Your team previously kept decisions, specs, and task checklists inside an Obsidi
 ### D. Skills and Personas
 - **`documentation-and-adrs`** *(Essential)* — Structures ADRs and durable technical docs cleanly.
 - **`context-engineering`** *(Essential)* — Keeps the Markdown knowledge map lean for progressive agent retrieval.
-- **`pull-request-workflow`** *(Optional — Onboarding mode; `anti-slop-engineering`)* — Useful if aligning with `.engineering/` templates.
+- **`anti-slop-engineering`** *(Optional — `onboarding` mode)* — Useful if opting into `.engineering/` templates.
 - **Personas:** *Unnecessary* (documentation architecture migration, not code audit).
 
 ### E. Repository and GitHub Artifacts
@@ -276,7 +275,7 @@ Your team previously kept decisions, specs, and task checklists inside an Obsidi
 - **Claude Code / Antigravity:** Both read plain Markdown natively via file tools and query GitHub Issues via `gh` CLI (or GitHub MCP if configured). Neither requires Obsidian.
 
 ### G. Mode Selection
-**`Onboarding`** (or `Mode B Targeted` if migrating a small doc folder in an already-onboarded repo). No runtime code changes occur.
+**`onboarding` mode** (or `focused` mode if migrating a small doc folder in an already-onboarded repo). No runtime code changes occur.
 
 ### H. Expected Deliverables
 - Clean Markdown knowledge directory in Git with `.obsidian/workspace*` gitignored.
@@ -338,7 +337,7 @@ While preparing a caching task, you read `docs/architecture.md`, which says *"Al
 ### D. Skills and Personas
 - **`doubt-driven-development`** *(Essential)* — Challenges assumptions when docs and code disagree.
 - **`documentation-and-adrs`** *(Essential)* — Properly supersedes historical ADRs without deleting history.
-- **`pull-request-workflow`** *(Essential — Mode B Targeted; `anti-slop-engineering` `focused`)* — Captures the decision and evidence cleanly.
+- **`anti-slop-engineering`** *(Essential — `focused` mode)* — Captures the verified decision update and clean-`HEAD` proof without ceremony.
 - **Personas:** *Unnecessary* unless the drift indicates a security regression (`security-auditor`).
 
 ### E. Repository and GitHub Artifacts
@@ -359,7 +358,7 @@ superseded_by: "[[DEC-019-retire-redis-use-http-and-postgres-cache]]"
 - **Claude Code / Antigravity:** Ensure *both* `CLAUDE.md` (if present) and `AGENTS.md` are checked so stale Redis rules do not survive in one tool's instruction file.
 
 ### G. Mode Selection
-**`Mode B Targeted`** (`focused`) for the documentation/ADR cleanup PR once human intent is confirmed. Escalate to `Mode A Full` only if the human says *"Redis was removed by mistake — put it back."*
+**`focused` mode** for the documentation/ADR cleanup PR once human intent is confirmed. Escalate to `full` mode only if the human says *"Redis was removed by mistake — put it back."*
 
 ### H. Expected Deliverables
 - Verified Git/code evidence explaining the discrepancy.
@@ -427,7 +426,7 @@ You use **Claude Code** for backend/API architecture work and **Google Antigravi
 ### D. Skills and Personas
 - **`context-engineering`** *(Essential)* — Structures compact handoffs and progressive context loading across tools.
 - **`git-workflow-and-versioning`** *(Essential)* — Enforces clean branches, atomic commits, and conflict-free integration.
-- **`pull-request-workflow`** *(Essential — Mode A Full or Mode B Targeted; `anti-slop-engineering`)* — Standardizes evidence and audit trails across tools.
+- **`anti-slop-engineering`** *(Essential — `full` or `focused` mode)* — Standardizes evidence and audit trails across tools.
 - **`code-reviewer`** *(Optional persona)* — Provides an independent second-tool or fresh-context review before merge.
 
 ### E. Repository and GitHub Artifacts
@@ -450,7 +449,7 @@ You use **Claude Code** for backend/API architecture work and **Google Antigravi
 | **Shared state** | Git commits, Markdown specs/ADRs, GitHub Issues | Never rely on Claude chat history for Antigravity | Never rely on Antigravity conversation history for Claude |
 
 ### G. Mode Selection
-Match the underlying change: **`Mode B Targeted`** (`focused`) for a small single-agent handoff, **`Mode A Full`** (`full`) when coordinating parallel multi-layer work across both tools.
+Match the underlying change: **`focused` mode** for a small single-agent handoff, **`full` mode** when coordinating parallel multi-layer work across both tools.
 
 ### H. Expected Deliverables
 - Disjoint branch/file ownership plan (for parallel work) or committed handoff note with exact SHA (for sequential work).
@@ -537,7 +536,7 @@ You want to add an AI assistant to your LMS. Your starting idea is one sentence:
 - **Antigravity:** Invoke `/agent-skills:interview-me`, then `/agent-skills:idea-refine`, then `/agent-skills:spec-driven-development` (remembering not to rely on legacy `/spec` TOML wrapper in `agy` 1.1.x).
 
 ### G. Mode Selection
-**Pre-implementation Define phase** (precedes `Mode A Full`). Once the spec is approved, implementing this AI feature will use **`Mode A Full`** (`full`) because it spans auth, DB, external AI, and UI.
+**Pre-implementation Define phase** (precedes `full` mode). Once the spec is approved, implementing this AI feature will use **`full` mode** because it spans auth, DB, external AI, and UI.
 
 ### H. Expected Deliverables
 - Human-approved `docs/specs/student-book-ai-assistant.md` with explicit Functional/Non-Functional Requirements, Out of Scope, and testable Given/When/Then Acceptance Criteria.
@@ -623,7 +622,7 @@ flowchart LR
 | `#102` | Daily 30-question quota guard | `#101` | 31st request returns `429` | ~90 lines | `test-driven-development` | Parallel A |
 | `#103` | RAG retrieval + citation & fallback endpoint | `#101` | Cites page or returns exact fallback | ~160 lines | `test-driven-development`, `source-driven-development` | Parallel B |
 | `#104` | SvelteKit 5 book chat drawer UI | `#101` | Renders citations & fallback cleanly | ~140 lines | `frontend-ui-engineering`, `accessibility-engineering` | Parallel C |
-| `#105` | Wire UI to live endpoint + E2E proof | `#102`, `#103`, `#104` | Full AC-1 & AC-2 verified on `HEAD` | ~80 lines | `browser-testing-with-devtools`, `pull-request-workflow` | Merge Gate |
+| `#105` | Wire UI to live endpoint + E2E proof | `#102`, `#103`, `#104` | Full AC-1 & AC-2 verified on `HEAD` | ~80 lines | `browser-testing-with-devtools`, `anti-slop-engineering` | Merge Gate |
 
 ### F. Agent Responsibilities
 - **Universal:** Produce the breakdown plan and dependency graph; create GitHub Issues only after human approves the plan; do not store live task status inside Markdown.
@@ -631,7 +630,7 @@ flowchart LR
 - **Antigravity:** Run `/agent-skills:planning-and-task-breakdown`.
 
 ### G. Mode Selection
-**Planning phase** (bridges Define → Build). Execution of `#101` and `#103` will use **`Mode A Full`** (security/DB/AI boundaries); `#102` and `#104` can use **`Mode B Targeted`** once contracts are frozen.
+**Planning phase** (bridges Define → Build). Execution of `#101` and `#103` will use **`full` mode** (security/DB/AI boundaries); `#102` and `#104` can use **`focused` mode** once contracts are frozen.
 
 ### H. Expected Deliverables
 - One Epic + ordered GitHub Issues with explicit `Blocked by` links, per-Issue Acceptance Criteria, touched-file scopes, and suggested skills.
@@ -693,7 +692,7 @@ Your LMS has grown into a "big ball of mud": SvelteKit `+page.server.ts` files q
 - **`documentation-and-adrs`** *(Essential)* — Captures the architectural trade-off in a durable ADR.
 - **`api-and-interface-design`** *(Essential)* — Designs clean internal module interfaces.
 - **`doubt-driven-development`** *(Essential)* — Challenges hype-driven rewrites ("Do we actually need microservices?").
-- **`pull-request-workflow`** *(Essential — Debate step / Mode A Full when executing; `anti-slop-engineering`)* — Ensures human sign-off on architectural trade-offs.
+- **`anti-slop-engineering`** *(Essential — Debate step / `full` mode when executing)* — Ensures named human sign-off on architectural trade-offs.
 - **`code-reviewer`** *(Optional persona)* — Critiques the proposed module boundaries before approval.
 
 ### E. Repository and GitHub Artifacts
@@ -714,7 +713,7 @@ flowchart TD
 - **Claude Code / Antigravity:** Use read-only exploration to produce the coupling map + ADR; escalate to the human owner to approve the ADR before creating migration Issues.
 
 ### G. Mode Selection
-**`Assessment` + ADR proposal** first. Once approved, each module extraction runs in **`Mode A Full`** (structural boundary change) or **`Mode B Targeted`** (small single-module cleanup).
+**`Assessment` + ADR proposal** first. Once approved, each module extraction runs in **`full` mode** (structural boundary change) or **`focused` mode** (small single-module cleanup).
 
 ### H. Expected Deliverables
 - Evidence-based coupling map citing real files.
@@ -777,7 +776,7 @@ You need to add a **Student Subscription** system in **Supabase PostgreSQL**: `p
 - **`spec-driven-development`** *(Essential)* — Locks down subscription states and access rules.
 - **`security-and-hardening`** *(Essential)* — Verifies RLS, least privilege, and webhook signature verification.
 - **`test-driven-development`** *(Essential)* — Writes positive + negative RLS and constraint tests.
-- **`pull-request-workflow`** *(Essential — Mode A Full; `anti-slop-engineering` `full`)* — Required for security- and schema-sensitive changes.
+- **`anti-slop-engineering`** *(Essential — `full` mode)* — Required for security- and schema-sensitive changes.
 - **`security-auditor`** *(Essential persona)* — Reviews migration SQL, RLS policies, and auth boundaries before merge.
 - **`test-engineer`** *(Optional persona)* — Audits negative authorization test coverage.
 
@@ -812,7 +811,7 @@ CREATE POLICY "students_read_own_subscriptions"
 - **Claude Code / Antigravity:** Draft migration + RLS tests locally; invoke `security-auditor` to review SQL; present exact migration diff and local test output to the human before applying to staging/production.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Database schema, payments, and RLS authorization are high-impact, hard-to-reverse, security-sensitive changes. `Mode B Targeted` is insufficient here.
+**`full` mode** — Database schema, payments, and RLS authorization are high-impact, hard-to-reverse, security-sensitive changes. `focused` mode is insufficient here.
 
 ### H. Expected Deliverables
 - Reviewed, idempotent/versioned migration file with constraints and RLS enabled.
@@ -875,8 +874,8 @@ Your Node.js backend serves both a **SvelteKit 5 web app** (deployed immediately
 - **`api-and-interface-design`** *(Essential)* — Governs additive evolution, validation, error shapes, and versioning.
 - **`deprecation-and-migration`** *(Essential)* — Manages sunset timelines and safe removal of old fields.
 - **`test-driven-development`** *(Essential)* — Builds contract tests covering both old and new shapes.
-- **`capacitor-mobile`** *(Optional — `[Gap: not present on this branch; preserve exact name]`)* — Activated when updating the mobile client's API layer and testing minimum supported app version behavior.
-- **`pull-request-workflow`** *(Essential — Mode A Full; `anti-slop-engineering` `full`)* — Captures the compatibility trade-off (`DEC-*`) and contract proof.
+- **`capacitor-mobile`** *(Optional)* — Activated when updating the mobile client's API layer, `isNativePlatform()` guards, and minimum supported app version checks.
+- **`anti-slop-engineering`** *(Essential — `full` mode)* — Captures the compatibility trade-off (`DEC-*`) and contract proof.
 - **`code-reviewer`** *(Optional persona)* — Checks for subtle breaking changes (nullability, enum additions, status codes).
 
 ### E. Repository and GitHub Artifacts
@@ -901,7 +900,7 @@ export const BookDetailResponseSchema = z.object({
 - **Claude Code / Antigravity:** Backend agent ships Expand PR + contract tests first; web/mobile agent updates consumers in separate PRs against the frozen contract.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Shared API contracts affect multiple deployed clients (including un-upgradeable mobile binaries) and require documented compatibility decisions (`DEC-*`) and contract tests.
+**`full` mode** — Shared API contracts affect multiple deployed clients (including un-upgradeable mobile binaries) and require documented compatibility decisions (`DEC-*`) and contract tests.
 
 ### H. Expected Deliverables
 - Backward-compatible backend PR with Zod/OpenAPI validation and dual-version contract tests (`PASS`).
@@ -931,7 +930,7 @@ Students report that the AI textbook assistant *"sometimes stops mid-sentence an
 ### B. Learning Objectives
 - Apply systematic **root cause analysis** (`debugging-and-error-recovery`) instead of guessing or patching symptoms.
 - Use observability, structured logging, and deterministic reproduction before editing production code.
-- Ship a minimal fix protected by a regression test using **`Mode B Targeted`**.
+- Ship a minimal fix protected by a regression test using **`focused` mode**.
 
 ### C. Recommended Workflow
 1. **Gather real failure evidence and add missing observability.**
@@ -963,19 +962,19 @@ Students report that the AI textbook assistant *"sometimes stops mid-sentence an
 - **`debugging-and-error-recovery`** *(Essential)* — Enforces hypothesis-driven root cause analysis before editing code.
 - **`observability-and-instrumentation`** *(Essential)* — Adds structured telemetry (`requestId`, `finish_reason`, chunk count) when logs are blind.
 - **`test-driven-development`** *(Essential)* — Turns the reproduction into a permanent regression test.
-- **`pull-request-workflow`** *(Essential — Mode B Targeted; `anti-slop-engineering` `focused`)* — Captures root cause, minimal diff, and verification proof without heavy ceremony.
+- **`anti-slop-engineering`** *(Essential — `focused` mode)* — Checks invariants, proves behavior on `HEAD`, skips `CHG-*`/`DEC-*` file churn, and emits a compact 3-part PR summary.
 - **Personas:** *Optional* — `test-engineer` only if the reproduction test is flaky or mocking too heavily.
 
 ### E. Repository and GitHub Artifacts
 - **Regression Test:** `src/lib/ai/sse-parser.test.ts` (asserting split multi-byte UTF-8 and split JSON frames parse identically to unsplit frames).
-- **Bugfix PR (`Mode B Targeted`):** Concise `CHG-*` (or PR body) citing root cause, reproduction test output (Before = FAIL, After = PASS), and zero standalone `DEC-*` needed (no architectural trade-off).
+- **Bugfix PR (`focused` mode):** Skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files; emits a compact 3-part PR summary (`Intent` + `Evidence` showing Before = FAIL / After = PASS on clean `HEAD`, omitting `Decisions/Risks` since none exist).
 
 ### F. Agent Responsibilities
 - **Universal:** Never edit production code before proving the root cause; report exact reproduction command and observed failure/pass output.
 - **Claude Code / Antigravity:** Use terminal/log tools to trace the bug; if multiple competing hypotheses exist (e.g., proxy timeout vs. SSE parser vs. token limit), Claude Code Agent Teams or parallel Antigravity `research` subagents can investigate hypotheses independently without modifying code.
 
 ### G. Mode Selection
-**`Mode B Targeted`** (`focused`) — Isolated bugfix with a clear root cause and localized diff. Do *not* force `Mode A Full` unless investigation reveals a deeper architectural flaw (e.g., needing to replace SSE with WebSockets/polling across mobile + web).
+**`focused` mode** — Isolated bugfix with a clear root cause and localized diff. Do *not* force `full` mode unless investigation reveals a deeper architectural flaw (e.g., needing to replace SSE with WebSockets/polling across mobile + web).
 
 ### H. Expected Deliverables
 - Documented root cause backed by log/trace evidence.
@@ -1011,7 +1010,7 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 ### B. Learning Objectives
 - Coordinate a cross-layer feature using **frozen interfaces** and **vertical slices**.
 - Combine `incremental-implementation`, `test-driven-development`, `frontend-ui-engineering`, and `browser-testing-with-devtools` without integration chaos.
-- Apply **`Mode A Full`** (`full`) end-to-end across multi-layer, security-sensitive work.
+- Apply **`full` mode** end-to-end across multi-layer, security-sensitive work.
 
 ### C. Recommended Workflow
 1. **Start from an approved spec and vertical-slice plan (Scenarios 6–7).**
@@ -1042,8 +1041,8 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 ### D. Skills and Personas
 - **`incremental-implementation`**, **`test-driven-development`**, **`api-and-interface-design`** *(Essential)* — Core build loop and contract stability.
 - **`frontend-ui-engineering`**, **`browser-testing-with-devtools`** *(Essential for UI slice)* — SvelteKit 5 / Tailwind v4 quality and visual/DOM proof.
-- **`pull-request-workflow`** *(Essential — Mode A Full; `anti-slop-engineering` `full`)* — Full lifecycle accountability across all layers.
-- **`capacitor-mobile`** *(Essential for mobile slice — `[Gap: not present on this branch]`)* — Handles mobile selection/offline behavior.
+- **`anti-slop-engineering`** *(Essential — `full` mode)* — Full lifecycle accountability across all layers.
+- **`capacitor-mobile`** *(Essential for mobile slice)* — Handles Capacitor WebView selection, safe areas, `isNativePlatform()` guards, and offline behavior.
 - **`security-and-hardening`**, **`accessibility-engineering`** *(Optional / Recommended)* — RLS verification and keyboard-accessible highlight popover.
 - **`code-reviewer`**, **`security-auditor`**, **`test-engineer`** *(Essential personas before final merge)* — Parallel fan-out review on the high-risk cross-layer feature.
 
@@ -1055,7 +1054,7 @@ You are implementing **"Book Highlights with AI Explanations"** across the full 
 - **Claude Code + Antigravity:** Claude Code can own Slice 1–2 (DB/RLS + Node API) while Antigravity owns Slice 3 (SvelteKit UI + `browser-testing-with-devtools` screenshots) once Slice 1's contract is committed.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Touches database/RLS, external AI, API, web UI, and mobile. Full Anti-Slop (`Discover → Capture → Argue → Codify → Prove → Debate → Own & PR`) is explicitly justified.
+**`full` mode** — Touches database/RLS, external AI, API, web UI, and mobile. Full Anti-Slop (`Discover → Capture → Argue → Codify → Prove → Debate → Own & PR`) is explicitly justified.
 
 ### H. Expected Deliverables
 - Merged vertical-slice PRs (each green, ~100–250 lines).
@@ -1116,7 +1115,7 @@ Your LMS must ingest **scanned PDF textbooks** (including Arabic + English pages
 ### D. Skills and Personas
 - **`source-driven-development`** *(Essential)* — Enforces verifying APIs, versions, and licenses against primary official docs.
 - **`documentation-and-adrs`** *(Essential)* — Captures the evaluation and decision cleanly.
-- **`pull-request-workflow`** *(Optional — Debate step; `anti-slop-engineering`)* — Logs the trade-off as `DEC-*` with `human-review-required`.
+- **`anti-slop-engineering`** *(Optional — Debate step)* — Logs the trade-off as `DEC-*` with `human-review-required` and a named human owner.
 - **`security-auditor`** *(Optional persona)* — Checks supply-chain health, license risk, and data-privacy implications if sending student/copyrighted PDFs to a cloud OCR API.
 
 ### E. Repository and GitHub Artifacts
@@ -1134,7 +1133,7 @@ Your LMS must ingest **scanned PDF textbooks** (including Arabic + English pages
 - **Claude Code / Antigravity:** Use web search / doc fetching (`source-driven-development`) to verify current releases and licenses; run PoC scripts in a throwaway branch or scratch directory.
 
 ### G. Mode Selection
-**`Assessment` + ADR (`Debate`)**. No production code changes happen until the human approves the ADR; integration then proceeds under `Mode A Full`.
+**`Assessment` + ADR (`Debate`)**. No production code changes happen until the human approves the ADR; integration then proceeds under `full` mode.
 
 ### H. Expected Deliverables
 - Cited comparison matrix grounded in official docs.
@@ -1197,7 +1196,7 @@ Candidate A (Cloud OCR) achieves 97% accuracy and takes 1 day to integrate, whil
 - **`code-simplification`** *(Essential)* — Guides clarity and complexity reduction without changing behavior.
 - **`doubt-driven-development`** *(Essential)* — Challenges assumptions about "dead" or "redundant" branches in unfamiliar/high-stakes code.
 - **`test-driven-development`** *(Essential)* — Used here for characterization/regression pinning before refactoring.
-- **`pull-request-workflow`** *(Essential — Mode A Full or Mode B Targeted; `anti-slop-engineering`)* — Documents preservation proof.
+- **`anti-slop-engineering`** *(Essential — `full` or `focused` mode)* — Documents behavior-preservation proof proportionally.
 - **`code-reviewer`**, **`test-engineer`** *(Optional personas)* — Verify behavior preservation and characterization test completeness.
 
 ### E. Repository and GitHub Artifacts
@@ -1211,8 +1210,8 @@ Candidate A (Cloud OCR) achieves 97% accuracy and takes 1 day to integrate, whil
 - **Antigravity:** Invoke `/agent-skills:code-simplification` and `/agent-skills:doubt-driven-development`.
 
 ### G. Mode Selection
-- Choose **`Mode A Full`** (`full`) when refactoring a **high-stakes, security/billing-critical, or multi-file module** like `course-access.ts` (where an accidental behavior shift leaks access or locks out paying students).
-- Choose **`Mode B Targeted`** (`focused`) only for **localized, low-risk simplification** (e.g., cleaning up a single pure helper function that already has strong test coverage).
+- Choose **`full` mode** when refactoring a **high-stakes, security/billing-critical, or multi-file module** like `course-access.ts` (where an accidental behavior shift leaks access or locks out paying students).
+- Choose **`focused` mode** only for **localized, low-risk simplification** (e.g., cleaning up a single pure helper function that already has strong test coverage, omitting `CHG-*`/`DEC-*` boilerplate).
 
 ### H. Expected Deliverables
 - Characterization test suite passing *before* and *after* refactoring.
@@ -1228,7 +1227,7 @@ Candidate A (Cloud OCR) achieves 97% accuracy and takes 1 day to integrate, whil
 While refactoring `course-access.ts`, you notice that expired trials are accidentally granted 1 extra hour of access due to `<` vs `<=` timezone math. Should you fix that bug right now inside your refactor PR?
 
 ### K. Expert Walkthrough
-**Decision:** **No.** Pin the *current* behavior in your characterization test with a `// NOTE: existing <= behavior; tracked in Issue #312` comment, finish the pure refactor cleanly, and fix the `<` vs `<=` bug in a tiny, dedicated follow-up `Mode B Targeted` PR (after confirming with product whether that 1-hour grace period is a bug or intentional!).
+**Decision:** **No.** Pin the *current* behavior in your characterization test with a `// NOTE: existing <= behavior; tracked in Issue #312` comment, finish the pure refactor cleanly, and fix the `<` vs `<=` bug in a tiny, dedicated follow-up `focused` mode PR (after confirming with product whether that 1-hour grace period is a bug or intentional!).
 **Alternatives considered:** Fixing inline (mixes behavior change with structural diff and assumes intent without checking).
 **Tradeoff:** One tiny extra PR in exchange for crystal-clear reviewability and zero surprises.
 **Verification:** PR #2 passes 100% of unmodified characterization tests; Issue #312 tracks the follow-up.
@@ -1301,7 +1300,7 @@ All **five existing personas** are *Essential* here (parallel fan-out):
 - **Antigravity:** Remember that legacy `/ship` automatic fan-out is unavailable in affected `agy` 1.1.x (`docs/antigravity-setup.md`); invoke the 5 personas explicitly via `/agents` or parallel `invoke_subagent` calls, then synthesize in the coordinator session.
 
 ### G. Mode Selection
-**`Assessment`** (multi-persona read-only audit). Individual approved fixes afterward run in `Mode A Full` (security/auth) or `Mode B Targeted` (isolated a11y/perf tweaks).
+**`Assessment`** (multi-persona read-only audit). Individual approved fixes afterward run in `full` mode (security/auth) or `focused` mode (isolated a11y/perf tweaks).
 
 ### H. Expected Deliverables
 - 5 evidence-backed persona reports pinned to the same commit SHA.
@@ -1317,7 +1316,7 @@ All **five existing personas** are *Essential* here (parallel fan-out):
 The `web-performance-auditor` flags a P1 issue (hero image is 1.4 MB, LCP = 3.8s), while `security-auditor` flags a P0 issue (students can download any book PDF by guessing sequential integer IDs). Both can be fixed in 2 hours, but you only have time for one today. Which goes first, and should the auditor fix it?
 
 ### K. Expert Walkthrough
-**Decision:** Fix the **P0 broken-object-level authorization (IDOR)** first, and route the fix to an **implementation workflow** (`Mode A Full` with `security-and-hardening` + `test-driven-development`), *not* inside the read-only `security-auditor` assessment session. Then have `security-auditor` re-verify the fix PR.
+**Decision:** Fix the **P0 broken-object-level authorization (IDOR)** first, and route the fix to an **implementation workflow** (`full` mode with `security-and-hardening` + `test-driven-development`), *not* inside the read-only `security-auditor` assessment session. Then have `security-auditor` re-verify the fix PR.
 **Alternatives considered:** Fixing LCP first because it's visible to users (leaves an exploitable data breach live).
 **Tradeoff:** Publicly visible polish waits 2 hours while an active security vulnerability is eliminated and verified with a negative auth test.
 **Verification:** Negative integration test proves Student A receives `403` when requesting Student B's PDF ID; `security-auditor` confirms PASS.
@@ -1335,7 +1334,7 @@ Code review reveals that three backend API routes (`src/routes/api/**/+server.ts
 
 ### C. Recommended Workflow
 1. **Draft the invariant in `Proposed` status with full schema and provenance.**
-   - *What to do:* Log `INV-007` in `.engineering/invariants/registry.md` specifying: Rule ID, Name, plain-English Description, Scope (`src/routes/api/**/+server.ts` excluding explicit public allowlist such as `/api/health` and `/api/auth/login`), Verification method, Provenance (PRs/audit finding), named Human Owner, Severity (`Blocker`), and Status = **`Proposed`**.
+   - *What to do:* Log `INV-007` in `.engineering/invariants/registry.md` (when the repository has opted into `.engineering/` via `onboarding`; in un-onboarded or external OSS repos, propose the rule inside existing `CONTRIBUTING.md`/`AGENTS.md` or a clean PR body without committing unsolicited `.engineering/` files) specifying: Rule ID, Name, plain-English Description, Scope (`src/routes/api/**/+server.ts` excluding explicit public allowlist such as `/api/health` and `/api/auth/login`), Verification method, Provenance (PRs/audit finding), named **Human** Owner (never agent self-approval), Severity (`Blocker`), and Status = **`Proposed`**.
    - *Why it matters:* Clear scope and public allowlist prevent noisy false positives from day one.
    - *Information needed:* Audit evidence showing the 3 vulnerable routes + list of genuinely public endpoints.
    - *Output produced:* `Proposed` entry in `registry.md` (and optional `invariants/INV-007-server-authz.md` with examples).
@@ -1360,7 +1359,8 @@ Code review reveals that three backend API routes (`src/routes/api/**/+server.ts
    - *If skipped:* Unapproved agent rules create resentment and get bypassed with `--no-verify`.
 
 ### D. Skills and Personas
-- **`pull-request-workflow`** *(Essential — Codify & Own steps; `anti-slop-engineering`)* — Governs the `Proposed → Shadow → Active` lifecycle and ownership schema.
+- **`anti-slop-engineering`** *(Essential — Codify & Own steps)* — Governs the `Proposed → Shadow → Active` lifecycle, opt-in `.engineering/` discipline, and named human ownership schema.
+- **`doubt-driven-development`** *(Essential)* — Challenges the check logic in a fresh-context `Argue` pass (or flags a degraded single-agent self-check if subagents aren't available) to catch false positives like signed webhooks before `Shadow`.
 - **`constraint-driven-development`** *(Essential)* — Helps formalize enforceable project-wide quality floors.
 - **`security-and-hardening`** *(Essential)* — Ensures the authz helper pattern itself is airtight.
 - **`security-auditor`** *(Essential persona)* — Reviews the public-route allowlist and verifies the check cannot be trivially bypassed.
@@ -1375,11 +1375,11 @@ Code review reveals that three backend API routes (`src/routes/api/**/+server.ts
 - **Deterministic Check + Fixtures:** `scripts/check-api-authz.js` + `scripts/check-api-authz.test.js`.
 
 ### F. Agent Responsibilities
-- **Universal:** Draft the rule in `Proposed`, build deterministic check + fixtures, run in `Shadow`, report exact existing violations, and **stop** for human owner approval before promoting to `Active`.
+- **Universal:** Draft the rule in `Proposed`, stress-test edge cases via `doubt-driven-development`, build deterministic check + fixtures, run in `Shadow`, report exact existing violations, and **stop** for named **human** owner approval (never agent self-approval) before promoting to `Active` or accepting any risk exception. Commit `.engineering/` notes only in repos opted in via `onboarding`.
 - **Claude Code / Antigravity:** Same workflow; attach exact fixture test output (`PASS`) and Shadow scan summary to the PR.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Establishing a repo-wide security invariant and CI gate affects every future PR and requires `Argue`, `Codify`, `Prove`, `Debate` (public-route exception policy), and `Own`.
+**`full` mode** — Establishing a repo-wide security invariant and CI gate affects every future PR and requires `Argue`, `Codify`, `Prove`, `Debate` (public-route exception policy), and `Own` with a named human owner.
 
 ### H. Expected Deliverables
 - `INV-007` logged with provenance, scope, and named human owner.
@@ -1410,7 +1410,7 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 ### B. Learning Objectives
 - Execute the **complete 7-step Anti-Slop lifecycle** (`Step 0 Discover → Step 6 Own & PR`) without skipping steps or creating unnecessary bloat.
 - Know exactly what each step produces and how the artifacts link together.
-- Decide confidently between **`Mode A Full`**, **`Mode B Targeted`**, and **`Onboarding`**.
+- Decide confidently between **`full` mode**, **`focused` mode**, and **`onboarding` mode**.
 
 ### C. Recommended Workflow
 1. **Step 0 — Discover:** Inspect stack, test/browser tools, orchestration capabilities, and progressively retrieve `.engineering/INDEX.md`, `GLOSSARY.md`, `CODING-STANDARDS.md`, `ARCHITECTURE.md`, and relevant `[[DEC-*]]` / `[[INV-*]]` (e.g., `INV-007` server authz).
@@ -1419,8 +1419,8 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 2. **Step 1 — Capture:** Create `.engineering/changes/CHG-20261207-institution-invites.md` recording immutable **Intent (WHY)** and individually testable **Acceptance Criteria (HOW)** (e.g., `AC-1`: invite token expires in 72h and is single-use; `AC-2`: student cannot elevate own role; `AC-3`: expired token shows actionable UI error).
    - *Output:* `CHG-*` note with YAML frontmatter.
    - *If skipped:* Scope drifts silently mid-build.
-3. **Step 2 — Argue:** Run Author vs. Challenger before finalizing implementation (independent read-only Challenger subagent if available; explicit `## Challenger Critique` pass otherwise). Challenge token hashing (store SHA-256 hash, never plaintext token in DB), race condition on concurrent invite acceptance, and email-mismatch handling.
-   - *Output:* `Argue Log` in `CHG-*` with outcomes (`Fixed`, `Accepted`, `Human Decision Required`).
+3. **Step 2 — Argue:** Run Author vs. Challenger before finalizing implementation using a `doubt-driven-development` fresh-context Challenger subagent (or explicitly flag a degraded single-agent self-check when subagents aren't available). Challenge token hashing (store SHA-256 hash, never plaintext token in DB), race condition on concurrent invite acceptance, and email-mismatch handling.
+   - *Output:* `Argue Log` in `CHG-*` with outcomes (`Fixed`, `Accepted`, `Accepted Risk` — requiring a named **human** owner, or `Human Decision Required`).
    - *If skipped:* Plaintext invite tokens or race conditions ship into production.
 4. **Step 3 — Codify:** Check diff against `invariants/registry.md` (`INV-007`, RLS enabled on every `public.*` table) and `CODING-STANDARDS.md`. If a new recurring security rule emerges (e.g., "Never store raw bearer/invite tokens in Postgres"), log it as `Proposed`.
    - *Output:* Per-invariant `PASS`/`FAIL` table in `CHG-*`.
@@ -1431,12 +1431,12 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 6. **Step 5 — Debate:** Record durable decisions in `.engineering/decisions/DEC-NNN-hashed-single-use-invite-tokens.md` (`approval: human-approved | agent-recommended`, `status: settled | human-review-required`). Escalate any open security/product trade-off (e.g., whether an invite can be accepted by a different email than invited) for explicit human sign-off.
    - *Output:* Durable `DEC-*` note(s) linked via `[[DEC-*]]`.
    - *If skipped:* Agents silently make security policy decisions.
-7. **Step 6 — Own & PR:** Confirm every active invariant/accepted risk has a named owner in `OWNERSHIP.md`, update `INDEX.md`/`ARCHITECTURE.md` *only* for the new durable decision/domain (never listing every `CHG-*`), and publish the 6-section PR body (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with standard clickable Markdown links.
+7. **Step 6 — Own & PR:** Confirm every active invariant and `Accepted Risk` has a named **human** owner in `OWNERSHIP.md` (never agent self-approval), update `INDEX.md`/`ARCHITECTURE.md` *only* for the new durable decision/domain (never listing every `CHG-*`), and publish the 6-section PR body (`Intent`, `Acceptance Criteria`, `Decisions`, `Invariants`, `Evidence`, `Audit Trail`) with standard clickable Markdown links. *(Note: commit `.engineering/` notes only in repos opted in via `onboarding`; in un-onboarded or external OSS repos, keep working checks in scratch and publish a clean self-contained PR body without unsolicited files or broken links.)*
    - *Output:* Review-ready PR where humans review **intent, decisions, rules, and evidence** instead of raw diff archaeology.
    - *If skipped:* Reviewer must reverse-engineer 800 lines of diff with zero context.
 
 ### D. Skills and Personas
-- **`pull-request-workflow`** *(Essential — Mode A Full; `anti-slop-engineering` `full`)* — Orchestrates the entire 7-step accountability lifecycle.
+- **`anti-slop-engineering`** *(Essential — `full` mode)* — Orchestrates the entire 7-step accountability lifecycle.
 - **`spec-driven-development`**, **`planning-and-task-breakdown`**, **`incremental-implementation`**, **`test-driven-development`** *(Essential)* — Spec, vertical slicing, and build loop.
 - **`security-and-hardening`**, **`frontend-ui-engineering`**, **`browser-testing-with-devtools`** *(Essential)* — Auth security and UI visual proof.
 - **`code-reviewer`**, **`security-auditor`**, **`test-engineer`** *(Essential personas — parallel fan-out before merge)*.
@@ -1449,20 +1449,20 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 
 ### F. Agent Responsibilities
 - **Universal:** Capture `CHG-*` incrementally during execution; never fabricate proof; escalate `human-review-required` decisions before merging.
-- **Claude Code:** Spawn a fresh read-only subagent as Challenger in Step 2 (`Argue`), and run `/ship` parallel fan-out in Step 6.
-- **Antigravity:** Use `invoke_subagent` (`research` role) as independent Challenger in Step 2, `agent-browser` / `browser-testing-with-devtools` in Step 4, and direct persona invocations before Step 6.
+- **Claude Code:** Spawn a fresh read-only subagent with `doubt-driven-development` as Challenger in Step 2 (`Argue`), and run `/ship` parallel fan-out in Step 6.
+- **Antigravity:** Use `invoke_subagent` (`research` role) with `doubt-driven-development` as a fresh-context Challenger in Step 2, `browser-testing-with-devtools` (Playwright / Chrome DevTools MCP) in Step 4, and direct persona invocations before Step 6.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Security-sensitive, multi-layer, schema + auth + UI feature.
-- *When to use `Mode B Targeted` (`focused`) instead:* Small bugfixes, isolated UI tweaks, or 1–2 file patches (skip standalone `DEC-*` unless a genuine trade-off exists, while still never compromising `Prove`).
-- *When to use `Onboarding` (`onboarding`) instead:* First-time setup of `.engineering/` invariants and ownership on an existing repo.
+**`full` mode** — Security-sensitive, multi-layer, schema + auth + UI feature.
+- *When to use **`focused` mode** instead:* Small bugfixes, isolated UI tweaks, or 1–2 file patches — skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files, checks invariants, proves behavior on `HEAD`, and emits a compact 3-part PR summary (`Intent`, `Evidence`, and `Decisions/Risks` only if any exist, omitting empty sections).
+- *When to use **`onboarding` mode** instead:* First-time opt-in setup of `.engineering/` invariants and human ownership on an existing repo.
 
 ### H. Expected Deliverables
 - Complete `CHG-*` record, durable `DEC-*` note(s), passing RLS + API + browser evidence on clean `HEAD`, and a 6-section PR body ready for fast human decision review.
 
 ### I. Common Mistakes
 1. **Writing all Anti-Slop docs in one rush after coding:** Misses mid-session `Argue` catches and turns the process into performative paperwork. *Fix:* Capture incrementally at each step.
-2. **Using `Mode A Full` for a 2-line CSS typo:** Creates process fatigue so developers abandon the system. *Fix:* Right-size with `Mode B Targeted`.
+2. **Using `full` mode for a 2-line CSS typo:** Creates process fatigue and file churn so developers abandon the system. *Fix:* Right-size with `focused` mode (zero `CHG-*`/`DEC-*` file commits, compact 3-part PR summary).
 3. **Hiding an open security trade-off inside a 40-line prose paragraph:** Reviewer misses it. *Fix:* Surface `human-review-required` decisions at the top of PR Section 3 (`Decisions`).
 
 ### J. Decision Exercise
@@ -1518,7 +1518,8 @@ While implementing **Offline Book Reading** for Capacitor mobile (Issue `#240`),
 ### D. Skills and Personas
 - **`doubt-driven-development`** *(Essential)* — Enforces stopping when code/requirements collide with high-stakes constraints.
 - **`documentation-and-adrs`** *(Essential)* — Properly reopens/supersedes `DEC-008` in place.
-- **`pull-request-workflow`** *(Essential — Debate step / Mode A Full; `anti-slop-engineering` `full`)* — Escalates the conflict cleanly.
+- **`anti-slop-engineering`** *(Essential — Debate step / `full` mode)* — Escalates the conflict cleanly for named human sign-off.
+- **`capacitor-mobile`** *(Optional — once resumed)* — Guides Capacitor secure storage and `isNativePlatform()` offline guards after the ADR conflict is resolved.
 - **`security-auditor`** *(Optional persona)* — Evaluates Option A's encryption/DRM threat model if considered.
 
 ### E. Repository and GitHub Artifacts
@@ -1530,7 +1531,7 @@ While implementing **Offline Book Reading** for Capacitor mobile (Issue `#240`),
 - **Claude Code / Antigravity:** Report the conflict with exact `DEC-008` quotes and structured options, then wait for human input before modifying code.
 
 ### G. Mode Selection
-**`Mode A Full`** (`full`) — Reopening/superseding a security or compliance ADR always requires full Debate + human sign-off + verification.
+**`full` mode** — Reopening/superseding a security or compliance ADR always requires full Debate + named human sign-off + verification.
 
 ### H. Expected Deliverables
 - Clear conflict report citing `DEC-008` and concrete alternatives.
@@ -1583,14 +1584,14 @@ You are starting a brand-new SvelteKit 5 + TypeScript + Supabase + Tailwind v4 p
    - *Output produced:* Automated CI + standardized PR template.
    - *If skipped:* Unverified code merges straight to `main`.
 4. **Install/enable the minimal starter skill pack (and scale on demand).**
-   - *What to do:* Follow `[Existing Rule]` (`docs/getting-started.md`): start with the 3 highest-leverage skills (`spec-driven-development`, `test-driven-development`, `code-review-and-quality`) plus `pull-request-workflow` (`anti-slop-engineering`), and let Claude Code / Antigravity activate specialist skills (`security-and-hardening`, `frontend-ui-engineering`, etc.) on demand.
+   - *What to do:* Follow `[Existing Rule]` (`docs/getting-started.md`): start with the 3 highest-leverage skills (`spec-driven-development`, `test-driven-development`, `code-review-and-quality`) plus `anti-slop-engineering`, and let Claude Code / Antigravity activate specialist skills (`security-and-hardening`, `frontend-ui-engineering`, etc.) on demand.
    - *Why it matters:* Keeps agent context lean and fast.
    - *Information needed:* Claude Code plugin / Antigravity `agy plugin install`.
    - *Output produced:* Verified tool setup for both environments.
    - *If skipped:* Loading all 28 skills into every prompt burns context window and degrades accuracy.
 
 ### D. Skills and Personas
-- **`pull-request-workflow`** *(Essential — Onboarding mode; `anti-slop-engineering` `onboarding`)* — Scaffolds `.engineering/` foundations cleanly.
+- **`anti-slop-engineering`** *(Essential — `onboarding` mode)* — Scaffolds opt-in `.engineering/` foundations cleanly.
 - **`ci-cd-and-automation`** *(Essential)* — Sets up the minimal automated CI verification pipeline.
 - **`git-workflow-and-versioning`** *(Essential)* — Sets branch protection, commit style, and secret scanning.
 - **`documentation-and-adrs`** *(Optional)* — Helpful when recording Day-1 stack ADRs (e.g., why Supabase + SvelteKit 5).
@@ -1624,7 +1625,7 @@ my-lms/
 - **Antigravity:** Run `agy plugin install`, verify via `agy plugin list`, and keep `AGENTS.md` concise.
 
 ### G. Mode Selection
-**`Onboarding`** (`onboarding`) — Greenfield bootstrap. Switch to `Mode A Full` for foundational architecture/auth features and `Mode B Targeted` for small tweaks.
+**`onboarding` mode** — Greenfield opt-in bootstrap. Switch to `full` mode for foundational architecture/auth features and `focused` mode for small tweaks.
 
 ### H. Expected Deliverables
 - Working green CI pipeline on commit #1.
@@ -1672,8 +1673,8 @@ Stakeholders also keep dropping "quick extra ideas" in chat. You need a realisti
    - *If skipped:* Adding "just 3 quick features" 4 days before launch breaks checkout and slips release by 3 weeks.
 2. **Build a 2-week phased schedule with dependencies and parallel tracks.**
    - *What to do:*
-     - **Days 1–3 (Risk Burn-Down):** Fix P0 Critical security IDOR first (`Mode A Full`), plus P1 API validation & RLS test gaps (Track A — Backend/DB). Simultaneously build the P0 email verification banner UI contract + checkout keyboard-trap fix (Track B — Frontend).
-     - **Days 4–7 (Urgent Feature + Remaining P1s):** Complete P0 email verification backend+UI, SSE truncation fix (`Mode B Targeted`), and LCP hero image optimization.
+     - **Days 1–3 (Risk Burn-Down):** Fix P0 Critical security IDOR first (`full` mode), plus P1 API validation & RLS test gaps (Track A — Backend/DB). Simultaneously build the P0 email verification banner UI contract + checkout keyboard-trap fix (Track B — Frontend).
+     - **Days 4–7 (Urgent Feature + Remaining P1s):** Complete P0 email verification backend+UI (`full` mode), SSE truncation fix (`focused` mode), and LCP hero image optimization (`focused` mode).
      - **Day 8 (Hard Feature Freeze):** No new features or refactors allowed after Day 8.
      - **Days 9–11 (Regression, Staging Soak & Re-Audit):** Run full automated + browser E2E suite, re-run `security-auditor` and `accessibility-auditor` on fixed P0/P1 items, test rollback procedure.
      - **Days 12–14 (Release Candidate & Go/No-Go):** Run `shipping-and-launch` checklist, confirm observability/alerts/error tracking are live, execute launch.
@@ -1698,7 +1699,7 @@ Stakeholders also keep dropping "quick extra ideas" in chat. You need a realisti
 - **`planning-and-task-breakdown`** *(Essential)* — Builds the 2-week phased schedule and dependency graph.
 - **`shipping-and-launch`** *(Essential)* — Drives release readiness checklist, rollback verification, and go/no-go gate.
 - **`observability-and-instrumentation`** *(Essential)* — Confirms error tracking, structured logs, and alerts work *before* launch.
-- **`pull-request-workflow`** *(Essential — Mode A Full for P0 security & urgent feature; Mode B Targeted for isolated P1 fixes; `anti-slop-engineering`)* — Enforces proof on every release PR.
+- **`anti-slop-engineering`** *(Essential — `full` mode for P0 security & urgent feature; `focused` mode for isolated P1 fixes)* — Enforces proportional, zero-noise proof on every release PR (full `Argue`/`Prove`/human-owned `Debate` on P0s; compact 3-part `Intent` + `Evidence` PR summaries without `CHG-*`/`DEC-*` boilerplate on small P1 bugfixes; `.engineering/` notes committed only if the repo opted in via `onboarding`).
 - **`security-auditor`**, **`test-engineer`**, **`code-reviewer`** *(Essential personas for final `/ship` release gate)*; **`accessibility-auditor`**, **`web-performance-auditor`** *(Targeted re-verification of fixed a11y/LCP items)*.
 - **Unnecessary:** `code-simplification` on unrelated modules (never run speculative refactors right before launch).
 
@@ -1721,8 +1722,8 @@ flowchart LR
 - **Antigravity:** Run `browser-testing-with-devtools` across critical user journeys on staging + explicit persona re-audits, then compile the Go/No-Go report.
 
 ### G. Mode Selection
-- **P0 Security Bug + P0 Urgent Feature:** **`Mode A Full`** (`full`).
-- **Isolated P1 Fixes (LCP image, checkout focus trap, SSE bug):** **`Mode B Targeted`** (`focused`).
+- **P0 Security Bug + P0 Urgent Feature:** **`full` mode** (fresh-context `doubt-driven-development` `Argue`, clean-`HEAD` `Prove`, and named **human** owner sign-off — never agent self-approval — on any `Accepted Risk` or trade-off).
+- **Isolated P1 Fixes (LCP image, checkout focus trap, SSE bug):** **`focused` mode** (skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files; checks invariants, proves behavior on `HEAD`, and emits a compact 3-part PR summary with `Intent`, `Evidence`, and `Decisions/Risks` only if any exist).
 - **Deferred P2 Refactors:** **Postponed** to `v1.1`.
 
 ### H. Expected Deliverables
@@ -1755,19 +1756,19 @@ Use this table to route any incoming request to the right initial action, skills
 | Situation | Initial Action | Relevant Skills | Relevant Personas | Required Artifacts | Recommended Mode |
 |---|---|---|---|---|---|
 | **New idea** (vague) | Interview human to clarify constraints & scope | `interview-me`, `idea-refine`, `spec-driven-development` | None (optional `security-auditor` on finished spec) | Approved spec (`docs/specs/*.md`), `GLOSSARY.md` updates | Pre-build Define |
-| **New feature** (approved spec) | Break into vertical slices + freeze interfaces | `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `pull-request-workflow` | `code-reviewer`, `test-engineer` (+ `security-auditor` if auth/data) | Epic/Issues, `CHG-*`, `DEC-*`, tests, 6-section PR | **`Mode A Full`** (`full`) |
-| **Bug** | Gather logs/evidence & build failing repro test | `debugging-and-error-recovery`, `observability-and-instrumentation`, `test-driven-development`, `pull-request-workflow` | Optional `test-engineer` | Failing→passing regression test, concise `CHG-*`/PR proof | **`Mode B Targeted`** (`focused`) |
-| **Repository onboarding** | Read-only manifest, entry-point & baseline discovery | `context-engineering`, `pull-request-workflow` | None | Onboarding report, proposed `.engineering/` foundations | **`Onboarding`** (`onboarding`) |
+| **New feature** (approved spec) | Break into vertical slices + freeze interfaces | `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `anti-slop-engineering` | `code-reviewer`, `test-engineer` (+ `security-auditor` if auth/data) | Epic/Issues, `CHG-*`/`DEC-*` (if opted in), tests, 6-section PR | **`full`** |
+| **Bug** | Gather logs/evidence & build failing repro test | `debugging-and-error-recovery`, `observability-and-instrumentation`, `test-driven-development`, `anti-slop-engineering` | Optional `test-engineer` | Failing→passing regression test, compact 3-part PR proof (no `CHG-*` boilerplate) | **`focused`** |
+| **Repository onboarding** | Read-only manifest, entry-point & baseline discovery | `context-engineering`, `anti-slop-engineering` | None | Onboarding report, proposed opt-in `.engineering/` foundations | **`onboarding`** |
 | **Project-wide assessment** | Pin commit SHA; gather static/runtime metrics read-only | `code-review-and-quality`, `security-and-hardening`, `performance-optimization`, `accessibility-engineering` | Parallel fan-out: `code-reviewer`, `security-auditor`, `test-engineer` (+ `web-performance-auditor`, `accessibility-auditor`) | Pinned-SHA assessment report + prioritized roadmap (zero code edits) | **`Assessment`** |
-| **Architecture improvement** | Map coupling & draft ADR comparing options | `documentation-and-adrs`, `api-and-interface-design`, `doubt-driven-development` | Optional `code-reviewer` | Coupling map, draft `DEC-*` (`human-review-required`), incremental Epic | **`Assessment`** → **`Mode A Full`** after approval |
-| **Refactoring** | Pin existing behavior with characterization tests first | `test-driven-development`, `code-simplification`, `doubt-driven-development`, `pull-request-workflow` | `code-reviewer`, optional `test-engineer` | PR #1 characterization tests; PR #2 pure behavior-preserving refactor | **`Mode A Full`** (high-stakes/multi-file) or **`Mode B Targeted`** (isolated) |
-| **Database change** (Schema / RLS) | Design constraints + RLS + positive/negative local tests | `spec-driven-development`, `security-and-hardening`, `test-driven-development`, `pull-request-workflow` | `security-auditor` (essential), `test-engineer` | Versioned migration SQL, RLS tests, `CHG-*`, human approval before prod | **`Mode A Full`** (`full`) |
-| **API change** (Shared contract) | Audit all web/mobile consumers; design Expand-and-Contract | `api-and-interface-design`, `deprecation-and-migration`, `test-driven-development`, `pull-request-workflow` (+ `capacitor-mobile`) | `code-reviewer` | Dual-version contract schema/tests, `DEC-*`, sunset Issue | **`Mode A Full`** (`full`) |
+| **Architecture improvement** | Map coupling & draft ADR comparing options | `documentation-and-adrs`, `api-and-interface-design`, `doubt-driven-development` | Optional `code-reviewer` | Coupling map, draft `DEC-*` (`human-review-required`), incremental Epic | **`Assessment`** → **`full`** after approval |
+| **Refactoring** | Pin existing behavior with characterization tests first | `test-driven-development`, `code-simplification`, `doubt-driven-development`, `anti-slop-engineering` | `code-reviewer`, optional `test-engineer` | PR #1 characterization tests; PR #2 pure behavior-preserving refactor | **`full`** (high-stakes/multi-file) or **`focused`** (isolated) |
+| **Database change** (Schema / RLS) | Design constraints + RLS + positive/negative local tests | `spec-driven-development`, `security-and-hardening`, `test-driven-development`, `anti-slop-engineering` | `security-auditor` (essential), `test-engineer` | Versioned migration SQL, RLS tests, `CHG-*` (if opted in), human approval before prod | **`full`** |
+| **API change** (Shared contract) | Audit all web/mobile consumers; design Expand-and-Contract | `api-and-interface-design`, `deprecation-and-migration`, `test-driven-development`, `anti-slop-engineering` (+ `capacitor-mobile`) | `code-reviewer` | Dual-version contract schema/tests, `DEC-*`, sunset Issue | **`full`** |
 | **Security audit** | Pin SHA; inspect auth, RLS, secrets, input validation read-only | `security-and-hardening` | `security-auditor` | Cited vulnerability report (`file:line`), zero auto-edits | **`Assessment`** |
 | **Performance audit** | Pin SHA/URL; measure CWV (LCP/INP/CLS), queries, bundles | `performance-optimization`, `browser-testing-with-devtools` | `web-performance-auditor` | Measured metrics & bottleneck report, zero auto-edits | **`Assessment`** |
 | **Accessibility audit** | Pin SHA/URL; test keyboard, focus, ARIA, contrast (WCAG 2.2 AA) | `accessibility-engineering`, `browser-testing-with-devtools` | `accessibility-auditor` | WCAG violation report + DOM/URL citations, zero auto-edits | **`Assessment`** |
-| **Documentation update** | Verify claims against code/Git; preserve superseded ADRs | `documentation-and-adrs`, `doubt-driven-development`, `pull-request-workflow` | None | Updated docs + in-place `superseded` ADR lineage if needed | **`Mode B Targeted`** (`focused`) |
-| **Release preparation** | Freeze scope, burn down P0s, run regression & go/no-go gate | `planning-and-task-breakdown`, `shipping-and-launch`, `observability-and-instrumentation`, `pull-request-workflow` | Parallel `/ship` fan-out (`code-reviewer`, `security-auditor`, `test-engineer`) + targeted a11y/perf re-checks | Frozen milestone, deferred `v1.1` Issues, tested rollback, Go/No-Go report | **`Mode A Full`** (P0s) / **`Mode B Targeted`** (P1s) |
+| **Documentation update** | Verify claims against code/Git; preserve superseded ADRs | `documentation-and-adrs`, `doubt-driven-development`, `anti-slop-engineering` | None | Updated docs + in-place `superseded` ADR lineage if needed | **`focused`** |
+| **Release preparation** | Freeze scope, burn down P0s, run regression & go/no-go gate | `planning-and-task-breakdown`, `shipping-and-launch`, `observability-and-instrumentation`, `anti-slop-engineering` | Parallel `/ship` fan-out (`code-reviewer`, `security-auditor`, `test-engineer`) + targeted a11y/perf re-checks | Frozen milestone, deferred `v1.1` Issues, tested rollback, Go/No-Go report | **`full`** (P0s) / **`focused`** (P1s) |
 
 ---
 
@@ -1788,12 +1789,12 @@ Use this table to route any incoming request to the right initial action, skills
 | 9 | `incremental-implementation` | Executes small, verified vertical slices with clean commits | Building features step by step without mega-PRs | Build | 12, 17 |
 | 10 | `source-driven-development` | Verifies libraries, APIs, and licenses against official primary docs | Evaluating dependencies or using fast-moving SDKs | Research / Build | 7, 13 |
 | 11 | `frontend-ui-engineering` | Builds maintainable, responsive UI following repo stack conventions | Implementing SvelteKit 5 / Tailwind v4 components & flows | Build | 7, 12, 17 |
-| 12 | `capacitor-mobile` *(Note: `[Gap]` not present in `skills/` on this branch)* | Guides Capacitor mobile WebView, native bridge, & offline UX | Adapting web features or APIs for Capacitor iOS/Android | Build / Verify | 10, 12, 18 |
+| 12 | `capacitor-mobile` | Guides Capacitor mobile WebView, `adapter-static`, safe areas, `isNativePlatform()` guards, & release checks | Adapting web features or APIs for Capacitor iOS/Android | Build / Verify | 10, 12, 18 |
 | 13 | `doubt-driven-development` | Challenges assumptions in unfamiliar, contradictory, or high-stakes code | Conflicting docs/ADRs, legacy refactoring, risky changes | All | 4, 8, 14, 18 |
 | 14 | `test-driven-development` | Red-green-refactor workflow, regression tests, characterization tests | Features, bugfixes, RLS policies, contracts, refactors | Build / Verify | 7, 9, 10, 11, 12, 14, 17 |
 | 15 | `browser-testing-with-devtools` | Captures live screenshots, DOM snapshots, console & network proof | Verifying UI/layout/client changes and CWV/a11y checks | Verify | 7, 12, 15, 17, 20 |
 | 16 | `debugging-and-error-recovery` | Hypothesis-driven root cause analysis & deterministic reproduction | Intermittent bugs, unexpected failures, production incidents | Verify | 11 |
-| 17 | `pull-request-workflow` *(Note: `[Gap]` renamed to `anti-slop-engineering` on this branch)* | Anti-Slop accountability lifecycle (Discover→Own & PR, `.engineering/`) | Planning, challenging, verifying, onboarding, or opening PRs | All / Ship | 1, 3–5, 8–14, 16–20 |
+| 17 | `anti-slop-engineering` | Proportional Anti-Slop accountability lifecycle (`full`, `focused`, `onboarding`; opt-in `.engineering/`) | Planning, challenging, verifying, onboarding, or opening PRs | All / Ship | 1, 3–5, 8–14, 16–20 |
 | 18 | `code-review-and-quality` | Five-axis review rubric and objective severity classification | Pre-merge reviews and project-wide quality assessments | Review | 2, 15 |
 | 19 | `code-simplification` | Reduces complexity and nesting without changing behavior | Refactoring large modules after characterization tests pass | Review / Build | 14 |
 | 20 | `security-and-hardening` | Authz/RLS enforcement, input validation, secret hygiene, OWASP | Schema/RLS work, auth features, security audits & invariants | Build / Review | 2, 9, 12, 15, 16, 17 |
@@ -1855,7 +1856,7 @@ repo-root/
     └── changes/                     # CHG-YYYYMMDD-<slug>.md (Intent+AC+Argue+Evidence)
 ```
 
-> **Obsidian Principle:** Every file is plain, human-readable Markdown with standard YAML frontmatter. Humans *may* open `.engineering/` in Obsidian for graph visualization and backlinks, but **neither agents nor GitHub depend on Obsidian or any Obsidian plugin**. Inside `.engineering/`, `[[wikilinks]]` power graph navigation; inside GitHub PR bodies, convert them to standard relative Markdown links.
+> **Opt-In Vault & Obsidian Principle:** Commit `.engineering/` notes **only** in repositories that explicitly opted into `.engineering/` via `onboarding` mode; in un-onboarded or external OSS repositories, keep working checks in scratch and output a clean, self-contained PR body without unsolicited files or broken links. Every committed `.engineering/` file is plain, human-readable Markdown with standard YAML frontmatter: humans *may* open `.engineering/` in Obsidian for graph visualization and backlinks, but **neither agents nor GitHub depend on Obsidian or any Obsidian plugin**. Inside `.engineering/`, `[[wikilinks]]` power graph navigation; inside GitHub PR bodies, convert them to standard relative Markdown links.
 
 ---
 
@@ -1883,11 +1884,11 @@ flowchart LR
   S5 --> S6["Step 6: Own & PR (OWNERSHIP + 6-Section PR)"]
 ```
 
-| Mode (Playbook / Current Repo) | When to Use | Scope & Shortcuts Allowed |
+| `anti-slop-engineering` Mode | When to Use | Proportional Scope & Zero-Noise Rules |
 |---|---|---|
-| **`Mode A Full`** (`full`) | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`), full `CHG-*` + `DEC-*` + `OWNERSHIP` |
-| **`Mode B Targeted`** (`focused`) | Small bugfixes, isolated tweaks, doc cleanups | `Discover → Capture → targeted Argue/Invariants → Prove → PR`. Skip standalone `DEC-*` unless a real trade-off exists. **Never skip `Prove`.** |
-| **`Onboarding`** (`onboarding`) | First-time adoption in an existing repo | Inspect codebase & mine recurring review comments → propose `.engineering/` + `Proposed` invariants for human approval |
+| **`full`** | New features, architecture, DB/RLS, auth/security, multi-file PRs | All 7 steps (`Discover → Own & PR`). Uses `doubt-driven-development` fresh-context `Argue` challenge (or explicitly flags a degraded single-agent self-check when subagents aren't available). Requires a named **human** owner (never agent self-approval) for any `Accepted Risk` or architectural/product trade-off. Commits `CHG-*` + `DEC-*` + `OWNERSHIP` in opted-in `.engineering/` repos (or keeps working notes in scratch + outputs a self-contained 6-section PR body in un-onboarded/OSS repos). |
+| **`focused`** | Small bugfixes, isolated tweaks, doc cleanups | Skips committing `changes/CHG-*.md` boilerplate and standalone `DEC-*` files — checks invariants, proves behavior on clean `HEAD` (**never skip `Prove`**), and emits a compact 3-part PR summary (`Intent`, `Evidence`, and `Decisions/Risks` only if any exist, omitting empty sections). |
+| **`onboarding`** | Explicit first-time opt-in adoption in an existing or new repo | Read-only codebase & review-comment inspection → proposes opt-in `.engineering/` vault + `Proposed` invariants + named human `OWNERSHIP.md` for explicit human approval (never auto-activates invariants; never commits unsolicited `.engineering/` files without opt-in). |
 
 ### Compact Worked Example (Student Quota Guard)
 - **Step 0 (Discover):** Reads `INDEX.md`, `GLOSSARY.md` (*Student*, *Question Quota*), `INV-007` (server authz).
@@ -1961,8 +1962,8 @@ flowchart LR
 ### Question 1 *(Single Choice — Onboarding)*
 You join an unfamiliar SvelteKit + Supabase repository and notice a 1-line typo in `src/routes/signup/+page.server.ts` while reading files during onboarding. What is the best action?
 - **A)** Fix and commit the typo immediately inside the onboarding session to save time.
-- **B)** Finish the read-only onboarding baseline first, record the bug, then fix it on a clean branch in `Mode B Targeted`.
-- **C)** Rewrite the entire signup route using `Mode A Full` before writing the onboarding report.
+- **B)** Finish the read-only onboarding baseline first, record the bug, then fix it on a clean branch in `focused` mode.
+- **C)** Rewrite the entire signup route using `full` mode before writing the onboarding report.
 - **D)** Run all five audit personas on the signup route before reading `package.json` or `AGENTS.md`.
 
 ### Question 2 *(True / False — Assessment Boundaries)*
@@ -2022,7 +2023,7 @@ Your Node.js backend serves both a SvelteKit web app and a Capacitor mobile app 
 
 ### Question 11 *(Mistake Identification — Single Choice)*
 An AI assistant intermittently truncates answers. Without checking server logs or reproducing the bug, an agent doubles `max_tokens` from `512` to `1024`, runs zero new tests, and opens a PR claiming *"Fixed truncation."* Which mistake was committed?
-- **A)** Using `Mode B Targeted` instead of `Onboarding`.
+- **A)** Using `focused` mode instead of `onboarding` mode.
 - **B)** Patching an unproven symptom without root cause analysis, observability evidence, or a failing-then-passing regression test.
 - **C)** Failing to rewrite the streaming backend as a separate microservice.
 - **D)** Updating `GLOSSARY.md` before checking `package.json`.
@@ -2118,7 +2119,7 @@ You are 4 days away from launch (2 days after hard feature freeze). A stakeholde
 | Score Range | Proficiency Level | Practical Interpretation |
 |---|---|---|
 | **90–100 (18–20 correct)** | **Principal Practitioner** | Ready to lead multi-agent, Anti-Slop workflows across Claude Code and Antigravity, triage releases, and enforce invariants safely. |
-| **75–89 (15–17 correct)** | **Solid Operator** | Strong grasp of core workflows; review missed questions (especially RLS, ADR superseding, or persona boundaries) before running high-risk `Mode A Full` tasks. |
+| **75–89 (15–17 correct)** | **Solid Operator** | Strong grasp of core workflows; review missed questions (especially RLS, ADR superseding, or persona boundaries) before running high-risk `full` mode tasks. |
 | **60–74 (12–14 correct)** | **Developing** | Understands basic concepts but still risks common traps (mixing refactors with bugfixes, skipping `Shadow` mode, or duplicating task state). Re-study the relevant scenarios. |
 | **Below 60 (< 12 correct)** | **Foundation Needed** | Re-read Part I Scenarios 1, 5, 9, 15, 16, and 17 plus Part IV Quick References before applying the workflow to production code. |
 
@@ -2165,14 +2166,14 @@ Your LMS has been live for 3 months on SvelteKit 5 + Node.js + Supabase PostgreS
    - **Phase 4 (Review & Ship):** Parallel persona fan-out (`code-reviewer`, `security-auditor`, `test-engineer`, plus `accessibility-auditor`) and human release sign-off.
 
 3. **Skills and Personas:**
-   - **Essential Skills:** `interview-me`, `idea-refine`, `spec-driven-development`, `planning-and-task-breakdown`, `api-and-interface-design`, `documentation-and-adrs`, `doubt-driven-development`, `incremental-implementation`, `test-driven-development`, `security-and-hardening`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `pull-request-workflow` (`anti-slop-engineering`), `git-workflow-and-versioning`, `shipping-and-launch`.
-   - **Optional / Scoped Skills:** `capacitor-mobile` *(if present on branch; mobile submission slice)*, `accessibility-engineering` *(grading/submission UI)*, `observability-and-instrumentation` *(AI hint latency/quota logs)*.
+   - **Essential Skills:** `interview-me`, `idea-refine`, `spec-driven-development`, `planning-and-task-breakdown`, `api-and-interface-design`, `documentation-and-adrs`, `doubt-driven-development`, `incremental-implementation`, `test-driven-development`, `security-and-hardening`, `frontend-ui-engineering`, `browser-testing-with-devtools`, `anti-slop-engineering`, `git-workflow-and-versioning`, `shipping-and-launch`.
+   - **Optional / Scoped Skills:** `capacitor-mobile` *(mobile submission slice)*, `accessibility-engineering` *(grading/submission UI)*, `observability-and-instrumentation` *(AI hint latency/quota logs)*.
    - **Unnecessary:** `performance-optimization` (unless audit flags bottlenecks), `deprecation-and-migration` (new endpoints, unless replacing active ones).
    - **Essential Personas:** `security-auditor` (RLS, unpublished grade isolation, prompt injection on uploaded rubrics), `code-reviewer`, `test-engineer` (negative auth & 1-hint limit tests); **Optional:** `accessibility-auditor` (teacher grading table & student submission form).
 
 4. **Anti-Slop Mode Selection:**
-   - **`Mode A Full`** (`full`) for the Epic and all schema/RLS/AI/auth slices (high security, multi-layer, ADR conflict).
-   - **`Mode B Targeted`** (`focused`) only for isolated follow-up polish or deleting the unused prototype once confirmed dead.
+   - **`full` mode** for the Epic and all schema/RLS/AI/auth slices (high security, multi-layer, ADR conflict).
+   - **`focused` mode** only for isolated follow-up polish or deleting the unused prototype once confirmed dead (compact 3-part PR summary without `CHG-*`/`DEC-*` boilerplate).
 
 5. **Planning Structure (Epic + Vertical Slices):**
    - **Epic:** `Teacher Graded Assignments + AI Rubric Hints V1`
