@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Where knowledge lives and how agents coordinate — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="ref-knowledge-architecture">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="../lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="decision-tree.html" aria-current="page">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Reference</p>
+<h1>Where knowledge lives, and how agents share it</h1>
+<p class="lede">Each kind of information gets exactly one home, and every agent reads it from there.</p>
+
+<h2>Single source of truth</h2>
+<div class="wide">
+<table>
+  <thead><tr><th>Knowledge</th><th>Authoritative home</th><th>Owned by</th><th>Agent access</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Agent instructions</strong></td><td><code>AGENTS.md</code> (+ thin <code>CLAUDE.md</code> pointer)</td><td>Engineering Lead</td><td>Auto-loaded on session start</td></tr>
+    <tr><td><strong>Persistent project knowledge</strong> (architecture, glossary, coding standards, ownership)</td><td><code>.engineering/INDEX.md</code>, <code>ARCHITECTURE.md</code>, <code>GLOSSARY.md</code> (or root), <code>CODING_STANDARDS.md</code> (or root), <code>OWNERSHIP.md</code></td><td>Engineering Owners</td><td>Progressive retrieval via <code>INDEX.md</code> (never bulk-loaded)</td></tr>
+    <tr><td><strong>Specifications</strong> (requirements and AC)</td><td><code>docs/specs/&lt;feature&gt;.md</code></td><td>Product + Eng Lead</td><td>Loaded per active Epic/Feature</td></tr>
+    <tr><td><strong>Historical decisions</strong> (ADRs)</td><td><code>.engineering/decisions/DEC-*.md</code> (or existing <code>docs/adr/</code>)</td><td>Decision Owner</td><td>Retrieved by domain/link; superseded in place, never deleted</td></tr>
+    <tr><td><strong>Engineering invariants</strong></td><td><code>.engineering/invariants/registry.md</code> + CI scripts</td><td>Named Rule Owners</td><td>Checked on every PR (<code>Codify</code> and <code>Prove</code>)</td></tr>
+    <tr><td><strong>Task state</strong> (Open / In Progress / Blocked / Done)</td><td><strong>GitHub Issues and Milestones</strong></td><td>Issue Assignee</td><td>Queried via <code>gh issue</code>; never duplicated in Markdown</td></tr>
+    <tr><td><strong>Current task context and evidence</strong></td><td><code>.engineering/changes/CHG-*.md</code> + PR body + CI logs</td><td>PR Author</td><td>Updated incrementally; pinned to the <code>HEAD</code> SHA</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Suggested repository structure</h2>
+<p>Adapt it if your existing layout already works.</p>
+<pre><code>repo-root/
+├── AGENTS.md                        # Tool-neutral instructions + Context Loading Protocol
+├── CLAUDE.md                        # Thin pointer to AGENTS.md + Claude-specific notes
+├── .github/
+│   ├── pull_request_template.md     # 7-section Anti-Slop PR template (full mode)
+│   └── workflows/ci.yml             # Deterministic CI checks
+├── docs/
+│   └── specs/                       # Approved feature specifications
+└── .engineering/                    # Plain Markdown (optional Obsidian viewer; zero lock-in)
+    ├── .gitignore                   # Ignores .obsidian/workspace*, .artifacts/
+    ├── INDEX.md                     # Navigation map (never lists every CHG-*)
+    ├── ARCHITECTURE.md              # Evergreen system boundaries
+    ├── GLOSSARY.md                  # Canonical domain language (or link root GLOSSARY.md)
+    ├── CODING_STANDARDS.md          # Idiomatic conventions (or link root CODING_STANDARDS.md)
+    ├── OWNERSHIP.md                 # Human owners for domains, invariants, and risks
+    ├── decisions/                   # DEC-NNN-&lt;slug&gt;.md (superseded in place)
+    ├── invariants/                  # registry.md + optional INV-NNN-&lt;slug&gt;.md
+    └── changes/                     # CHG-YYYYMMDD-&lt;slug&gt;.md (Intent+AC+Argue+Evidence)</code></pre>
+
+<h3>The opt-in vault and Obsidian principle</h3>
+<ul>
+  <li><strong>Opt in first.</strong> Commit <code>.engineering/</code> notes only in repos that explicitly opted in via <code>onboarding</code> mode.</li>
+  <li><strong>Otherwise, leave no trace.</strong> In un-onboarded or external OSS repos, keep working checks in scratch and output a clean, self-contained PR body: no unsolicited files, no broken links.</li>
+  <li><strong>Plain Markdown only.</strong> Every committed file is human-readable Markdown with standard YAML frontmatter. Humans <em>may</em> open <code>.engineering/</code> in Obsidian for the graph and backlinks; neither agents nor GitHub depend on Obsidian or any plugin.</li>
+  <li><strong>Links.</strong> Inside <code>.engineering/</code>, <code>[[wikilinks]]</code> power graph navigation. In GitHub PR bodies, convert them to standard relative Markdown links.</li>
+</ul>
+
+<h2>Agent coordination (Claude Code + Antigravity)</h2>
+<h3>Universal rules, for both tools</h3>
+<ol>
+  <li><strong>One shared knowledge layer.</strong> Specs, ADRs, invariants, <code>GLOSSARY.md</code>, and <code>CODING_STANDARDS.md</code> live in tool-neutral Markdown. <code>CLAUDE.md</code> and <code>AGENTS.md</code> stay thin pointers.</li>
+  <li><strong>Progressive context loading.</strong> Read <code>INDEX.md</code> → <code>GLOSSARY.md</code> → <code>CODING_STANDARDS.md</code> → affected <code>DEC-*</code>/<code>INV-*</code>. Never bulk-load the repo.</li>
+  <li><strong>Sequential, then parallel.</strong> Work sequentially until interfaces and schemas are frozen. Go parallel only on disjoint file paths, on separate Git branches or worktrees.</li>
+  <li><strong>Handoff packet.</strong> Every tool switch needs a pushed commit SHA, frozen contract paths, completed vs. remaining <code>AC-*</code>, and exact verification commands, posted on the GitHub Issue or <code>CHG-*</code>.</li>
+  <li><strong>Tool-blind review.</strong> Every PR passes the same CI, invariant checks, and persona/human review, whichever tool wrote it.</li>
+</ol>
+<ol class="flow" aria-label="Multi-tool sequence">
+  <li>Freeze contract</li>
+  <li>Push SHA + handoff</li>
+  <li>Parallel on disjoint branches</li>
+  <li>Same CI + review</li>
+</ol>
+
+<h3>Tool-specific configuration (do not conflate)</h3>
+<div class="wide">
+<table>
+  <thead><tr><th>Capability</th><th>Claude Code</th><th>Google Antigravity (<code>agy</code>)</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Repo rule file</strong></td><td><code>CLAUDE.md</code></td><td><code>AGENTS.md</code></td></tr>
+    <tr><td><strong>Plugin / skill install</strong></td><td>Plugin system auto-discovers <code>skills/</code> and <code>agents/</code></td><td><code>agy plugin install</code> → <code>~/.gemini/config/plugins/agent-skills/</code></td></tr>
+    <tr><td><strong>Workflow invocation</strong></td><td><code>.claude/commands/*.md</code> (<code>/spec</code>, <code>/plan</code>, <code>/build</code>, <code>/review</code>, <code>/ship</code>)</td><td>Direct <code>/agent-skills:&lt;skill-name&gt;</code> (avoid legacy <code>commands/*.toml</code> wrappers in affected <code>agy</code> 1.1.x)</td></tr>
+    <tr><td><strong>Multi-agent / personas</strong></td><td><code>Agent</code> tool (<code>subagent_type</code>) or experimental Agent Teams (<code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1</code>). Plugin agents ignore <code>hooks</code>/<code>mcpServers</code>/<code>permissionMode</code> frontmatter.</td><td><code>/agents</code> personas + <code>invoke_subagent</code> (<code>research</code>, <code>self</code>); invoke personas explicitly for multi-persona audits</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Sources: <a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a> · <a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/antigravity-setup.md">docs/antigravity-setup.md</a> · <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/context-engineering/SKILL.md">context-engineering/SKILL.md</a> · <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering/SKILL.md</a></p>
+
+<p class="note">Used in lessons: <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a> (Scenarios 3 and 5) · <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a> (invariants) · <a href="../lessons/0006-systems-and-release.html">6 Release</a> (Scenario 19, new-repo system)</p>
+
+<nav class="pager" aria-label="Reference pages">
+  <a href="../index.html">← Course home</a>
+  <a href="decision-tree.html">Decision tree</a>
+  <a href="skills-personas.html">Skills &amp; personas</a>
+  <a href="anti-slop.html">Anti-Slop</a>
+  <a href="glossary.html">Glossary</a>
+</nav>
+</main>
+</body>
+</html>

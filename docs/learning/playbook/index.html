@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Engineering Playbook — an interactive course</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/course.js" defer></script>
+</head>
+<body data-page="index">
+<nav class="topbar" aria-label="Course">
+  <a href="index.html" aria-current="page">Course</a>
+  <a href="lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="reference/decision-tree.html">Reference</a>
+  <a href="assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Interactive course · 6 lessons · 20 scenarios</p>
+<h1>The Engineering Playbook</h1>
+<p class="lede">Learn how to drive Claude Code and Google Antigravity through real engineering work with this repo's skills, personas and the <code>anti-slop-engineering</code> discipline. Each lesson groups related scenarios from the <a href="../engineering-playbook-20-scenarios.md">20-scenario playbook</a> and ends with practice from memory.</p>
+
+<div class="note">Each lesson takes about 15 minutes: read the core idea and the scenario cards, then answer the questions without scrolling back. Your scores stay in this browser. Each lesson's status below tells you when it's due for review; spaced review at 1, 3, 7 and 14 days is what makes the habits last.</div>
+
+<h2>Lessons</h2>
+<ol class="lesson-list">
+  <li data-lesson="0001">
+    <a class="title" href="lessons/0001-orient-before-you-change.html">Orient before you change anything</a>
+    <p class="covers">Joining a repo · assessing a codebase · Markdown + GitHub Issues · conflicting docs · Claude Code + Antigravity</p>
+    <span class="status"></span>
+  </li>
+  <li data-lesson="0002">
+    <a class="title" href="lessons/0002-define-and-plan.html">Define and plan before you build</a>
+    <p class="covers">Vague idea → requirements · spec → execution plan · improving an existing architecture</p>
+    <span class="status"></span>
+  </li>
+  <li data-lesson="0003">
+    <a class="title" href="lessons/0003-change-shared-contracts.html">Change shared contracts without breaking anyone</a>
+    <p class="covers">Database schema &amp; RLS · shared API contracts · cross-layer features</p>
+    <span class="status"></span>
+  </li>
+  <li data-lesson="0004">
+    <a class="title" href="lessons/0004-investigate-evaluate-refactor.html">Prove it before you change it</a>
+    <p class="covers">Difficult bugs · evaluating a library · safely refactoring a large module</p>
+    <span class="status"></span>
+  </li>
+  <li data-lesson="0005">
+    <a class="title" href="lessons/0005-quality-gates-and-anti-slop.html">Quality gates and anti-slop</a>
+    <p class="covers">Security, performance, testing &amp; accessibility audits · engineering invariants · anti-slop on a large feature</p>
+    <span class="status"></span>
+  </li>
+  <li data-lesson="0006">
+    <a class="title" href="lessons/0006-systems-and-release.html">Stop, set up, ship</a>
+    <p class="covers">Architectural conflicts mid-build · an engineering system for a new repo · release readiness</p>
+    <span class="status"></span>
+  </li>
+</ol>
+
+<h2>Final assessment</h2>
+<div data-lesson="assessment">
+  <p><a href="assessment.html">20 questions + the practical challenge</a>. It mixes every lesson. Take it after lesson 6, then again a week later.</p>
+  <p class="status"></p>
+</div>
+
+<h2>Reference</h2>
+<p>These pages are for quick lookups while you work, and they print cleanly.</p>
+<ul>
+  <li><a href="reference/decision-tree.html">Master workflow decision tree</a>: situation → first action, skills, personas, mode.</li>
+  <li><a href="reference/skills-personas.html">Skills and personas</a>: all 28 skills and 5 personas.</li>
+  <li><a href="reference/knowledge-architecture.html">Knowledge architecture and agent coordination</a>: where each kind of truth lives, plus Claude Code vs. Antigravity.</li>
+  <li><a href="reference/anti-slop.html">Anti-slop quick reference</a>: the five concepts, the 7-step lifecycle, modes and Merge Danger.</li>
+  <li><a href="reference/glossary.html">Glossary</a>: the 26 terms every lesson uses.</li>
+</ul>
+
+<p class="ask">This course has a teacher. If something is unclear, or you want to apply a lesson to your own repo, ask in the chat.</p>
+</main>
+</body>
+</html>

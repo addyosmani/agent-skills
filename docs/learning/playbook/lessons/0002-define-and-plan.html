@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Define and plan before you build — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0002">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html">1 Orient</a>
+  <a href="0002-define-and-plan.html" aria-current="page">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="0006-systems-and-release.html">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 2 of 6 · Scenarios 6–8</p>
+<h1>Define and plan before you build</h1>
+<p class="lede">A one-sentence idea like "students can ask the AI about their books" hides a dozen product decisions. These three scenarios teach you to pull those decisions out of a human, write them down as testable criteria, and plan the work in slices, all before any code exists.</p>
+
+<div class="win">You can take a vague feature request for your SvelteKit + Supabase LMS and drive Claude Code or Antigravity through interview, spec, and plan, with a human approval at each gate. You'll end with GitHub Issues small enough to review, and an ADR in place of a rewrite.</div>
+
+<h2>The one idea</h2>
+<p>Agents must never guess product decisions. Each Define and Plan step turns an open question into a written, testable artifact, and the agent stops at each gate until a human approves (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/spec-driven-development/SKILL.md">spec-driven-development/SKILL.md</a>).</p>
+<ol class="flow" aria-label="Define and plan order">
+  <li>interview-me</li>
+  <li>idea-refine</li>
+  <li>Write the spec</li>
+  <li class="stop">Human approves spec</li>
+  <li>Plan slices + graph</li>
+  <li class="stop">Human approves plan</li>
+  <li>Create Issues</li>
+</ol>
+<p>Vague words ("helpful", "fast", "prevent abuse") become numbers and Given/When/Then <code>AC-*</code> items. If you can't write a test for it, it isn't a requirement yet.</p>
+
+<section class="scenario" id="s6">
+  <p class="num">Scenario 6</p>
+  <h3>Turning a vague idea into clear requirements</h3>
+  <p>You want an AI assistant that answers students' questions about their books. Who can ask, which books, what happens when there's no answer, and what it costs are all undefined.</p>
+  <div class="meta-row">
+    <span class="chip skill">interview-me</span>
+    <span class="chip skill">idea-refine</span>
+    <span class="chip skill">spec-driven-development</span>
+    <span class="chip persona">security-auditor (optional)</span>
+    <span class="chip mode">Define, then full</span>
+  </div>
+  <ul>
+    <li><code>interview-me</code> asks <strong>one question at a time, with its best guess attached</strong>, until it can predict your answers (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/interview-me/SKILL.md">interview-me/SKILL.md</a>).</li>
+    <li><code>idea-refine</code> cuts V1 down (single-book Q&amp;A with citations) and writes an explicit <strong>Out of Scope</strong> list.</li>
+    <li><code>spec-driven-development</code> writes Functional and Non-Functional Requirements, constraints, and acceptance criteria, then stops for approval.</li>
+  </ul>
+  <pre><code>AC-2: Given a Student NOT enrolled in Chemistry 201,
+      when they POST a question for its bookId,
+      then the API returns 403 and spends zero AI tokens.</code></pre>
+  <p class="mistake">Writing "answers should be helpful and fast". Nobody can test that. Quantify it: cites at least one page, returns the exact fallback when no chunks match, first token under 2 s p95.</p>
+</section>
+
+<section class="scenario" id="s7">
+  <p class="num">Scenario 7</p>
+  <h3>Converting a spec into an execution plan</h3>
+  <p>The spec is approved. Break it into reviewable work instead of one 3,000-line "implement AI assistant" PR.</p>
+  <div class="meta-row">
+    <span class="chip skill">planning-and-task-breakdown</span>
+    <span class="chip skill">api-and-interface-design</span>
+    <span class="chip persona">test-engineer (optional)</span>
+    <span class="chip mode">Plan, then full or focused</span>
+  </div>
+  <ol class="flow" aria-label="Plan shape">
+    <li>#101 schema + RLS + shared types</li>
+    <li>#102 quota · #103 retrieval · #104 chat UI, in parallel</li>
+    <li>#105 wire up + E2E proof</li>
+  </ol>
+  <ul>
+    <li>Freeze the contract in the first Issue, then cut <strong>vertical slices</strong>. Horizontal "all DB, then all API, then all UI" Issues fail late, at integration.</li>
+    <li>Every Issue gets <code>Blocked by #N</code>, its own subset of spec <code>AC-*</code>, the files it touches, and verification commands.</li>
+    <li>Aim for about 100 lines per PR (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/git-workflow-and-versioning/SKILL.md">git-workflow-and-versioning</a>). That's a heuristic: every PR must still compile, pass tests, and be one coherent slice.</li>
+  </ul>
+  <p class="mistake">Tracking live status in the plan file. Create the GitHub Issues only after the human approves the plan, and from then on task state lives in Issues alone.</p>
+</section>
+
+<section class="scenario" id="s8">
+  <p class="num">Scenario 8</p>
+  <h3>Improving an existing architecture</h3>
+  <p>Route files query Supabase directly and repeat the enrollment check in 14 places. Someone says "let's rewrite it into microservices".</p>
+  <div class="meta-row">
+    <span class="chip skill">documentation-and-adrs</span>
+    <span class="chip skill">api-and-interface-design</span>
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip persona">code-reviewer (optional)</span>
+    <span class="chip mode">Assessment, then full</span>
+  </div>
+  <ol class="flow" aria-label="Architecture improvement">
+    <li>Map coupling (real files)</li>
+    <li>Target module boundaries</li>
+    <li>ADR: monolith vs. services</li>
+    <li class="stop">Human approves ADR</li>
+    <li>Extract one module per PR</li>
+  </ol>
+  <p>For a small team, a <strong>modular monolith</strong> usually wins: modules such as <code>src/lib/modules/enrollment/</code> expose one <code>index.ts</code>, and imports flow one way, <code>routes → modules → db/infra</code>. The ADR starts as <code>Proposed</code> (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/documentation-and-adrs/SKILL.md">documentation-and-adrs</a>). Migrate one domain at a time, the <a href="https://martinfowler.com/bliki/StranglerFigApplication.html">strangler fig</a> way, and add an import-boundary lint rule so the boundaries hold.</p>
+  <p class="mistake">Moving 40 files before the ADR is approved. Microservices don't remove the tangle. They spread it across a network, and you add latency and distributed transactions on top.</p>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l2-q1" data-answer="C">
+    <p class="q"><span class="tag">Scenario 6</span>The stakeholder's whole brief is one sentence about an AI book assistant. How should the agent run the interview?</p>
+    <ol class="opts">
+      <li>Send all open questions in one batch</li>
+      <li>Draft the full spec, then request edits</li>
+      <li>Ask one question, with your guess attached</li>
+      <li>Build a prototype first, then ask questions</li>
+    </ol>
+    <div class="explain"><code>interview-me</code> asks one question at a time and attaches its best guess, so the human corrects a concrete proposal instead of facing a wall of questions. A batch looks efficient, but the human's careful attention runs out and later answers get rushed. Drafting a spec or a prototype first means the agent has already guessed the product decisions.</div>
+  </div>
+
+  <div class="quiz" data-id="l2-q2" data-answer="A">
+    <p class="q"><span class="tag">Scenario 6</span>Which line is a usable acceptance criterion?</p>
+    <ol class="opts">
+      <li>Non-enrolled student gets 403 and zero tokens</li>
+      <li>Answers should be helpful, fast, and accurate</li>
+      <li>The assistant must prevent all AI abuse</li>
+      <li>Students should enjoy asking questions about books</li>
+    </ol>
+    <div class="explain">A names the actor, the action, and an observable result you can assert in a test. "Prevent all AI abuse" sounds strict but names no limit, so the agent would have to invent one while coding.</div>
+  </div>
+
+  <div class="quiz" data-id="l2-q3" data-answer="B,D">
+    <p class="q"><span class="tag">Scenario 7</span>Which belong in the execution plan for the AI assistant epic? Select all that apply.</p>
+    <ol class="opts">
+      <li>One Issue per layer: DB, API, UI</li>
+      <li>Issue one freezes shared types and schema</li>
+      <li>Live task status checkboxes inside the plan</li>
+      <li>Blocked by links plus AC per Issue</li>
+    </ol>
+    <div class="explain">Freeze the contract first, then link every Issue to what blocks it and give it its own <code>AC-*</code>. That's what makes parallel work safe. Layer-by-layer Issues look tidy but hide integration bugs until the end. Live status belongs in GitHub Issues, its single source of truth, not in a Markdown checklist.</div>
+  </div>
+
+  <div class="quiz" data-id="l2-q4" data-answer="C">
+    <p class="q"><span class="tag">Scenario 7</span>Issue <code>#103</code> bundles retrieval, streaming, citation parsing, retries, and caching: about 650 lines. What do you do?</p>
+    <ol class="opts">
+      <li>Ship it whole, reviewers can read slowly</li>
+      <li>Split it by layer: backend, then frontend</li>
+      <li>Split into two slices, defer the caching</li>
+      <li>Cut it into exact hundred-line PR chunks</li>
+    </ol>
+    <div class="explain">Split it into <code>#103a</code> (retrieval, citations, fallback, with deterministic tests) and <code>#103b</code> (streaming endpoint, timeouts, retries). Leave caching out until observability shows a bottleneck. Exact 100-line chunks look disciplined, but they break atomic changes into PRs that don't compile on their own. The ~100 lines figure is a heuristic, not a quota.</div>
+  </div>
+
+  <div class="quiz" data-id="l2-q5" data-answer="D">
+    <p class="q"><span class="tag">Scenario 8</span>The LMS is a "big ball of mud" and a teammate proposes a microservices rewrite. What's your first move?</p>
+    <ol class="opts">
+      <li>Start extracting a service for each route</li>
+      <li>Move all files into module folders today</li>
+      <li>Approve the rewrite; the coupling is real</li>
+      <li>Map coupling, then draft an ADR proposal</li>
+    </ol>
+    <div class="explain">You can't fix coupling you haven't measured. Map it with file citations, design module boundaries, and compare modular monolith vs. microservices in a <code>Proposed</code> ADR for a human to approve. Moving files right away feels like progress, but without boundary rules the same tangled imports come back.</div>
+  </div>
+
+  <div class="quiz" data-id="l2-q6" data-answer="B">
+    <p class="q"><span class="tag">Mixed</span>The modular-monolith ADR is approved. You now move the enrollment check from 14 route files into <code>modules/enrollment</code>. Which mode?</p>
+    <ol class="opts">
+      <li><code>focused</code>: the ADR already approved the work</li>
+      <li><code>full</code>: the blast radius spans many routes</li>
+      <li><code>Assessment</code>: it is still a structural review</li>
+      <li><code>onboarding</code>: it sets up new repo foundations</li>
+    </ol>
+    <div class="explain">Merge Danger picks the mode. A blast radius beyond the changed module always means <code>full</code>, with a human making the merge decision (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering</a>). Approving the ADR approves the direction, not each PR, so <code>focused</code> is wrong here. <code>Assessment</code> and <code>onboarding</code> don't change production code.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l2-d1">
+    <div class="prompt">During the interview, the stakeholder says: "Just make sure students can't abuse the AI." Do you write "Prevent AI abuse" as an acceptance criterion and move on to planning, or push back? What goes into the spec?</div>
+    <div class="expert">
+      <p><strong>Push back now.</strong> Turn "prevent abuse" into concrete controls the human confirms: a per-student limit of 30 questions a day, a 500-character prompt limit, a server-side enrollment check, and a boundary against prompt injection from textbook text.</p>
+      <p><strong>Alternative considered:</strong> accept the vague phrase and pick the limits yourself while coding. That's the agent silently deciding product limits, which is exactly what the Define phase exists to prevent.</p>
+      <p><strong>Trade-off:</strong> one more minute of clarification, versus runaway AI bills and rework in code review.</p>
+      <p><strong>Verify:</strong> every security and quota rule maps one-to-one to a Given/When/Then <code>AC-*</code> in the spec (for example, the 31st request of the day returns <code>429</code>), and the human approves the spec before planning starts.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/spec-driven-development/SKILL.md"><code>spec-driven-development/SKILL.md</code></a>. It covers the gated Specify → Plan → Tasks → Implement workflow and the hard stop after the spec.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 6–8</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/planning-and-task-breakdown/SKILL.md"><code>planning-and-task-breakdown/SKILL.md</code></a>: vertical slicing, dependency graphs, task sizing, and creating tracker items.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/idea-refine/SKILL.md"><code>idea-refine/SKILL.md</code></a>: diverge, then converge on a V1.</li>
+  <li>Martin Fowler, <a href="https://martinfowler.com/bliki/MonolithFirst.html">MonolithFirst</a>: why to start with a well-structured monolith.</li>
+  <li>Reference: <a href="../reference/decision-tree.html">decision tree</a> · <a href="../reference/skills-personas.html">skills and personas</a> · <a href="../reference/glossary.html">glossary</a></li>
+</ul>
+
+<p class="ask">Want to try this on your own project? Ask in the chat. For example: "interview me about adding an AI tutor to my LMS, one question at a time, then draft the spec and stop for my approval."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="0001-orient-before-you-change.html">← Lesson 1 · Orient</a>
+  <a href="0003-change-shared-contracts.html">Lesson 3 · Contracts →</a>
+</nav>
+</main>
+</body>
+</html>

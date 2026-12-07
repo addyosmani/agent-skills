@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Glossary — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="ref-glossary">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="../lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="decision-tree.html" aria-current="page">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Reference</p>
+<h1>Glossary</h1>
+<p class="lede">The 26 terms the playbook uses, in its own wording, grouped by what they're about.</p>
+
+<p class="note">Jump to: <a href="#planning">Planning</a> · <a href="#structure">Code structure</a> · <a href="#verification">Verification</a> · <a href="#data">Data &amp; APIs</a> · <a href="#agents">Agents, decisions &amp; delivery</a></p>
+
+<h2 id="planning">Planning</h2>
+<dl>
+  <dt id="specification"><strong>Specification</strong></dt>
+  <dd>An approved, testable description of <em>what</em> a feature must do (Intent, Functional/Non-Functional Requirements, Out of Scope, Acceptance Criteria).</dd>
+  <dt id="epic"><strong>Epic</strong></dt>
+  <dd>A high-level body of work grouping multiple related Features/Issues toward one product outcome (e.g., <em>Student Book AI Assistant V1</em>).</dd>
+  <dt id="issue"><strong>Issue</strong></dt>
+  <dd>A single tracked unit of work in GitHub Issues with clear scope, dependencies, and Acceptance Criteria; the single source of truth for task status.</dd>
+  <dt id="task"><strong>Task</strong></dt>
+  <dd>A concrete, actionable implementation step inside an Issue (e.g., "Add partial unique index on <code>subscriptions</code>").</dd>
+  <dt id="sub-issue"><strong>Sub-issue</strong></dt>
+  <dd>A child GitHub Issue decomposed from a larger parent Issue so each PR stays small and reviewable.</dd>
+  <dt id="acceptance-criteria"><strong>Acceptance Criteria</strong></dt>
+  <dd>Individually testable behavioral conditions (often Given/When/Then) that prove an Issue or feature works as intended.</dd>
+  <dt id="dependency"><strong>Dependency</strong></dt>
+  <dd>An ordering constraint where Issue B cannot safely complete or merge until Issue A (e.g., a schema or frozen API contract) lands first.</dd>
+  <dt id="vertical-slice"><strong>Vertical Slice</strong></dt>
+  <dd>A thin, end-to-end increment touching only the minimal layers needed to deliver and verify one concrete user behavior.</dd>
+</dl>
+
+<h2 id="structure">Code structure</h2>
+<dl>
+  <dt id="repository"><strong>Repository</strong></dt>
+  <dd>A version-controlled Git project containing source code, tests, configuration, and Markdown engineering knowledge.</dd>
+  <dt id="module"><strong>Module</strong></dt>
+  <dd>A cohesive unit of code encapsulating a single domain responsibility behind a narrow public interface (e.g., <code>src/lib/modules/enrollment/index.ts</code>).</dd>
+  <dt id="architecture"><strong>Architecture</strong></dt>
+  <dd>The high-level structural boundaries, dependency directions, and runtime interactions that are costly to change later.</dd>
+  <dt id="coupling"><strong>Coupling</strong></dt>
+  <dd>The degree to which one module depends on the internal details of another; lower coupling makes changes safer and easier to isolate.</dd>
+  <dt id="cohesion"><strong>Cohesion</strong></dt>
+  <dd>The degree to which elements inside a single module belong together around one clear responsibility; higher cohesion improves readability and ownership.</dd>
+  <dt id="technical-debt"><strong>Technical Debt</strong></dt>
+  <dd>Shortcuts or outdated structures that slow future changes or increase defect risk; managed via prioritized roadmaps rather than random rewrites.</dd>
+</dl>
+
+<h2 id="verification">Verification</h2>
+<dl>
+  <dt id="evidence"><strong>Evidence</strong></dt>
+  <dd>Concrete, reproducible proof captured on clean <code>HEAD</code> (test outputs, API probes, DOM snapshots, screenshots) backing every <code>PASS</code>/<code>FAIL</code> claim.</dd>
+  <dt id="regression-test"><strong>Regression Test</strong></dt>
+  <dd>An automated test written to reproduce a fixed bug so the same defect can never silently return.</dd>
+  <dt id="characterization-test"><strong>Characterization Test</strong></dt>
+  <dd>A test that locks down what legacy code <em>currently does</em> (including quirks) before refactoring, so unintended behavior changes are caught immediately.</dd>
+  <dt id="contract-test"><strong>Contract Test</strong></dt>
+  <dd>An automated test verifying that a producer (Node.js API) and consumer (SvelteKit web / Capacitor mobile) agree on exact request/response schemas and status codes.</dd>
+  <dt id="root-cause"><strong>Root Cause</strong></dt>
+  <dd>The underlying mechanism that produces a failure (e.g., split multi-byte SSE framing), as opposed to its visible symptom (truncated UI text).</dd>
+  <dt id="observability"><strong>Observability</strong></dt>
+  <dd>The ability to understand internal system behavior from external outputs (structured logs, metrics, and traces), so intermittent bugs can be diagnosed with evidence.</dd>
+</dl>
+
+<h2 id="data">Data &amp; APIs</h2>
+<dl>
+  <dt id="backward-compatibility"><strong>Backward Compatibility</strong></dt>
+  <dd>Evolving an API or schema so existing deployed clients (like older Capacitor mobile binaries) continue working without breaking.</dd>
+  <dt id="rls"><strong>Row Level Security (RLS)</strong></dt>
+  <dd>PostgreSQL database-level policies that filter or block row access per authenticated user/role, preventing unauthorized access even if frontend checks are bypassed.</dd>
+</dl>
+
+<h2 id="agents">Agents, decisions &amp; delivery</h2>
+<dl>
+  <dt id="context-engineering"><strong>Context Engineering</strong></dt>
+  <dd>Deliberately curating, structuring, and progressively loading only the exact information an AI agent needs for the current task.</dd>
+  <dt id="invariant"><strong>Invariant</strong></dt>
+  <dd>A permanent, non-negotiable engineering rule that must hold across the codebase (<code>Proposed → Shadow → Active</code>), ideally enforced deterministically.</dd>
+  <dt id="adr"><strong>ADR (Architecture Decision Record)</strong></dt>
+  <dd>A durable Markdown record (<code>DEC-*</code> / <code>ADR-*</code>) capturing context, alternatives considered, chosen option, and trade-offs; superseded in place rather than deleted.</dd>
+  <dt id="pull-request"><strong>Pull Request (PR)</strong></dt>
+  <dd>A proposed set of Git commits reviewed against Intent, Acceptance Criteria, Decisions, Invariants, and Evidence before merging into <code>main</code>.</dd>
+</dl>
+
+<p class="note">Used in lessons: all six. Most terms first appear in <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a> and <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>; RLS, contract tests, and backward compatibility in <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>; root cause and characterization tests in <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>; invariants and evidence in <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>; observability in <a href="../lessons/0006-systems-and-release.html">6 Release</a>.</p>
+
+<nav class="pager" aria-label="Reference pages">
+  <a href="../index.html">← Course home</a>
+  <a href="decision-tree.html">Decision tree</a>
+  <a href="skills-personas.html">Skills &amp; personas</a>
+  <a href="knowledge-architecture.html">Knowledge</a>
+  <a href="anti-slop.html">Anti-Slop</a>
+</nav>
+</main>
+</body>
+</html>
