@@ -44,7 +44,7 @@ Create a rules file that persists across sessions. This is the highest-leverage 
 # Project: [Name]
 
 ## Tech Stack
-- SvelteKit 2, Svelte 5 (runes), TypeScript 5, Vite, Tailwind CSS 4
+- SvelteKit 3, Svelte 5 (runes), TypeScript 7, Vite, Tailwind CSS 4
 - Capacitor (iOS / Android mobile builds via adapter-static)
 - MCP tools: Svelte MCP (`list-sections`, `get-documentation`, `svelte-autofixer`)
 

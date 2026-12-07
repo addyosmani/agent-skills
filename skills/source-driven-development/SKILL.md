@@ -52,7 +52,7 @@ State what you found explicitly:
 
 ```
 STACK DETECTED:
-- Svelte 5.x + SvelteKit 2.x (from package.json)
+- Svelte 5.x + SvelteKit 3.x (from package.json)
 - Vite 6.x
 - Tailwind CSS 4.x
 → Fetching official docs via Svelte MCP (list-sections / get-documentation) or svelte.dev/docs.

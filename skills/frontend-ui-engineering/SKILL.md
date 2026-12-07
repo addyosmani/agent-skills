@@ -306,20 +306,18 @@ Test at these breakpoints: 320px, 768px, 1024px, 1440px. For Capacitor mobile ta
   import type { Task } from './types';
 
   let { task }: { task: Task } = $props();
-  let optimisticDone = $state(task.done);
+  let pendingDone = $state<boolean | null>(null);
+  let optimisticDone = $derived(pendingDone ?? task.done);
 </script>
 
 <form
   method="POST"
   action="?/toggle"
   use:enhance={() => {
-    const previous = optimisticDone;
-    optimisticDone = !previous;
-    return async ({ result, update }) => {
-      if (result.type === 'failure' || result.type === 'error') {
-        optimisticDone = previous;
-      }
+    pendingDone = !optimisticDone;
+    return async ({ update }) => {
       await update();
+      pendingDone = null;
     };
   }}
 >
@@ -332,7 +330,7 @@ Test at these breakpoints: 320px, 768px, 1024px, 1440px. For Capacitor mobile ta
 
 ## See Also
 
-- `references/shared/sveltekit-patterns.md` — Svelte 5 runes, `$env/*` static/dynamic rules, and Svelte MCP workflow
+- `references/shared/sveltekit-patterns.md` — Svelte 5 runes, `src/env.ts` & `$app/env/*` rules, and Svelte MCP workflow
 - `references/shared/accessibility-checklist.md` — Detailed WCAG 2.1 AA requirements and testing tools
 - `skills/capacitor-mobile/SKILL.md` — Capacitor mobile safe areas, `adapter-static`, and native plugin patterns
 

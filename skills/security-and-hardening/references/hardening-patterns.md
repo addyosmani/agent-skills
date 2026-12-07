@@ -68,10 +68,10 @@ const clean = DOMPurify.sanitize(userInput);
 ```typescript
 // src/env.ts — declare boundaries and validate at startup
 import { defineEnvVars } from '@sveltejs/kit/env';
-import * as v from 'valibot';
+import { z } from 'zod';
 
 export const variables = defineEnvVars({
-  SUPABASE_SERVICE_ROLE_KEY: { schema: v.pipe(v.string(), v.minLength(20)) }, // private by default
+  SUPABASE_SERVICE_ROLE_KEY: { schema: z.string().min(20) }, // private by default
   PUBLIC_API_BASE_URL: { public: true, static: true }
 });
 

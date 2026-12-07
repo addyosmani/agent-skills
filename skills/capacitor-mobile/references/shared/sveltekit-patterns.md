@@ -1,6 +1,6 @@
 # Svelte 5 & SvelteKit Patterns
 
-Quick reference for building with Svelte 5 (runes), SvelteKit, Tailwind CSS v4, `$env/*` modules, and the Svelte MCP server.
+Quick reference for building with Svelte 5 (runes), SvelteKit, Tailwind CSS v4, `src/env.ts` & `$app/env/*` modules, and the Svelte MCP server.
 
 ---
 
@@ -67,15 +67,15 @@ SvelteKit's modern pattern declares, types, and validates environment variables 
 ```ts
 // src/env.ts
 import { defineEnvVars } from '@sveltejs/kit/env';
-import * as v from 'valibot'; // Any Standard Schema validator (Valibot, Zod, etc.)
+import { z } from 'zod'; // Any Standard Schema validator (Zod, Valibot, etc.)
 
 export const variables = defineEnvVars({
   // Private by default (server-only via $app/env/private)
   DATABASE_URL: {
-    schema: v.pipe(v.string(), v.url())
+    schema: z.string().url()
   },
   INTERNAL_API_KEY: {
-    schema: v.pipe(v.string(), v.minLength(10))
+    schema: z.string().min(10)
   },
 
   // Public (accessible in client & server via $app/env/public)
@@ -87,7 +87,7 @@ export const variables = defineEnvVars({
   PUBLIC_API_BASE_URL: {
     public: true,
     static: true,
-    schema: v.pipe(v.string(), v.url())
+    schema: z.string().url()
   }
 });
 ```
@@ -121,7 +121,7 @@ When the Svelte MCP server is connected in your agent environment, use it as the
 
 1. **Before writing non-trivial Svelte 5 / SvelteKit code:**
    - Call `list-sections` to discover the exact documentation sections.
-   - Call `get-documentation` for the relevant sections (e.g., runes, `$env/*`, form actions, hooks, `adapter-static`) rather than guessing from memory.
+   - Call `get-documentation` for the relevant sections (e.g., runes, `$app/env/*`, form actions, hooks, `adapter-static`) rather than guessing from memory.
 2. **After creating or editing `.svelte` or `.svelte.ts` files:**
    - Run `svelte-autofixer` on the component/module code and resolve every reported issue until no errors or warnings remain.
 3. **Graceful fallback (when Svelte MCP is not configured):**

@@ -101,7 +101,7 @@ export function registerMobileBackButton(onBack: () => void) {
 
 ## See Also
 
-- `references/shared/sveltekit-patterns.md` — Svelte 5 runes, `$env/*` static vs dynamic rules, and Svelte MCP workflow
+- `references/shared/sveltekit-patterns.md` — Svelte 5 runes, `src/env.ts` & `$app/env/*` rules, and Svelte MCP workflow
 - `skills/frontend-ui-engineering/SKILL.md` — Component architecture, accessibility, and Tailwind v4 styling
 - `skills/browser-testing-with-devtools/SKILL.md` — Browser and WebView inspection workflows
 

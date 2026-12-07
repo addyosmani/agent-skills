@@ -134,7 +134,7 @@ Fix the one thing Step 2 identified, nothing else. The anti-patterns below are t
 
 - **Missing image optimization.** Every image declares `width` and `height` (CLS). The LCP image gets `fetchpriority="high"`, modern formats (AVIF, WebP) through `<picture>`, and `srcset`/`sizes` for resolution switching; below-the-fold images get `loading="lazy"` and `decoding="async"`. [Pattern](references/optimization-patterns.md#missing-image-optimization-frontend).
 - **Reactive overwork & unnecessary updates.** Syncing derived values inside `$effect`, leaving `{#each}` blocks unkeyed, or deeply proxying huge immutable datasets with `$state` instead of `$state.raw` wastes main-thread work. Prefer `$derived` and keyed `{#each}` blocks. [Pattern](references/optimization-patterns.md#reactive-overwork--unnecessary-updates-svelte-5).
-- **Large bundle size.** Modern bundlers tree-shake ESM named imports on their own; the real gains are route-level code splitting and lazy-loading heavy, rarely-used features behind `Suspense`. Profile before changing import styles. [Pattern](references/optimization-patterns.md#large-bundle-size).
+- **Large bundle size.** Modern bundlers tree-shake ESM named imports on their own; the real gains are route-level code splitting and lazy-loading heavy, rarely-used components via dynamic `import()` (e.g., `{#await import('./Chart.svelte')}`). Profile before changing import styles. [Pattern](references/optimization-patterns.md#large-bundle-size).
 
 ### Step 4: Verify (Keep or Revert)
 
