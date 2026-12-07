@@ -188,6 +188,14 @@ jobs:
       - name: Test simplify-ignore hook
         run: PATH="${BASH_PATH_PREFIX}$PATH" bash hooks/simplify-ignore-test.sh
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Test accessibility audit (stubbed scanners, no network)
+        run: PATH="${BASH_PATH_PREFIX}$PATH" node --test scripts/audit-a11y-test.js
+
   validate:
     name: Validate plugin structure
     needs: [validate-skills, validate-commands, validate-platforms]
