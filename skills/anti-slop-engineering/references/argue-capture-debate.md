@@ -1,6 +1,6 @@
 # Phase 1 Workflows: Argue, Capture, and Debate
 
-Detailed execution protocols for the Foundation steps of `pull-request-workflow`. Keep the five core concepts strictly separate at all times:
+Detailed execution protocols for the Foundation steps of `anti-slop-engineering`. Keep the five core concepts strictly separate at all times:
 
 | Concept | Question it answers |
 |---|---|
@@ -18,8 +18,9 @@ Capture WHY and HOW directly from the live session rather than relying on stale 
 
 ### A. Intent (WHY)
 Extract from the user prompt, issue, ticket, or existing spec in 1–2 sentences:
-- Record the **original intent verbatim** (or faithful paraphrase) in `.engineering-review/changes/CHG-<id>.md`.
-- **Never silently overwrite** original intent. If scope changes mid-session, append an entry under `Requirements Changes` with the reason and who approved it.
+- Record the **original intent verbatim** (or faithful paraphrase, aligned with `GLOSSARY.md` canonical domain terms) in `.engineering/changes/CHG-<id>.md` with YAML frontmatter.
+- **Capture incrementally:** Create the `CHG-<id>.md` note at the start of work and update it live as requirements, arguments, and evidence emerge — never wait until the end of the session. When a new domain concept is resolved mid-session, update `GLOSSARY.md` inline immediately.
+- **Never silently overwrite** original intent. If scope changes mid-session, append an entry under `Requirement Changes` with the reason and who approved it.
 
 ### B. Acceptance Criteria (HOW)
 Capture behavioral criteria whenever:
@@ -48,11 +49,11 @@ Challenge the design *before* a PR exists so bad abstractions, missing edge case
 ### Agent Roles (Two Distinct Objectives)
 
 - **Agent A — Author:**
-  - Explains the proposed approach and why it fits the repository's architecture.
+  - Explains the proposed approach and why it fits the repository's architecture, `GLOSSARY.md` domain model, and `CODING-STANDARDS.md`.
   - Defends technical trade-offs and explicitly calls out risks/limitations.
 - **Agent B — Challenger / Reviewer:**
   - Actively challenges the proposal (must **not** rubber-stamp or default to agreement).
-  - Probes for bugs, edge cases, security/performance issues, unnecessary complexity, missing acceptance criteria, and simpler alternatives.
+  - Probes for bugs, edge cases, security/performance issues, unnecessary complexity, missing acceptance criteria, `GLOSSARY.md` terminology drift (fuzzy or banned synonyms), `CODING-STANDARDS.md` violations, and simpler alternatives.
 
 ### Orchestration Fallback (Environment-Aware)
 
@@ -61,7 +62,7 @@ Challenge the design *before* a PR exists so bad abstractions, missing edge case
 
 ### Recording Disagreements
 
-Every meaningful disagreement must be logged in `.engineering-review/changes/CHG-<id>.md` (and promoted to `.engineering-review/decisions/DEC-<id>.md` if it carries architectural, product, or security weight):
+Every meaningful disagreement must be logged inside the `Argue Log` section of `.engineering/changes/CHG-<id>.md` (linking any prior `[[DEC-*]]` or `INV-*` records consulted, and promoting the outcome to `.engineering/decisions/DEC-<id>.md` if it carries architectural, product, or security weight):
 
 - **Disputed point:** What was challenged
 - **Author position:** Why the author chose the approach
@@ -91,17 +92,19 @@ Capture decisions from all three sources:
 
 ### Decision Statuses
 
-Every recorded decision in `.engineering-review/decisions/DEC-<id>.md` carries one status:
+Every recorded decision in `.engineering/decisions/DEC-<id>.md` carries YAML frontmatter with `approval: human-approved | agent-recommended` and one `status`:
 
 | Status | Meaning | Human Action |
 |---|---|---|
-| `Settled` | Resolved cleanly within existing conventions/invariants | Skim; reopen only if you disagree |
-| `Human Review Required` | Involves product, security, architecture, or risk trade-off | Must review and explicitly approve or redirect |
-| `Reopened` | A previously settled decision is being challenged | Discuss trade-offs and record updated outcome |
-| `Follow-up Required` | Approved with a tracked follow-up task/PR | Confirm follow-up owner and scope |
+| `settled` | Resolved cleanly within existing conventions/invariants | Skim; reopen only if you disagree |
+| `human-review-required` | Involves product, security, architecture, or risk trade-off | Must review and explicitly approve or redirect |
+| `reopened` | A previously settled decision is being challenged | Discuss trade-offs and record updated outcome |
+| `follow-up-required` | Approved with a tracked follow-up task/PR | Confirm follow-up owner and scope |
+| `superseded` | Replaced by a newer `DEC-*` (kept in place with `superseded_by`) | Historical lineage preserved; follow `superseded_by` link |
 
 ### Rules for Durable Decisions
 
-- **Never** let agents silently make high-impact architectural, product, or security decisions.
-- **Decisions outlive PRs:** Store each durable decision as its own small file under `.engineering-review/decisions/DEC-<id>.md` and link it from the change record (`CHG-<id>`) and PR body.
-- Before starting new work in an area, scan `.engineering-review/decisions/` for prior decisions so future sessions inherit institutional context instead of re-litigating settled trade-offs.
+- **Never** let agents silently make high-impact architectural, product, or security decisions, and always distinguish `agent-recommended` proposals from `human-approved` decisions.
+- **Decisions outlive PRs:** Store each durable decision as its own note under `.engineering/decisions/DEC-<id>.md`, link it via `[[DEC-<id>]]` inside vault notes (`.engineering/INDEX.md` and `CHG-<id>.md`), and use standard relative Markdown links in the PR body.
+- **Supersede in place:** Never delete or move a superseded decision into an archive folder (moving breaks GitHub links). Keep it in `.engineering/decisions/`, set `status: superseded` and `superseded_by: "[[DEC-NNN-new-slug]]"`, and link `supersedes: ["[[DEC-OLD-slug]]"]` from the new decision.
+- Before starting new work in an area, progressively retrieve `.engineering/INDEX.md` and relevant `.engineering/decisions/` notes so future sessions inherit institutional context instead of re-litigating settled trade-offs.

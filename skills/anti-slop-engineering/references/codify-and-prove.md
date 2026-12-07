@@ -6,7 +6,7 @@ Detailed automation workflows for converting recurring review comments into dete
 
 ## 1. CODIFY — Convert Repeated Review Comments Into Rules
 
-Repeated code review comments are unwritten engineering rules. Extract them into versioned invariants and promote them to deterministic checks wherever practical.
+Repeated code review comments and recurring `CODING-STANDARDS.md` / `GLOSSARY.md` violations are unwritten engineering rules. Extract non-negotiable guardrails into versioned invariants and promote them to deterministic checks wherever practical (while keeping general idiomatic guidance in `CODING-STANDARDS.md` and domain definitions in `GLOSSARY.md`).
 
 ### A. Mine & Distill Pipeline (6 Steps)
 
@@ -22,11 +22,11 @@ When mining historical PR comments, bug reports, security findings, or repeated 
    - `Architectural or product decisions` *(route to `decisions/DEC-*`, not invariants)*
 4. **Reduce:** Discard noise, one-off style preferences, and non-repeatable comments.
 5. **Merge:** Combine overlapping or duplicate findings into a single canonical rule.
-6. **Distill:** Write a clear, plain-English invariant in `.engineering-review/invariants/registry.md`.
+6. **Distill:** Write a clear, plain-English invariant in `.engineering/invariants/registry.md` (and optionally add `.engineering/invariants/INV-<NNN>-<slug>.md` with `[[wikilinks]]` only when a rule needs extended rationale or code examples).
 
 ### B. Invariant Schema (Required Fields)
 
-Every invariant in `.engineering-review/invariants/registry.md` must specify:
+Every invariant in `.engineering/invariants/registry.md` must specify:
 
 | Field | Description |
 |---|---|
@@ -60,8 +60,8 @@ Never accept "it works" without proof. Derive a verification plan directly from 
 
 ### Verification Plan Workflow
 
-1. Read every `AC-*` from `.engineering-review/changes/CHG-<id>.md`.
-2. Identify every applicable `INV-*` from `.engineering-review/invariants/registry.md` (and `AGENTS.md` / `CLAUDE.md`).
+1. Read every `AC-*` from `.engineering/changes/CHG-<id>.md`.
+2. Identify every applicable `INV-*` from `.engineering/invariants/registry.md` alongside documented conventions in `CODING-STANDARDS.md` and `GLOSSARY.md` (plus `AGENTS.md` / `CLAUDE.md`).
 3. Map each `AC-*` and `INV-*` to a concrete verification method using the repository's own tooling.
 4. Confirm a clean working tree matching `HEAD` (`git status --short` empty).
 5. Execute each check and capture concrete output/artifacts.
@@ -84,7 +84,7 @@ Each verified criterion or invariant must record:
 - **What** was tested (`AC-*` / `INV-*`)
 - **How** it was tested (exact command, probe, or browser action)
 - **Expected vs. Actual** observed result
-- **Status** (`PASS` / `FAIL` / `NOT RUN`) and **Evidence reference** (log snippet, artifact path, or screenshot)
+- **Status** (`PASS` / `FAIL` / `NOT RUN`) and **Evidence reference** (log snippet, DOM snapshot excerpt, or PR attachment; stage raw binary screenshots in gitignored `.engineering/.artifacts/` rather than committing PNG bloat into Git history unless the repo explicitly opts in)
 - **Limitations** (anything not covered by the environment)
 
 > **Hard safety rule:** Never fabricate screenshots, logs, or passing test output. If an environment limitation blocks execution, mark `NOT RUN` and explain why.
