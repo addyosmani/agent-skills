@@ -150,52 +150,66 @@ const pool = new Pool({
 />
 ```
 
-## Unnecessary Re-renders (React)
+## Reactive Overwork & Unnecessary Updates (Svelte 5)
 
-```tsx
-// BAD: Creates new object on every render, causing children to re-render
-function TaskList() {
-  return <TaskFilters options={{ sortBy: 'date', order: 'desc' }} />;
-}
+```svelte
+<script lang="ts">
+  interface Props {
+    tasks: Task[];
+  }
 
-// GOOD: Stable reference
-const DEFAULT_OPTIONS = { sortBy: 'date', order: 'desc' } as const;
-function TaskList() {
-  return <TaskFilters options={DEFAULT_OPTIONS} />;
-}
+  let { tasks }: Props = $props();
 
-// Use React.memo for expensive components
-const TaskItem = React.memo(function TaskItem({ task }: Props) {
-  return <div>{/* expensive render */}</div>;
-});
+  // BAD: Synchronizing derived state with $effect causes an extra update pass
+  // let completed = $state(0);
+  // $effect(() => { completed = tasks.filter((t) => t.done).length; });
 
-// Use useMemo for expensive computations
-function TaskStats({ tasks }: Props) {
-  const stats = useMemo(() => calculateStats(tasks), [tasks]);
-  return <div>{stats.completed} / {stats.total}</div>;
-}
+  // GOOD: Pure reactive derivation with $derived
+  let stats = $derived.by(() => {
+    let completed = 0;
+    for (const task of tasks) {
+      if (task.done) completed += 1;
+    }
+    return { completed, total: tasks.length };
+  });
+
+  // GOOD: Use $state.raw for large read-only/replaced datasets to skip deep Proxy wrapping
+  let auditRows = $state.raw<AuditRow[]>([]);
+</script>
+
+<!-- GOOD: Always key {#each} blocks by stable ID so DOM nodes are reused, not recreated -->
+<ul>
+  {#each tasks as task (task.id)}
+    <TaskItem {task} />
+  {/each}
+</ul>
 ```
 
 ## Large Bundle Size
 
-```typescript
-// Modern bundlers (Vite, webpack 5+) handle named imports with tree-shaking automatically,
-// provided the dependency ships ESM and is marked `sideEffects: false` in package.json.
-// Profile before changing import styles — the real gains come from splitting and lazy loading.
+```svelte
+<script lang="ts">
+  // Modern bundlers (Vite, Rollup) handle named imports with tree-shaking automatically,
+  // provided the dependency ships ESM and is marked `sideEffects: false` in package.json.
+  // SvelteKit splits routes automatically; lazy-load heavy, rarely-used widgets on demand.
 
-// GOOD: Dynamic import for heavy, rarely-used features
-const ChartLibrary = lazy(() => import('./ChartLibrary'));
+  import type { Component } from 'svelte';
 
-// GOOD: Route-level code splitting wrapped in Suspense
-const SettingsPage = lazy(() => import('./pages/Settings'));
+  let showChart = $state(false);
+  let ChartComponent = $state<Component | null>(null);
 
-function App() {
-  return (
-    <Suspense fallback={<Spinner />}>
-      <SettingsPage />
-    </Suspense>
-  );
-}
+  async function openChart() {
+    showChart = true;
+    if (!ChartComponent) {
+      const mod = await import('$lib/components/HeavyChart.svelte');
+      ChartComponent = mod.default;
+    }
+  }
+</script>
+
+{#if showChart && ChartComponent}
+  <ChartComponent />
+{/if}
 ```
 
 ## Missing Caching (Backend)

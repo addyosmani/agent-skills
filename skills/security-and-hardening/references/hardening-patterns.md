@@ -53,12 +53,35 @@ app.use(session({
 // BAD: Rendering user input as HTML
 element.innerHTML = userInput;
 
-// GOOD: Use framework auto-escaping (React does this by default)
-return <div>{userInput}</div>;
+// GOOD: Use framework auto-escaping (Svelte escapes `{userInput}` by default)
+// Never pass untrusted input to `{@html userInput}` without sanitizing first.
+<div>{userInput}</div>
 
 // If you MUST render HTML, sanitize first
 import DOMPurify from 'dompurify';
 const clean = DOMPurify.sanitize(userInput);
+// {@html clean}
+```
+
+### Secret Isolation in SvelteKit (`src/env.ts` & `$app/env/*`)
+
+```typescript
+// src/env.ts — declare boundaries and validate at startup
+import { defineEnvVars } from '@sveltejs/kit/env';
+import { z } from 'zod';
+
+export const variables = defineEnvVars({
+  SUPABASE_SERVICE_ROLE_KEY: { schema: z.string().min(20) }, // private by default
+  PUBLIC_API_BASE_URL: { public: true, static: true }
+});
+
+// GOOD: Server-only secrets live in `*.server.ts` via `$app/env/private`
+import { SUPABASE_SERVICE_ROLE_KEY } from '$app/env/private';
+
+// GOOD: Client-safe values only via `$app/env/public`
+import { PUBLIC_API_BASE_URL } from '$app/env/public';
+
+// BAD: Never set `public: true` on secrets or import `$app/env/private` in `.svelte` / `+page.ts`
 ```
 
 ### Broken Access Control

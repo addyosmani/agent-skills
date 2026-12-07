@@ -243,7 +243,7 @@ This is especially valuable for:
 ERROR level:
   ├── Uncaught exceptions → Bug in code
   ├── Failed network requests → API or CORS issue
-  ├── React/Vue warnings → Component issues
+  ├── Svelte / framework warnings → Component or reactivity issues
   └── Security warnings → CSP, mixed content
 
 WARN level:
@@ -257,7 +257,7 @@ LOG level:
 
 ### Clean Console Standard
 
-A production-quality page should have **zero** console errors and warnings. If the console isn't clean, fix the warnings before shipping.
+A production-quality page should have **zero** console errors and warnings. If the console isn't clean, fix the warnings before shipping. For Capacitor mobile WebView inspection (`chrome://inspect` on Android, Safari Develop on iOS), see `skills/capacitor-mobile/SKILL.md`.
 
 ## Accessibility Verification with DevTools
 

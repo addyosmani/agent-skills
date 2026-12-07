@@ -43,8 +43,8 @@ When TTFB is slow (> 800ms), check each component in DevTools Network waterfall:
 - [ ] Tree shaking enabled (verify dependency ships ESM and marks `sideEffects: false`)
 - [ ] No blocking JavaScript in `<head>` (use `defer` or `async`)
 - [ ] Heavy computation offloaded to Web Workers (if applicable)
-- [ ] `React.memo()` on expensive components that re-render with same props
-- [ ] `useMemo()` / `useCallback()` only where profiling shows benefit
+- [ ] Svelte 5 reactivity kept lean: use `$derived` over `$effect` for computed values, `$state.raw` for large immutable datasets, and keyed `{#each}` blocks
+- [ ] Avoid redundant reactive work or cascading `$effect` updates; profile before micro-optimizing
 - [ ] Long tasks (> 50ms) broken up to keep the main thread available — main lever for INP
 - [ ] `yieldToMain` pattern used inside long-running loops so input events can run between chunks
 - [ ] Modern scheduling APIs used where available: `scheduler.yield()` (preferred), `scheduler.postTask()` with priorities, `isInputPending()` to yield only when needed
@@ -79,7 +79,7 @@ When TTFB is slow (> 800ms), check each component in DevTools Network waterfall:
 ### Rendering
 - [ ] No layout thrashing (forced synchronous layouts)
 - [ ] Animations use `transform` and `opacity` (GPU-accelerated)
-- [ ] Long lists use virtualization (e.g., `react-window`)
+- [ ] Long lists use virtualization (e.g., `@tanstack/svelte-virtual` or equivalent virtual scroller)
 - [ ] No unnecessary full-page re-renders
 - [ ] Off-screen sections use `content-visibility: auto` with `contain-intrinsic-size` to skip layout/paint of non-visible areas
 - [ ] No `unload` event handlers and no `Cache-Control: no-store` on HTML responses — preserves back/forward cache (bfcache) eligibility

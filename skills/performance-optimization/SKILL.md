@@ -133,8 +133,8 @@ Fix the one thing Step 2 identified, nothing else. The anti-patterns below are t
 **Frontend**
 
 - **Missing image optimization.** Every image declares `width` and `height` (CLS). The LCP image gets `fetchpriority="high"`, modern formats (AVIF, WebP) through `<picture>`, and `srcset`/`sizes` for resolution switching; below-the-fold images get `loading="lazy"` and `decoding="async"`. [Pattern](references/optimization-patterns.md#missing-image-optimization-frontend).
-- **Unnecessary re-renders.** An object or function created in render is a new reference every time and re-renders every child that receives it. Hoist constants; reserve `React.memo` and `useMemo` for work the profile shows is expensive, since overuse is its own cost. [Pattern](references/optimization-patterns.md#unnecessary-re-renders-react).
-- **Large bundle size.** Modern bundlers tree-shake ESM named imports on their own; the real gains are route-level code splitting and lazy-loading heavy, rarely-used features behind `Suspense`. Profile before changing import styles. [Pattern](references/optimization-patterns.md#large-bundle-size).
+- **Reactive overwork & unnecessary updates.** Syncing derived values inside `$effect`, leaving `{#each}` blocks unkeyed, or deeply proxying huge immutable datasets with `$state` instead of `$state.raw` wastes main-thread work. Prefer `$derived` and keyed `{#each}` blocks. [Pattern](references/optimization-patterns.md#reactive-overwork--unnecessary-updates-svelte-5).
+- **Large bundle size.** Modern bundlers tree-shake ESM named imports on their own; the real gains are route-level code splitting and lazy-loading heavy, rarely-used components via dynamic `import()` (e.g., `{#await import('./Chart.svelte')}`). Profile before changing import styles. [Pattern](references/optimization-patterns.md#large-bundle-size).
 
 ### Step 4: Verify (Keep or Revert)
 
@@ -242,7 +242,7 @@ For detailed performance checklists, optimization commands, and anti-pattern ref
 - Images without dimensions, lazy loading, or responsive sizes
 - Bundle size growing without review
 - No performance monitoring in production
-- `React.memo` and `useMemo` everywhere (overusing is as bad as underusing)
+- Syncing derived state inside `$effect` or deeply proxying large read-only datasets instead of using `$derived` / `$state.raw`
 - Optimizations kept without a re-measurement that justifies them
 - Several optimizations bundled into one measurement, so no single change can be attributed
 - A "win" that required a test to be changed, skipped, or deleted

@@ -44,22 +44,22 @@ Create a rules file that persists across sessions. This is the highest-leverage 
 # Project: [Name]
 
 ## Tech Stack
-- React 18, TypeScript 5, Vite, Tailwind CSS 4
-- Node.js 22, Express, PostgreSQL, Prisma
+- SvelteKit 3, Svelte 5 (runes), TypeScript 7, Vite, Tailwind CSS 4
+- Capacitor (iOS / Android mobile builds via adapter-static)
+- MCP tools: Svelte MCP (`list-sections`, `get-documentation`, `svelte-autofixer`)
 
 ## Commands
 - Build: `npm run build`
 - Test: `npm test`
 - Lint: `npm run lint -- --fix`
 - Dev: `npm run dev`
-- Type check: `npx tsc --noEmit`
+- Type check: `npx svelte-check`
 
 ## Code Conventions
-- Functional components with hooks (no class components)
-- Named exports (no default exports)
-- colocate tests next to source: `Button.tsx` → `Button.test.tsx`
-- Use `cn()` utility for conditional classNames
-- Error boundaries at route level
+- Svelte 5 runes only (`$state`, `$derived`, `$props`, `$effect`, `{#snippet}`) — no Svelte 4 legacy syntax
+- Declare and validate env vars in `src/env.ts` (`defineEnvVars`); use `$app/env/private` on server only and `$app/env/public` (`static: true` for Capacitor) on client
+- Colocate tests next to source: `Button.svelte` → `Button.test.ts`
+- Error boundaries via `+error.svelte` at route level
 
 ## Boundaries
 - Never commit .env files or secrets
