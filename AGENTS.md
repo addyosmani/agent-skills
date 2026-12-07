@@ -31,6 +31,7 @@ The agent should automatically map user intent to skills:
 - Refactoring / simplification → `code-simplification`
 - API or interface design → `api-and-interface-design`
 - UI work → `frontend-ui-engineering`
+- Mobile / Capacitor (iOS/Android WebView) → `capacitor-mobile`
 - Accessibility audit / a11y review → `accessibility-engineering`
 
 ### Lifecycle Mapping (Implicit Commands)

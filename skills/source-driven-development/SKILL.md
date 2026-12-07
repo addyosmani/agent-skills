@@ -52,10 +52,10 @@ State what you found explicitly:
 
 ```
 STACK DETECTED:
-- React 19.1.0 (from package.json)
-- Vite 6.2.0
-- Tailwind CSS 4.0.3
-→ Fetching official docs for the relevant patterns.
+- Svelte 5.x + SvelteKit 3.x (from package.json)
+- Vite 6.x
+- Tailwind CSS 4.x
+→ Fetching official docs via Svelte MCP (list-sections / get-documentation) or svelte.dev/docs.
 ```
 
 If versions are missing or ambiguous, **ask the user**. Don't guess — the version determines which patterns are correct.
@@ -68,8 +68,8 @@ Fetch the specific documentation page for the feature you're implementing. Not t
 
 | Priority | Source | Example |
 |----------|--------|---------|
-| 1 | Official documentation | react.dev, docs.djangoproject.com, symfony.com/doc |
-| 2 | Official blog / changelog | react.dev/blog, nextjs.org/blog |
+| 1 | Official documentation (or framework MCP server, e.g., Svelte MCP `list-sections` / `get-documentation`) | svelte.dev/docs, docs.djangoproject.com, symfony.com/doc |
+| 2 | Official blog / changelog | svelte.dev/blog, github.com/sveltejs/kit/releases |
 | 3 | Web standards references | MDN, web.dev, html.spec.whatwg.org |
 | 4 | Browser/runtime compatibility | caniuse.com, node.green |
 
@@ -83,8 +83,8 @@ Fetch the specific documentation page for the feature you're implementing. Not t
 **Be precise with what you fetch:**
 
 ```
-BAD:  Fetch the React homepage
-GOOD: Fetch react.dev/reference/react/useActionState
+BAD:  Fetch the Svelte homepage
+GOOD: Call Svelte MCP get-documentation for "runes/$derived" or fetch svelte.dev/docs/svelte/$derived
 
 BAD:  Search "django authentication best practices"
 GOOD: Fetch docs.djangoproject.com/en/6.0/topics/auth/
@@ -127,13 +127,13 @@ Write code that matches what the documentation shows:
 
 ```
 CONFLICT DETECTED:
-The existing codebase uses useState for form loading state,
-but React 19 docs recommend useActionState for this pattern.
-(Source: react.dev/reference/react/useActionState)
+The existing codebase uses Svelte 4 `$:` reactive statements,
+but Svelte 5 docs recommend `$derived` / `$effect` runes for this pattern.
+(Source: svelte.dev/docs/svelte/$derived)
 
 Options:
-A) Use the modern pattern (useActionState) — consistent with current docs
-B) Match existing code (useState) — consistent with codebase
+A) Use the modern pattern (`$derived`) — consistent with Svelte 5 docs
+B) Match existing code (`$:`) — consistent with legacy files
 → Which approach do you prefer?
 ```
 
@@ -145,29 +145,29 @@ Every framework-specific pattern gets a citation. The user must be able to verif
 
 **In code comments:**
 
-```typescript
-// React 19 form handling with useActionState
-// Source: https://react.dev/reference/react/useActionState#usage
-const [state, formAction, isPending] = useActionState(submitOrder, initialState);
+```ts
+// SvelteKit typed & validated environment variables (src/env.ts -> $app/env/private)
+// Source: https://svelte.dev/docs/kit/environment-variables
+import { DATABASE_URL } from '$app/env/private';
 ```
 
 **In conversation:**
 
 ```
-I'm using useActionState instead of manual useState for the
-form submission state. React 19 replaced the manual
-isPending/setIsPending pattern with this hook.
+I'm using `$derived` instead of `$effect` to compute `filteredTasks`.
+Svelte 5 docs state that `$effect` is for synchronizing with external systems,
+not for deriving state.
 
-Source: https://react.dev/blog/2024/12/05/react-19#actions
-"In React 19, we're adding support for using async functions in
-transitions to handle pending states, errors, forms, and optimistic
-updates automatically."
+Source: https://svelte.dev/docs/svelte/$effect#When-not-to-use-$effect
+"In general, $effect is best considered something of an escape hatch — useful
+for things like analytics and direct DOM manipulation — rather than a tool to
+reach for frequently."
 ```
 
 **Citation rules:**
 
 - Full URLs, not shortened
-- Prefer deep links with anchors where possible (e.g. `/useActionState#usage` over `/useActionState`) — anchors survive doc restructuring better than top-level pages
+- Prefer deep links with anchors where possible (e.g. `/$effect#When-not-to-use-$effect` over `/$effect`) — anchors survive doc restructuring better than top-level pages
 - Quote the relevant passage when it supports a non-obvious decision
 - Include browser/runtime support data when recommending platform features
 - If you cannot find documentation for a pattern, say so explicitly:

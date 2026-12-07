@@ -1,6 +1,6 @@
 # Testing Patterns Reference (JavaScript/TypeScript)
 
-Quick reference of JavaScript/TypeScript testing patterns — Jest, React Testing Library, Supertest, and Playwright — illustrating the universal principles from the `test-driven-development` skill. The principles (Arrange-Act-Assert, naming, mock discipline, anti-patterns) apply in any ecosystem; the syntax and tooling shown here are JS/TS-specific. In another stack, follow the same principles with the repository's own test framework and commands.
+Quick reference of JavaScript/TypeScript testing patterns — Vitest/Jest, Testing Library (Svelte), Supertest, and Playwright — illustrating the universal principles from the `test-driven-development` skill. The principles (Arrange-Act-Assert, naming, mock discipline, anti-patterns) apply in any ecosystem; the syntax and tooling shown here are JS/TS-specific. In another stack, follow the same principles with the repository's own test framework and commands.
 
 ## Table of Contents
 
@@ -8,7 +8,7 @@ Quick reference of JavaScript/TypeScript testing patterns — Jest, React Testin
 - [Test Naming Conventions](#test-naming-conventions)
 - [Common Assertions](#common-assertions)
 - [Mocking Patterns](#mocking-patterns)
-- [React/Component Testing](#reactcomponent-testing)
+- [Component Testing](#component-testing)
 - [API / Integration Testing](#api--integration-testing)
 - [E2E Testing (Playwright)](#e2e-testing-playwright)
 - [Test Anti-Patterns](#test-anti-patterns)
@@ -122,32 +122,32 @@ Mock these:                    Don't mock these:
 └── Time/Date (when needed)    └── Pure functions
 ```
 
-## React/Component Testing
+## Component Testing
 
-```tsx
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+```typescript
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
+import { vi } from 'vitest';
+import TaskForm from './TaskForm.svelte';
 
 describe('TaskForm', () => {
   it('submits the form with entered data', async () => {
-    const onSubmit = jest.fn();
-    render(<TaskForm onSubmit={onSubmit} />);
+    const onsubmit = vi.fn();
+    render(TaskForm, { props: { onsubmit } });
 
     // Find elements by accessible role/label (not test IDs)
-    await screen.findByRole('textbox', { name: /title/i });
-    fireEvent.change(screen.getByRole('textbox', { name: /title/i }), {
-      target: { value: 'New Task' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    const input = await screen.findByRole('textbox', { name: /title/i });
+    await fireEvent.input(input, { target: { value: 'New Task' } });
+    await fireEvent.click(screen.getByRole('button', { name: /create/i }));
 
     await waitFor(() => {
-      expect(onSubmit).toHaveBeenCalledWith({ title: 'New Task' });
+      expect(onsubmit).toHaveBeenCalledWith({ title: 'New Task' });
     });
   });
 
   it('shows validation error for empty title', async () => {
-    render(<TaskForm onSubmit={jest.fn()} />);
+    render(TaskForm, { props: { onsubmit: vi.fn() } });
 
-    fireEvent.click(screen.getByRole('button', { name: /create/i }));
+    await fireEvent.click(screen.getByRole('button', { name: /create/i }));
 
     expect(await screen.findByText(/title is required/i)).toBeInTheDocument();
   });
