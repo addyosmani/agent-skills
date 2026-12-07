@@ -1,6 +1,6 @@
 ---
 name: capacitor-mobile
-description: Builds, debugs, and ships Capacitor mobile apps (iOS and Android) wrapping SvelteKit/web frontends. Use when configuring Capacitor with adapter-static, handling mobile safe areas, native plugins, WebView debugging, or preparing iOS/Android releases.
+description: Builds, debugs, and ships Capacitor native app wrappers (iOS and Android) around SvelteKit/web frontends. Use when configuring Capacitor with adapter-static, handling native safe areas and status bars inside the WebView, wiring native plugins, debugging WKWebView or Android WebView issues, or preparing App Store and Play Store releases. Not for general responsive web layout.
 ---
 
 # Capacitor Mobile Engineering

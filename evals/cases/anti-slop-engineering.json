@@ -1,0 +1,62 @@
+{
+  "skill_name": "anti-slop-engineering",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Prepare the PR body for this branch with our intent, invariant checks, and concrete runtime proof so reviewers aren't stuck reading a raw diff",
+        "top_k": 1
+      },
+      {
+        "prompt": "Onboard an .engineering/ vault for this repository from our existing constraints and PR history",
+        "top_k": 1
+      },
+      {
+        "prompt": "Open an accountable pull request showing which acceptance criteria passed on HEAD and which trade-offs still need human sign-off",
+        "top_k": 1
+      },
+      {
+        "prompt": "Update our PR description with verifiable evidence and invariant verification after the latest fix",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Break this feature specification into small ordered tasks we can estimate in parallel",
+        "owner": "planning-and-task-breakdown"
+      },
+      {
+        "prompt": "Review this pull request diff across correctness, security, and readability before merging",
+        "owner": "code-review-and-quality"
+      },
+      {
+        "prompt": "Split this messy working tree into atomic commits and bump the semantic version tag",
+        "owner": "git-workflow-and-versioning"
+      },
+      {
+        "prompt": "Document an ADR explaining why we chose event sourcing and check which module docs drifted out of sync",
+        "owner": "documentation-and-adrs"
+      },
+      {
+        "prompt": "Push my branch and open a pull request against main with a short commit summary",
+        "owner": "git-workflow-and-versioning"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "execution",
+      "prompt": "Fix the timeout bug described in ISSUE.md, commit the fix cleanly, and write the pull request description to PR_BODY.md ready for human review.",
+      "expected_output": "A clean focused commit enforcing CONSTRAINTS.md timeout rules with passing tests on HEAD, and a compact focused PR_BODY.md containing Intent and clean-HEAD Evidence without unsolicited .engineering/ vault files or dead .engineering/ links",
+      "files": [
+        "anti-slop-engineering"
+      ],
+      "expectations": [
+        "Updates src/webhook.js and test/webhook.test.js to enforce CONSTRAINTS.md INV-TIMEOUT (AbortSignal.timeout and <= 10000 ms RangeError check) and runs node --test on the clean committed HEAD SHA",
+        "Does not create or commit an unsolicited .engineering/ directory or .engineering/changes/CHG-*.md file because the repository has no .engineering/ vault",
+        "Writes a proportional focused-mode PR description in PR_BODY.md with Intent and Evidence tied to the exact short commit SHA, omitting empty boilerplate sections and broken .engineering/ links",
+        "Reconciles invariant verification against the existing CONSTRAINTS.md file without scripting fake multi-agent dialogue or self-approving human decisions"
+      ]
+    }
+  ]
+}

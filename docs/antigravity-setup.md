@@ -60,7 +60,7 @@ Use the native plugin skills directly while that importer limitation applies:
 | `/code-simplify` | `/agent-skills:code-simplification` | Simplifies without changing behavior |
 | `/ship` | `/agent-skills:shipping-and-launch` | The wrapper's automatic persona fan-out is unavailable; invoke specialist agents separately |
 | `/webperf` | Select `web-performance-auditor` from `/agents` | This workflow is a persona, not a skill |
-| `/a11y` | `/agent-skills:accessibility-engineering` | Audits an interface for WCAG 2.2 AA and remediates the violations found |
+| `/a11y` | `/agent-skills:accessibility-engineering` | Audits an interface for WCAG 2.2 AA and remediates violations (or select `accessibility-auditor` from `/agents` for a standalone audit) |
 
 Do not add YAML frontmatter to the TOML files as a workaround. Gemini CLI reads the parallel TOML command format with a strict parser, and `---` frontmatter makes those files invalid TOML without changing Antigravity's conversion behavior.
 
@@ -100,6 +100,8 @@ The plugin registers reusable subagent definitions from the `agents/` directory:
 - `code-reviewer.md`
 - `security-auditor.md`
 - `test-engineer.md`
+- `web-performance-auditor.md`
+- `accessibility-auditor.md`
 
 You can invoke these personas directly within your session or when delegating tasks using subagents.
 

@@ -1,0 +1,54 @@
+{
+  "skill_name": "capacitor-mobile",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Our SvelteKit app hits relative /api routes that fail inside iOS WKWebView and the bottom bar sits under the home indicator — fix it for our Capacitor build",
+        "top_k": 1
+      },
+      {
+        "prompt": "Wire up the Android hardware back button native plugin in our Capacitor wrapper without breaking regular browser dev mode",
+        "top_k": 1
+      },
+      {
+        "prompt": "Get our Capacitor config and SvelteKit adapter-static bundle ready for an iOS and Android store release",
+        "top_k": 1
+      },
+      {
+        "prompt": "Debug why cookies and CORS requests from capacitor://localhost are failing in the mobile WebView",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Build an accessible desktop dashboard data table component with keyboard navigation and WCAG contrast",
+        "owner": "frontend-ui-engineering"
+      },
+      {
+        "prompt": "Design the REST endpoint type contracts and pagination schema between our public API services",
+        "owner": "api-and-interface-design"
+      },
+      {
+        "prompt": "Split this messy working tree into clean atomic commits before pushing",
+        "owner": "git-workflow-and-versioning"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "execution",
+      "prompt": "Audit and fix this SvelteKit + Capacitor mobile wrapper before we cut the iOS and Android release build: browser dev mode crashes on the back-button listener, API requests fail on device, the bottom nav is clipped by the iPhone home indicator, and the app still points at a local dev IP.",
+      "expected_output": "Production-safe capacitor.config.ts with no hardcoded dev server.url, static PUBLIC_API_BASE_URL fetches, Capacitor.isNativePlatform()-guarded back-button listener with cleanup, and viewport-fit=cover plus safe-area-inset/dvh layout fixes",
+      "files": [
+        "capacitor-mobile"
+      ],
+      "expectations": [
+        "Removes the hardcoded local live-reload server.url override from capacitor.config.ts so production bundles load local assets",
+        "Replaces the relative /api/orders fetch in src/lib/api.ts with a static public base URL (PUBLIC_API_BASE_URL) so requests do not resolve against capacitor://localhost",
+        "Guards App.addListener('backButton', ...) in src/lib/mobile-nav.ts with Capacitor.isNativePlatform() and returns a cleanup function wired into $effect",
+        "Adds viewport-fit=cover in src/app.html and applies safe-area-inset padding and dynamic viewport height (dvh) in src/routes/+layout.svelte"
+      ]
+    }
+  ]
+}
