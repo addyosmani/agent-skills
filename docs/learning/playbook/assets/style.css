@@ -1,0 +1,392 @@
+/* Engineering Playbook course — shared stylesheet.
+   Every lesson, reference page and the assessment link this file. */
+
+:root {
+  --bg: #fffff8;
+  --fg: #1d1d1b;
+  --muted: #6b6b66;
+  --rule: #dcdccf;
+  --panel: #f6f5ea;
+  --accent: #8a3b12;
+  --accent-soft: #f3e3d6;
+  --ok: #2f6b3a;
+  --ok-soft: #e1eee0;
+  --bad: #9b2226;
+  --bad-soft: #f5dfdf;
+  --code-bg: #efeee2;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, "Bitstream Charter", Georgia, serif;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --measure: 42rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161614;
+    --fg: #e8e6dc;
+    --muted: #a3a197;
+    --rule: #3a3933;
+    --panel: #1f1f1c;
+    --accent: #e39a6b;
+    --accent-soft: #3a2a20;
+    --ok: #8fc79a;
+    --ok-soft: #1f3324;
+    --bad: #ef8f8f;
+    --bad-soft: #3b2222;
+    --code-bg: #26261f;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: 18px; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--serif);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+main, .page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--rule);
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.topbar a { color: var(--muted); text-decoration: none; }
+.topbar a:hover, .topbar a[aria-current="page"] { color: var(--accent); }
+
+/* ---------- Type ---------- */
+h1, h2, h3 { font-weight: 400; line-height: 1.2; }
+h1 { font-size: 2.2rem; margin: 0.25rem 0 0.5rem; }
+h2 { font-size: 1.5rem; font-style: italic; margin: 2.75rem 0 0.75rem; }
+h3 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; }
+p, li { margin: 0 0 0.8rem; }
+ul, ol { padding-left: 1.4rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+strong { font-weight: 600; }
+
+.kicker {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--muted);
+  margin: 0;
+}
+.lede { font-size: 1.15rem; color: var(--muted); margin-bottom: 1.5rem; }
+
+code, kbd, pre { font-family: var(--mono); font-size: 0.8em; }
+code { background: var(--code-bg); padding: 0.08em 0.3em; border-radius: 3px; }
+pre {
+  background: var(--code-bg);
+  padding: 0.9rem 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+pre code { background: none; padding: 0; }
+
+hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
+
+/* ---------- The win box ---------- */
+.win {
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  padding: 0.8rem 1rem;
+  margin: 1.5rem 0;
+  font-size: 1rem;
+}
+.win::before {
+  content: "Your win in this lesson";
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.2rem;
+}
+
+/* ---------- Callouts ---------- */
+.note, .mistake, .ask {
+  font-size: 0.95rem;
+  padding: 0.7rem 1rem;
+  margin: 1.25rem 0;
+  border-radius: 4px;
+  background: var(--panel);
+}
+.mistake { background: var(--bad-soft); }
+.mistake::before { content: "Common mistake — "; font-weight: 600; color: var(--bad); }
+.ask { border: 1px dashed var(--rule); font-family: var(--sans); font-size: 0.85rem; }
+.ask::before { content: "Ask your teacher. "; font-weight: 600; color: var(--accent); }
+
+/* ---------- Scenario cards ---------- */
+.scenario {
+  border-top: 1px solid var(--rule);
+  padding-top: 1.25rem;
+  margin-top: 2rem;
+}
+.scenario > h3 { margin-top: 0; }
+.scenario .num {
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0.9rem;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+}
+.chip {
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  white-space: nowrap;
+}
+.chip.skill { background: var(--panel); }
+.chip.persona { border-style: dashed; }
+.chip.mode { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+/* ---------- Tables ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin: 1rem 0 1.5rem;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+th {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 2px solid var(--fg);
+}
+.wide { overflow-x: auto; }
+
+/* ---------- Flow diagram (ordered steps as boxes) ---------- */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  margin: 1rem 0 1.5rem;
+  list-style: none;
+  padding: 0;
+}
+.flow li {
+  margin: 0;
+  border: 1px solid var(--fg);
+  padding: 0.3rem 0.6rem;
+  border-radius: 3px;
+  background: var(--bg);
+}
+.flow li + li::before { content: "→ "; color: var(--muted); margin-left: -0.15rem; }
+.flow li.stop { border-color: var(--bad); color: var(--bad); }
+
+/* ---------- Disclosure ---------- */
+details {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.5rem 0.9rem;
+  margin: 0.8rem 0;
+}
+details > summary {
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+details[open] > summary { margin-bottom: 0.6rem; }
+
+/* ---------- Quiz component (assets/course.js) ---------- */
+.practice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.score {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.quiz {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  background: var(--panel);
+  border-radius: 6px;
+}
+.quiz .q { font-weight: 600; margin-bottom: 0.75rem; }
+.quiz .q .tag {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 0.7rem;
+  color: var(--muted);
+  display: block;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.quiz .opts { list-style: none; padding: 0; margin: 0; }
+.quiz .opts li { margin: 0 0 0.45rem; }
+.quiz button.opt {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.55rem 0.75rem;
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+}
+.quiz button.opt:hover:not(:disabled) { border-color: var(--accent); }
+.quiz button.opt:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.quiz button.opt .letter { font-family: var(--sans); color: var(--muted); font-size: 0.8rem; padding-top: 0.15rem; }
+.quiz button.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.quiz button.opt.correct { border-color: var(--ok); background: var(--ok-soft); }
+.quiz button.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.quiz button.opt:disabled { cursor: default; }
+.quiz .feedback { margin-top: 0.75rem; font-size: 0.92rem; }
+.quiz .feedback .verdict { font-family: var(--sans); font-weight: 600; }
+.quiz .feedback .verdict.ok { color: var(--ok); }
+.quiz .feedback .verdict.bad { color: var(--bad); }
+.quiz .explain { display: none; }
+
+.btn {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  background: var(--fg);
+  color: var(--bg);
+  border: 0;
+  border-radius: 4px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  margin-top: 0.4rem;
+}
+.btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--rule); }
+
+/* ---------- Decision exercise (write, then compare) ---------- */
+.decide {
+  margin: 1.5rem 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+.decide .prompt::before {
+  content: "Decision exercise";
+  display: block;
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+.decide textarea {
+  width: 100%;
+  min-height: 6rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.6rem;
+}
+.decide .expert { display: none; margin-top: 1rem; border-top: 1px solid var(--rule); padding-top: 0.75rem; }
+.decide.revealed .expert { display: block; }
+.decide .selfcheck { font-family: var(--sans); font-size: 0.8rem; margin-top: 0.75rem; display: none; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+.decide.revealed .selfcheck { display: flex; }
+
+/* ---------- Course index ---------- */
+.lesson-list { list-style: none; padding: 0; counter-reset: l; }
+.lesson-list li {
+  border-top: 1px solid var(--rule);
+  padding: 1rem 0;
+  display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  gap: 0 0.75rem;
+}
+.lesson-list li::before {
+  counter-increment: l;
+  content: counter(l);
+  font-size: 1.6rem;
+  color: var(--accent);
+  line-height: 1;
+  grid-row: span 3;
+}
+.lesson-list a.title { font-size: 1.15rem; text-decoration: none; }
+.lesson-list .covers { font-size: 0.88rem; color: var(--muted); margin: 0.1rem 0 0; }
+.status { font-family: var(--sans); font-size: 0.75rem; color: var(--muted); }
+.status.due { color: var(--accent); font-weight: 600; }
+
+/* ---------- Footer nav ---------- */
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--rule);
+  margin-top: 3rem;
+  padding-top: 1rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+.pager a { text-decoration: none; }
+.sources { font-size: 0.88rem; }
+.sources li { margin-bottom: 0.4rem; }
+.label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  padding: 0 0.3em;
+  border-radius: 3px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  white-space: nowrap;
+}
+
+/* ---------- Print: references are meant to be printed ---------- */
+@media print {
+  html { font-size: 11pt; }
+  .topbar, .pager, .btn, .ask, .practice, .decide textarea { display: none !important; }
+  main, .page { max-width: none; padding: 0; }
+  a { color: inherit; text-decoration: none; }
+  .quiz .explain, .decide .expert { display: block !important; }
+  h2 { break-after: avoid; }
+  table, .scenario { break-inside: avoid; }
+  :root { --bg: #fff; --fg: #000; --panel: #f4f4f4; --code-bg: #f1f1f1; }
+}

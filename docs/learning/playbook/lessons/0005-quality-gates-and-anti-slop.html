@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5 · Quality gates and anti-slop — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0005">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html">1 Orient</a>
+  <a href="0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html" aria-current="page">5 Quality</a>
+  <a href="0006-systems-and-release.html">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 5 of 6 · Scenarios 15–17</p>
+<h1>Quality gates and anti-slop</h1>
+<p class="lede">Agents can produce code faster than anyone can review it. These three scenarios show how to keep quality honest anyway: audit without editing, turn lessons into rules a machine checks, and hand reviewers evidence instead of a raw diff.</p>
+
+<div class="win">You can run a five-persona pre-launch audit on your SvelteKit + Supabase LMS, promote a recurring review finding into an enforced invariant, and package a risky feature so a human approves the decisions, not 800 lines of diff. This works the same in Claude Code and Antigravity.</div>
+
+<h2>The one idea</h2>
+<p>Agents find, check, and prove. <strong>Humans decide.</strong> Every gate in this lesson separates the agent's work (findings, deterministic checks, clean-<code>HEAD</code> evidence) from the human's call (what to fix first, which rule blocks CI, which risk to accept). That split is the core of <code>anti-slop-engineering</code> (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering/SKILL.md</a>).</p>
+<ol class="flow" aria-label="Agent work, then human decision">
+  <li>Agent gathers evidence</li>
+  <li>Agent checks rules</li>
+  <li>Agent proves on <code>HEAD</code></li>
+  <li class="stop">Human decides</li>
+</ol>
+
+<section class="scenario" id="s15">
+  <p class="num">Scenario 15</p>
+  <h3>Security, performance, testing, and accessibility audits</h3>
+  <p>Before a public launch you want an objective audit across all five quality axes, with no agent editing code mid-audit.</p>
+  <div class="meta-row">
+    <span class="chip skill">code-review-and-quality</span>
+    <span class="chip skill">security-and-hardening</span>
+    <span class="chip skill">performance-optimization</span>
+    <span class="chip skill">accessibility-engineering</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip persona">web-performance-auditor</span>
+    <span class="chip persona">accessibility-auditor</span>
+    <span class="chip mode">Assessment</span>
+  </div>
+  <ol class="flow" aria-label="Audit flow">
+    <li>Pin SHA + staging URL</li>
+    <li>Fan out 5 personas, read-only</li>
+    <li>Merge, resolve conflicts</li>
+    <li class="stop">Human sets P0 / P1 / P2</li>
+  </ol>
+  <p>One persona, one role, one fresh context. Personas never call each other; the coordinator merges (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a>). In Claude Code, <code>/ship</code> fans out <code>code-reviewer</code>, <code>security-auditor</code>, and <code>test-engineer</code>; add <code>/webperf</code> and <code>/a11y</code>. In Antigravity, invoke all five personas explicitly. When two personas disagree (defer the webfont for LCP vs. keep it for legible Arabic text without CLS), resolve it in the merge, not in two competing PRs.</p>
+  <p class="mistake">Letting an auditor fix what it finds. Approved fixes leave the audit and go to an implementation workflow: <code>full</code> mode for auth and security, <code>focused</code> for isolated a11y or perf tweaks.</p>
+</section>
+
+<section class="scenario" id="s16">
+  <p class="num">Scenario 16</p>
+  <h3>Creating and activating engineering invariants</h3>
+  <p>Review finds three API routes that trust the UI to hide buttons instead of checking authorization on the server. You want a rule that stops this for good.</p>
+  <div class="meta-row">
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip skill">constraint-driven-development</span>
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Invariant promotion">
+    <li><code>Proposed</code>: rule + scope + owner</li>
+    <li>Deterministic check + fixtures</li>
+    <li><code>Shadow</code>: non-blocking, measure</li>
+    <li class="stop">Owner approves</li>
+    <li><code>Active</code>: blocking CI</li>
+  </ol>
+<pre><code>| INV-007 | Server-side endpoint authorization | src/routes/api/**/+server.ts
+| scripts/check-api-authz.js | Audit F-01 | @security-lead | Blocker | Shadow |</code></pre>
+  <p>A deterministic script runs in milliseconds on every commit; an LLM check is slow and probabilistic. Write the registry entry to <code>.engineering/invariants/registry.md</code> only if the repo has opted in. Otherwise propose the rule in <code>CONTRIBUTING.md</code> or <code>AGENTS.md</code>.</p>
+  <p class="mistake">Jumping from <code>Proposed</code> to <code>Active</code> in one commit. The first false positive on <code>/api/health</code> blocks unrelated PRs, and the team learns to bypass the rule. An agent may propose an invariant; only a named human owner activates it.</p>
+</section>
+
+<section class="scenario" id="s17">
+  <p class="num">Scenario 17</p>
+  <h3>Applying anti-slop to a large feature</h3>
+  <p>You're building institution admins and student invitations: invite tokens, role elevation, new tables with RLS, API routes, and two SvelteKit pages.</p>
+  <div class="meta-row">
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip skill">security-and-hardening</span>
+    <span class="chip skill">browser-testing-with-devtools</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Anti-slop lifecycle">
+    <li>0 Reconcile</li>
+    <li>1 Capture</li>
+    <li>2 Argue</li>
+    <li>3 Codify</li>
+    <li>4 Prove</li>
+    <li class="stop">5 Debate</li>
+    <li>6 Own &amp; PR</li>
+  </ol>
+  <p>Capture Intent and <code>AC-*</code> in <code>CHG-*</code>. A fresh-context Challenger argues the design (hash invite tokens, race on acceptance). Check every <code>INV-*</code> for <code>PASS</code>/<code>FAIL</code>. Prove on a clean <code>HEAD</code> with the short SHA. Route open trade-offs to a human in a <code>DEC-*</code>. Write it all down as you go, not in a rush at the end.</p>
+  <p><strong>Merge Danger picks the mode.</strong> Classify the door (one-way or two-way) and the blast radius. A one-way door, or a blast radius beyond the changed module, always means <code>full</code> with a human merge decision, whatever the line count.</p>
+  <table>
+    <thead><tr><th>Mode</th><th>PR body</th></tr></thead>
+    <tbody>
+      <tr><td><code>focused</code> (two-way door, isolated)</td><td>Intent · Evidence on <code>&lt;short-sha&gt;</code> · Merge Danger · Decisions / Risks only if any</td></tr>
+      <tr><td><code>full</code></td><td>Intent · Acceptance Criteria · Decisions · Invariants · Evidence · Merge Danger · Audit Trail</td></tr>
+    </tbody>
+  </table>
+  <p class="mistake">Using <code>full</code> mode for a two-line CSS fix. The ceremony buries the signal, and developers abandon the system. Pick the lightest mode Merge Danger allows.</p>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l5-q1" data-answer="C">
+    <p class="q"><span class="tag">Scenario 15</span>Before launch you want code, security, test, performance, and accessibility audits. How do you run them?</p>
+    <ol class="opts">
+      <li>Ask one persona to audit everything</li>
+      <li>Let each auditor fix its findings</li>
+      <li>Fan out personas in parallel, read-only</li>
+      <li>Have each persona invoke the next</li>
+    </ol>
+    <div class="explain">One persona per role, each in a fresh context, all on the same pinned SHA, merged by the coordinator. One "audit everything" prompt gives a shallow checklist. Chaining fails too: personas never invoke other personas.</div>
+  </div>
+
+  <div class="quiz" data-id="l5-q2" data-answer="A">
+    <p class="q"><span class="tag">Scenario 15</span>You can fix one finding today: a hero image with 3.8 s LCP (P1), or book PDFs anyone can download by guessing sequential IDs (P0). What happens?</p>
+    <ol class="opts">
+      <li>Fix IDOR first in a full-mode PR</li>
+      <li>Fix LCP first since users see it</li>
+      <li>Have the auditor patch it right away</li>
+      <li>Fix both quickly in one combined PR</li>
+    </ol>
+    <div class="explain">The IDOR is a live data breach (<a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">OWASP API1</a>), so it goes first, in <code>full</code> mode with a negative test that proves Student A gets <code>403</code> on Student B's PDF. LCP is visible but not dangerous. The auditor re-verifies the fix PR; it doesn't write it.</div>
+  </div>
+
+  <div class="quiz" data-id="l5-q3" data-answer="B,D">
+    <p class="q"><span class="tag">Scenario 16</span>Which are required before <code>INV-007</code> becomes <code>Active</code>? Select all that apply.</p>
+    <ol class="opts">
+      <li>Agent approves its own drafted rule</li>
+      <li>Shadow run shows no false positives</li>
+      <li>Rule goes straight to blocking CI</li>
+      <li>Named human owner signs off promotion</li>
+    </ol>
+    <div class="explain">A clean <code>Shadow</code> run proves the check is precise, and a named human owner approves the move to <code>Active</code>. Agent self-approval is never enough. Skipping straight to blocking CI is exactly how noisy rules end up bypassed with <code>--no-verify</code>.</div>
+  </div>
+
+  <div class="quiz" data-id="l5-q4" data-answer="C">
+    <p class="q"><span class="tag">Scenario 16</span>What does the <code>Shadow</code> stage do?</p>
+    <ol class="opts">
+      <li>Blocks every merge until violations clear</li>
+      <li>Records the rule as Markdown prose</li>
+      <li>Runs non-blocking to measure false positives</li>
+      <li>Lets the agent self-activate the rule</li>
+    </ol>
+    <div class="explain"><code>Shadow</code> runs the deterministic check against real code without blocking anyone, so you can compare its hits with the plain-English rule. Blocking is what <code>Active</code> does, and only after the owner approves.</div>
+  </div>
+
+  <div class="quiz" data-id="l5-q5" data-answer="A">
+    <p class="q"><span class="tag">Scenario 17</span>A 12-line change rewrites the RLS policy on the <code>invitations</code> table. Which mode?</p>
+    <ol class="opts">
+      <li>full, because the blast radius is wide</li>
+      <li>focused, because it is under thirty lines</li>
+      <li>onboarding, since it adds a security rule</li>
+      <li>Assessment, because RLS needs an audit first</li>
+    </ol>
+    <div class="explain">Merge Danger picks the mode, not line count. An RLS policy affects every client that reads the table, so the blast radius goes beyond the changed module: <code>full</code> mode and a human merge decision. <code>focused</code> is only for two-way doors with an isolated blast radius.</div>
+  </div>
+
+  <div class="quiz" data-id="l5-q6" data-answer="D">
+    <p class="q"><span class="tag">Mixed</span>The owner approves the IDOR finding from the read-only audit. What happens next?</p>
+    <ol class="opts">
+      <li>Auditor patches it in the same session</li>
+      <li>Track progress in a FIXES.md checklist file</li>
+      <li>Ship it focused since it is small</li>
+      <li>Open an Issue, fix in full mode</li>
+    </ol>
+    <div class="explain">Assessment stays read-only. Task state has one home, GitHub Issues, not a parallel checklist file. An authorization fix is security work with a wide blast radius, so it runs in <code>full</code> mode even if the diff is small.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l5-d1">
+    <div class="prompt">Your <code>Shadow</code> check for <code>INV-007</code> catches the three vulnerable endpoints. It also flags <code>/api/webhooks/stripe</code>, which authenticates with an HMAC signature, not a student session cookie. Do you add <code>requireAuth()</code> to the webhook to satisfy the rule?</div>
+    <div class="expert">
+      <p><strong>No. Refine the invariant and the check.</strong> The webhook is authenticated, just not by a user session (<a href="https://docs.stripe.com/webhooks/signature">Stripe signature docs</a>). Update <code>INV-007</code> to accept <code>requireAuth()</code>, or <code>requireWebhookSignature()</code>, or an audited <code>PUBLIC_ROUTE</code> declaration.</p>
+      <p><strong>Alternative considered:</strong> a <code>// eslint-disable</code> bypass comment. It hides the route from future security review.</p>
+      <p><strong>Trade-off:</strong> slightly smarter check logic in exchange for zero false positives and stronger webhook security. Never twist production code to appease a buggy rule; fix the rule.</p>
+      <p><strong>Verify:</strong> add a fixture for <code>requireWebhookSignature()</code> and re-run the <code>Shadow</code> scan with no false positives before asking the owner to promote it.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering/SKILL.md</code></a>. Modes, Merge Danger, and the Step 0–6 lifecycle.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 15–17</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/references/workflow-protocols.md"><code>anti-slop-engineering/references/workflow-protocols.md</code></a>: the <code>Proposed → Shadow → Active</code> promotion pipeline.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/constraint-driven-development/SKILL.md"><code>constraint-driven-development/SKILL.md</code></a> and <a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md"><code>docs/agents.md</code></a>: quality floors, and the five personas with the fan-out rule.</li>
+  <li>Reference: <a href="../reference/anti-slop.html">anti-slop</a> · <a href="../reference/skills-personas.html">skills and personas</a> · <a href="../reference/decision-tree.html">decision tree</a></li>
+</ul>
+
+<p class="ask">Want to try this on your own repo? Ask in the chat. For example: "find one review comment we keep repeating in my LMS and draft it as a <code>Proposed</code> invariant with a deterministic check."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="0004-investigate-evaluate-refactor.html">← Lesson 4 · Investigate, evaluate, refactor</a>
+  <a href="0006-systems-and-release.html">Lesson 6 · Systems and release →</a>
+</nav>
+</main>
+</body>
+</html>

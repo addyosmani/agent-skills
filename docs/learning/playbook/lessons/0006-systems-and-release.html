@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6 · Stop, set up, ship — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0006">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html">1 Orient</a>
+  <a href="0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="0006-systems-and-release.html" aria-current="page">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 6 of 6 · Scenarios 18–20</p>
+<h1>Stop, set up, ship</h1>
+<p class="lede">The last three scenarios are about the edges of the work: the moment an agent must stop coding, the first commit of a new repo, and the two weeks before a launch. Each one asks the same question: what is allowed to change right now, and who decides?</p>
+
+<div class="win">On your own SvelteKit 5 + Supabase LMS, you can stop Claude Code or Antigravity when it hits a settled decision, bootstrap a new repo with only files that hold real content, and run a release with a frozen scope, a tested rollback, and a human go/no-go.</div>
+
+<h2>The one idea</h2>
+<p>Change only what an approved decision and fresh evidence allow. Everything else waits in a recorded place: an escalation comment, a lazily created folder, a <code>v1.1</code> Issue. <code>anti-slop-engineering</code> builds this in. Step 0 surfaces any conflict with a settled decision to the user <em>before proceeding</em>, and Merge Danger sends every one-way door to a human (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering/SKILL.md</a>).</p>
+
+<section class="scenario" id="s18">
+  <p class="num">Scenario 18</p>
+  <h3>Discovering an architectural conflict during implementation</h3>
+  <p>While building offline book reading for Capacitor (Issue <code>#240</code>), the agent finds <code>DEC-008</code>: textbook content is never cached on devices, for DRM compliance.</p>
+  <div class="meta-row">
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip skill">documentation-and-adrs</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Conflict escalation">
+    <li class="stop">Stop coding</li>
+    <li>Verify <code>DEC-008</code>, <code>INV-*</code>, owner</li>
+    <li>Draft 2–3 options</li>
+    <li class="stop">Human decides</li>
+    <li>Supersede in place, resume</li>
+  </ol>
+  <p>Stopping is a success, not a failure. Bring options with trade-offs: (A) encrypted cache with license expiry, (B) cache only <code>license_type = 'open'</code> books, (C) close <code>#240</code>. After the human picks one, mark <code>DEC-008</code> <code>status: superseded</code> with <code>superseded_by</code> pointing at <code>DEC-026</code>, update the <code>AC-*</code>, and add tests proving publisher books are still never cached. Reopening a compliance ADR is a one-way door, so it is always <code>full</code> mode with a named human sign-off.</p>
+  <p class="mistake">Escalating with "Blocked by <code>DEC-008</code>, what do I do?" pushes the analysis onto the human. Worse is caching in IndexedDB anyway "to finish the ticket", which is a compliance breach.</p>
+</section>
+
+<section class="scenario" id="s19">
+  <p class="num">Scenario 19</p>
+  <h3>Establishing an engineering system for a new repository</h3>
+  <p>A brand-new SvelteKit 5 + Supabase + Tailwind v4 repo needs a clean system from Day 1, without 40 empty doc files.</p>
+  <div class="meta-row">
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip skill">ci-cd-and-automation</span>
+    <span class="chip skill">git-workflow-and-versioning</span>
+    <span class="chip mode">onboarding</span>
+  </div>
+<pre><code>my-lms/
+├── AGENTS.md          # ~40 lines: stack, exact commands, context loading
+├── CLAUDE.md          # thin pointer to AGENTS.md
+├── .github/pull_request_template.md
+├── .github/workflows/ci.yml   # type-check, lint, tests, secret scan
+└── .engineering/      # INDEX, GLOSSARY, CODING_STANDARDS, OWNERSHIP,
+                       # invariants/registry.md (2–3 starters)
+                       # decisions/, changes/ only when first needed</code></pre>
+  <ul>
+    <li>CI ships on commit #1. "We'll add tests later" never arrives.</li>
+    <li>Start with 2–3 invariants (CI green on <code>HEAD</code>, RLS on <code>public.*</code>). Let Codify grow the rest from real review patterns.</li>
+    <li>Load skills selectively in both tools (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/getting-started.md">getting-started.md</a>). Personas are unnecessary on Day 1: there is no code to audit.</li>
+  </ul>
+  <p class="mistake">Copying this repo's own root <code>AGENTS.md</code> or <code>CLAUDE.md</code> into your app. They configure a skills documentation repo, not your LMS. Write a project-specific one.</p>
+</section>
+
+<section class="scenario" id="s20">
+  <p class="num">Scenario 20</p>
+  <h3>Preparing an existing project for release</h3>
+  <p>Launch is two weeks out. The audit found 1 Critical IDOR, 1 urgent feature, 6 approved P1 fixes, and 8 P2 nice-to-haves. Stakeholders keep adding "quick ideas".</p>
+  <div class="meta-row">
+    <span class="chip skill">planning-and-task-breakdown</span>
+    <span class="chip skill">shipping-and-launch</span>
+    <span class="chip skill">observability-and-instrumentation</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip mode">full (P0) · focused (P1)</span>
+  </div>
+  <table>
+    <thead><tr><th>Days</th><th>Work</th></tr></thead>
+    <tbody>
+      <tr><td>Scope lock</td><td><code>v1.0</code> milestone holds 8 Issues only. P2s and new ideas go to <code>v1.1</code>.</td></tr>
+      <tr><td>1–7</td><td>P0 IDOR first (<code>full</code>), then the P0 feature and isolated P1s (<code>focused</code>), on disjoint branches per agent.</td></tr>
+      <tr><td>8</td><td>Hard feature freeze.</td></tr>
+      <tr><td>9–11</td><td>Full regression, persona re-audit, rollback tested on staging.</td></tr>
+      <tr><td>12–14</td><td>Go/no-go: zero open P0s, alerts live, human release owner signs off.</td></tr>
+    </tbody>
+  </table>
+  <p>The gate is the <code>shipping-and-launch</code> checklist: a rollback plan before you deploy, and monitoring before you need it (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/shipping-and-launch/SKILL.md">shipping-and-launch/SKILL.md</a>).</p>
+  <p class="mistake">"One quick refactor" on Day 10. It breaks unrelated features after freeze and voids the QA you already did. Defer every non-blocker to <code>v1.1</code>.</p>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l6-q1" data-answer="B">
+    <p class="q"><span class="tag">Scenario 18</span>Halfway through Issue <code>#240</code>, the agent finds that <code>DEC-008</code> forbids caching book content on devices. What is its first move?</p>
+    <ol class="opts">
+      <li>Cache in IndexedDB, then mention it later</li>
+      <li>Stop, quote DEC-008, and bring concrete options</li>
+      <li>Comment that you are blocked and wait</li>
+      <li>Mark DEC-008 superseded and keep on coding</li>
+    </ol>
+    <div class="explain">Stop, verify the decision and its owner, then hand the human 2–3 options with trade-offs. Saying "I'm blocked" is tempting because it does stop, but it leaves all the analysis to the human. Only the human can supersede <code>DEC-008</code>.</div>
+  </div>
+
+  <div class="quiz" data-id="l6-q2" data-answer="A,C">
+    <p class="q"><span class="tag">Scenario 19</span>Day 1 of a new SvelteKit 5 + Supabase repo. Which belong in the first commit? Select all that apply.</p>
+    <ol class="opts">
+      <li>A thin AGENTS.md listing exact commands</li>
+      <li>Empty decisions/ and changes/ stub folders</li>
+      <li>A minimal CI workflow gating merges</li>
+      <li>Twenty invariants for every future risk</li>
+    </ol>
+    <div class="explain">Every Day-1 file holds real content: a thin <code>AGENTS.md</code> and a small CI gate. <code>decisions/</code> and <code>changes/</code> appear when the first real decision or feature does. Twenty invariants sounds thorough, but it's bureaucracy for problems you don't have yet. Start with 2–3.</div>
+  </div>
+
+  <div class="quiz" data-id="l6-q3" data-answer="D">
+    <p class="q"><span class="tag">Scenario 20</span>Launch is two weeks away. When does the Critical IDOR on book PDF downloads get fixed?</p>
+    <ol class="opts">
+      <li>In week two, after the features land</li>
+      <li>After the Day 8 feature freeze ends</li>
+      <li>During the staging soak, with the re-audit</li>
+      <li>On Days 1–3, first, in full mode</li>
+    </ol>
+    <div class="explain">Burn down P0 security risk first. If the fix needs a schema or RLS change, you still have soak and re-audit time. Week two looks efficient because features ship first, but a Day-13 security fix gets zero regression time.</div>
+  </div>
+
+  <div class="quiz" data-id="l6-q4" data-answer="A">
+    <p class="q"><span class="tag">Scenario 20</span>The release candidate is green in CI. What else must the go/no-go gate confirm?</p>
+    <ol class="opts">
+      <li>Rollback tested, alerts live, owner signed off</li>
+      <li>Every P2 finding closed before the launch</li>
+      <li>A final refactor pass on hot modules</li>
+      <li>The agent approves its own accepted risks</li>
+    </ol>
+    <div class="explain">CI is the floor, not the gate. <code>shipping-and-launch</code> needs a tested rollback, working monitoring, and a human release owner's sign-off. P2s were deliberately deferred to <code>v1.1</code>, so requiring them would undo the scope lock. An agent never self-approves an accepted risk.</div>
+  </div>
+
+  <div class="quiz" data-id="l6-q5" data-answer="C">
+    <p class="q"><span class="tag">Scenario 20</span>The SSE truncation fix is two lines in one module and reverts cleanly. What goes in its PR body?</p>
+    <ol class="opts">
+      <li>Seven sections plus a committed CHG file</li>
+      <li>Just Intent and Evidence, nothing else added</li>
+      <li>Intent, Evidence, Merge Danger, risks if any</li>
+      <li>A one-line summary with a CI link</li>
+    </ol>
+    <div class="explain">An isolated two-way door is <code>focused</code> mode: Intent, Evidence on <code>&lt;short-sha&gt;</code>, Merge Danger, and Decisions/Risks only if any exist. The playbook calls this a "3-part" summary, but the current <code>anti-slop-engineering</code> SKILL.md adds Merge Danger, and the skill wins. Seven sections and a <code>CHG-*</code> file are <code>full</code> mode.</div>
+  </div>
+
+  <div class="quiz" data-id="l6-q6" data-answer="B">
+    <p class="q"><span class="tag">Mixed</span>Day 10, after freeze: a stakeholder asks for a dark mode toggle, "just 20 minutes of Tailwind". Where does the idea go?</p>
+    <ol class="opts">
+      <li>A TODO comment in the dashboard code</li>
+      <li>A GitHub Issue in the v1.1 milestone</li>
+      <li>A note kept in the agent's chat</li>
+      <li>The v1.0 milestone, since it is small</li>
+    </ol>
+    <div class="explain">Freeze means no new scope, and task state has one home: GitHub Issues (lesson 1's single source of truth). Logging it keeps the idea without risking it. "It's small" is the tempting answer, but even a CSS change voids the WCAG 2.2 AA contrast checks already done. TODOs and chat notes are second homes that nobody tracks.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l6-d1">
+    <div class="prompt">You find that <code>DEC-008</code> (no persistent caching of textbook content, for DRM) was written 18 months ago by an engineer who has since left the company. Can you treat it as expired and implement offline caching now?</div>
+    <div class="expert">
+      <p><strong>No.</strong> Architectural and compliance decisions belong to the repository and the organization, not to one person. Escalate to the current owner in <code>OWNERSHIP.md</code>, who confirms whether the DRM constraint still holds and assigns a new owner if needed.</p>
+      <p><strong>Alternative considered:</strong> treating ADRs by former employees as expired. That's dangerous, because legal and security constraints outlive their authors.</p>
+      <p><strong>Trade-off:</strong> a short pause to confirm ownership, in exchange for zero silent compliance breaches.</p>
+      <p><strong>Verify:</strong> the current owner signs off on <code>DEC-026</code> and updates <code>OWNERSHIP.md</code>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering/SKILL.md</code></a>. It covers the conflict surfacing in Step 0, <code>onboarding</code> mode, and Merge Danger.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 18–20</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/shipping-and-launch/SKILL.md"><code>shipping-and-launch/SKILL.md</code></a>: the launch checklist and rollback plan template.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/doubt-driven-development/SKILL.md"><code>doubt-driven-development/SKILL.md</code></a>: when to stop and escalate instead of pushing on.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/antigravity-setup.md"><code>docs/antigravity-setup.md</code></a>: installing the skills with <code>agy plugin install</code>.</li>
+  <li><a href="https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/about-milestones">GitHub docs: about milestones</a>, for the <code>v1.0</code> / <code>v1.1</code> split.</li>
+  <li>Reference: <a href="../reference/decision-tree.html">decision tree</a> · <a href="../reference/anti-slop.html">anti-slop modes</a> · <a href="../reference/knowledge-architecture.html">where knowledge lives</a></li>
+</ul>
+
+<p class="ask">Stuck on something, or want to try this on a real repo? Ask in the chat. For example: "draft a go/no-go checklist and rollback plan for my LMS's first release using lesson 6."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="0005-quality-gates-and-anti-slop.html">← Lesson 5 · Quality gates and anti-slop</a>
+  <a href="../assessment.html">Final assessment →</a>
+</nav>
+</main>
+</body>
+</html>

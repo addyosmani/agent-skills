@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Anti-Slop quick reference — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="ref-anti-slop">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="../lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="decision-tree.html" aria-current="page">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Reference</p>
+<h1>Anti-Slop quick reference</h1>
+<p class="lede">Reviewers judge intent, criteria, rules, decisions, and evidence, not raw diff volume; this page is the one-sheet version.</p>
+
+<p class="note">Primary source: <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering/SKILL.md</code></a>. Where this page and the playbook differ, it follows the skill.</p>
+
+<h2>Five concepts, kept strictly apart</h2>
+<div class="wide">
+<table>
+  <thead><tr><th>Concept</th><th>Question it answers</th><th>Where it lives</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Intent</strong></td><td><em>Why</em> does this change exist?</td><td><code>CHG-*.md</code> §1 (immutable original goal + logged shifts)</td></tr>
+    <tr><td><strong>Acceptance Criteria</strong></td><td><em>How</em> must this change behave?</td><td><code>CHG-*.md</code> §2 (testable Given/When/Then <code>AC-*</code>)</td></tr>
+    <tr><td><strong>Invariant</strong></td><td><em>What</em> engineering rule must always hold?</td><td><code>invariants/registry.md</code> (<code>Proposed → Shadow → Active → Deprecated</code>)</td></tr>
+    <tr><td><strong>Decision</strong></td><td><em>Why</em> did we choose X over Y?</td><td><code>decisions/DEC-*.md</code> (<code>settled</code>, <code>human-review-required</code>, <code>reopened</code>, <code>follow-up-required</code>, <code>superseded</code>)</td></tr>
+    <tr><td><strong>Evidence</strong></td><td><em>How</em> do we prove it works on <code>HEAD</code>?</td><td><code>CHG-*.md</code> §5 + PR Evidence section (test output, screenshots/DOM snapshots, API probes)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>The 7-step lifecycle</h2>
+<ol class="flow" aria-label="Anti-Slop lifecycle">
+  <li>0 Reconcile</li>
+  <li>1 Capture</li>
+  <li>2 Argue</li>
+  <li>3 Codify</li>
+  <li>4 Prove</li>
+  <li>5 Debate</li>
+  <li>6 Own &amp; PR</li>
+</ol>
+<table>
+  <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>0 Reconcile</td><td>Reconcile repo context: stack, <code>INDEX.md</code>, <code>GLOSSARY.md</code>, relevant <code>DEC-*</code>/<code>INV-*</code>. Pick the mode.</td></tr>
+    <tr><td>1 Capture</td><td>Intent in 1–2 sentences + testable <code>AC-*</code> (in <code>CHG-*</code> only in <code>full</code> mode with an active vault).</td></tr>
+    <tr><td>2 Argue</td><td>Author vs. a fresh-context Challenger (<code>full</code> mode and boundary changes).</td></tr>
+    <tr><td>3 Codify</td><td>Check existing invariants; propose new <code>INV-*</code> as <code>Proposed</code>, never auto-activate.</td></tr>
+    <tr><td>4 Prove</td><td>Real evidence on a clean <code>HEAD</code>. Never skipped, in any mode.</td></tr>
+    <tr><td>5 Debate</td><td>Trade-offs go to a named human in <code>DEC-*</code>; agents never self-approve.</td></tr>
+    <tr><td>6 Own &amp; PR</td><td>Owners in <code>OWNERSHIP.md</code>; proportional PR body that states Merge Danger.</td></tr>
+  </tbody>
+</table>
+
+<h2>Mode matrix</h2>
+<div class="wide">
+<table>
+  <thead><tr><th>Mode</th><th>When to use</th><th>Scope and zero-noise rules</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>full</code></td>
+      <td>New features, architecture, DB/RLS, auth/security, multi-file PRs, any one-way door</td>
+      <td>All 7 steps. Fresh-context <code>Argue</code> challenge via <code>doubt-driven-development</code> (or an explicitly flagged degraded single-agent self-check when subagents and the user are unavailable). A named <strong>human</strong> owner for any <code>Accepted Risk</code> or architectural/product trade-off. Commits <code>CHG-*</code> + <code>DEC-*</code> + <code>OWNERSHIP</code> in opted-in repos; otherwise scratch notes + a self-contained 7-section PR body (Intent, Acceptance Criteria, Decisions, Invariants, Evidence, Merge Danger, Audit Trail).</td>
+    </tr>
+    <tr>
+      <td><code>focused</code></td>
+      <td>Small bugfixes (≤ ~30 lines), isolated tweaks, doc cleanups; two-way door, <code>isolated</code> blast radius</td>
+      <td>No committed <code>CHG-*</code> or standalone <code>DEC-*</code>. Checks invariants and proves behavior on clean <code>HEAD</code> (<strong>never skip <code>Prove</code></strong>). Compact PR body: <strong>Intent</strong>, <strong>Evidence on <code>&lt;short-sha&gt;</code></strong>, <strong>Merge Danger</strong>, and <strong>Decisions/Risks</strong> only if any exist.</td>
+    </tr>
+    <tr>
+      <td><code>onboarding</code></td>
+      <td>Explicit first-time opt-in, in an existing or new repo</td>
+      <td>Read-only inspection of code and review comments → proposes the <code>.engineering/</code> vault, <code>Proposed</code> invariants, and named human <code>OWNERSHIP.md</code> for approval. Never auto-activates invariants; never commits unsolicited vault files.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Merge Danger picks the mode</h2>
+<p>Every PR states its <strong>door</strong> and its <strong>blast radius</strong>, before the mode is chosen.</p>
+<table>
+  <thead><tr><th>Field</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Two-way door</strong></td><td>Cheap to revert: revert the commit, flip a flag.</td></tr>
+    <tr><td><strong>One-way door</strong></td><td>Destructive migration, data deletion, public API or contract removal, published release, irreversible external call.</td></tr>
+    <tr><td><strong>Blast radius</strong></td><td>One word for who or what breaks if it's wrong: <code>isolated</code>, <code>module</code>, <code>cross-service</code>, <code>all-users</code>, <code>consumers</code>.</td></tr>
+  </tbody>
+</table>
+<p class="mistake">Choosing <code>focused</code> because the diff is small. A one-way door, or a blast radius beyond the changed module, always means <code>full</code> mode with a human merge decision (<code>human-review-required</code>), whatever the line count.</p>
+
+<h2>Worked example: student quota guard</h2>
+<ol>
+  <li><strong>Reconcile:</strong> reads <code>INDEX.md</code>, <code>GLOSSARY.md</code> (<em>Student</em>, <em>Question Quota</em>), <code>INV-007</code> (server authz).</li>
+  <li><strong>Capture:</strong> <code>CHG-20261207-ai-quota.md</code>. Intent: cap AI spend at 30 questions/student/day. <code>AC-1</code>: the 30th succeeds (<code>200</code>), the 31st returns <code>429</code> with <code>Retry-After</code>.</li>
+  <li><strong>Argue:</strong> the Challenger catches a race on concurrent requests. The Author switches from read-then-increment to an atomic Postgres <code>INSERT ... ON CONFLICT DO UPDATE</code> (<code>Outcome: Fixed</code>).</li>
+  <li><strong>Codify:</strong> verifies <code>INV-007</code> (<code>PASS</code>); no new invariant needed.</li>
+  <li><strong>Prove:</strong> clean <code>HEAD</code> <code>9a2c4f1</code> → Vitest concurrent-request integration test (<code>30× 200, 1× 429</code>, <strong>PASS</strong>), <code>pnpm check</code> (<strong>PASS</strong>).</li>
+  <li><strong>Debate:</strong> logs <code>DEC-022-atomic-postgres-quota</code> (<code>status: settled</code>, <code>approval: human-approved</code>).</li>
+  <li><strong>Own &amp; PR:</strong> links <code>@backend-lead</code> in <code>OWNERSHIP.md</code>; opens a 7-section PR with clickable relative links and SHA <code>9a2c4f1</code>.</li>
+</ol>
+
+<p class="note">Used in lessons: <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a> (Scenarios 16–17) · <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a> (<code>onboarding</code>, <code>focused</code>) · <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a> (<code>full</code> for schema and API) · <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a> (bugfix proof)</p>
+
+<nav class="pager" aria-label="Reference pages">
+  <a href="../index.html">← Course home</a>
+  <a href="decision-tree.html">Decision tree</a>
+  <a href="skills-personas.html">Skills &amp; personas</a>
+  <a href="knowledge-architecture.html">Knowledge</a>
+  <a href="glossary.html">Glossary</a>
+</nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · Orient before you change anything — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0001">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html" aria-current="page">1 Orient</a>
+  <a href="0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="0006-systems-and-release.html">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 1 of 6 · Scenarios 1–5</p>
+<h1>Orient before you change anything</h1>
+<p class="lede">In a repo you don't know yet, an agent's first job is to read, not write. These five scenarios all teach one habit: find out what's true, and where each kind of truth lives, before you change any code.</p>
+
+<div class="win">You can take any repo you've just been handed and, in the right order, produce a pinned-SHA baseline. You'll know when to stop and ask a human, and how to split the work between Claude Code and Antigravity without them colliding.</div>
+
+<h2>The one idea</h2>
+<p>Discovery happens in <em>layers</em>. Each layer narrows what you need to read next. That's <code>context-engineering</code>: load the context the task needs, not the whole codebase (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/context-engineering/SKILL.md">context-engineering/SKILL.md</a>).</p>
+<ol class="flow" aria-label="Onboarding order">
+  <li>Manifests</li>
+  <li>Agent &amp; eng docs</li>
+  <li>One vertical slice</li>
+  <li>Baseline commands</li>
+  <li>Onboarding report</li>
+</ol>
+<p>Every claim you write down cites a file, a line, or the output of a command, and is pinned to a commit (<code>git rev-parse --short HEAD</code>). If you didn't run something, mark it <code>NOT RUN</code> or <code>UNKNOWN</code>. Never guess.</p>
+
+<section class="scenario" id="s1">
+  <p class="num">Scenario 1</p>
+  <h3>Joining a repo for the first time</h3>
+  <p>You inherit a SvelteKit 5 + Supabase LMS with sparse docs. A stakeholder wants a signup bug fixed "right away".</p>
+  <div class="meta-row">
+    <span class="chip skill">context-engineering</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip mode">onboarding</span>
+  </div>
+  <p>Read the manifests first (<code>package.json</code>, <code>svelte.config.*</code>, CI workflows). Then read <code>AGENTS.md</code> / <code>CLAUDE.md</code>, then trace <em>one</em> request end to end: <code>+page.svelte</code> → <code>+page.server.ts</code> / <code>hooks.server.ts</code> → service → Supabase / RLS. Run the existing tests read-only, so you'll be able to tell problems that were already there from ones you cause later.</p>
+  <p class="mistake">Fixing the bug while you're still exploring. Discovery and code changes get mixed together, and hidden invariants get skipped. Write the bug down with file/line evidence, then fix it in <code>focused</code> mode on a clean branch.</p>
+</section>
+
+<section class="scenario" id="s2">
+  <p class="num">Scenario 2</p>
+  <h3>Assessing the whole project</h3>
+  <p>Nine months of fast delivery have left the code brittle. You need an honest picture without touching production code.</p>
+  <div class="meta-row">
+    <span class="chip skill">code-review-and-quality</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip mode">Assessment</span>
+  </div>
+  <p>Pin the SHA, gather objective metrics first (type-check, lint, audit, coverage, file-size hotspots), then fan out the personas <em>in parallel</em> and merge their reports in your own session. Personas never call each other (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a>). Rank security and data integrity above maintainability.</p>
+  <table>
+    <thead><tr><th>Weak finding</th><th>Strong finding</th></tr></thead>
+    <tbody><tr><td>"Auth seems weak."</td><td><code>F-01 · Critical · src/routes/api/books/+server.ts:42</code> uses the service-role key without checking <code>locals.user.role</code>.</td></tr></tbody>
+  </table>
+  <p class="mistake">Auto-fixing during the assessment. An assessment stays read-only until a human decides which findings become Issues.</p>
+</section>
+
+<section class="scenario" id="s3">
+  <p class="num">Scenario 3</p>
+  <h3>Replacing Obsidian with Markdown + GitHub Issues</h3>
+  <p>Each kind of information gets exactly <strong>one</strong> home. Two homes always drift apart.</p>
+  <div class="meta-row">
+    <span class="chip skill">documentation-and-adrs</span>
+    <span class="chip skill">context-engineering</span>
+    <span class="chip mode">onboarding</span>
+  </div>
+  <table>
+    <thead><tr><th>Information</th><th>Single source of truth</th></tr></thead>
+    <tbody>
+      <tr><td>Task state (open, blocked, done)</td><td><strong>GitHub Issues</strong>, closed by PRs with <code>Closes #42</code> (<a href="https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue">GitHub docs</a>)</td></tr>
+      <tr><td>Specs, architecture, glossary</td><td>Repo Markdown (<code>docs/specs/</code>, <code>.engineering/</code>)</td></tr>
+      <tr><td>Decisions (why X over Y)</td><td>ADRs: <code>DEC-*</code> or <code>docs/adr/</code></td></tr>
+      <tr><td>Evidence (it works on HEAD)</td><td>PR body + CI + <code>CHG-*</code></td></tr>
+    </tbody>
+  </table>
+  <p>Obsidian stays an optional viewer. Gitignore <code>.obsidian/workspace*</code>, and don't rely on Dataview queries that GitHub and agents can't read.</p>
+</section>
+
+<section class="scenario" id="s4">
+  <p class="num">Scenario 4</p>
+  <h3>When docs and code disagree</h3>
+  <p>The docs say "caching uses Redis". The code has no Redis anywhere.</p>
+  <div class="meta-row">
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip skill">documentation-and-adrs</span>
+    <span class="chip mode">focused</span>
+  </div>
+  <ol class="flow" aria-label="Conflict resolution">
+    <li>Verify in code + <code>git log -S</code></li>
+    <li>Check ADRs for intent</li>
+    <li>Stale doc or drift?</li>
+    <li class="stop">Ask the human</li>
+    <li>Supersede in place</li>
+  </ol>
+  <p>Mark the old ADR <code>status: superseded</code> with a <code>superseded_by</code> link, and keep it. Deleting it loses the reasoning, and someone will propose Redis again next quarter. That's the idea behind Nygard's original <a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions">ADR write-up</a>: decisions stay readable after they're replaced.</p>
+  <p class="mistake">Assuming the code always wins. If the ADR is about security (for example, "uploads are virus-scanned"), missing code may be a <em>regression</em>, not a stale doc. Escalate it.</p>
+</section>
+
+<section class="scenario" id="s5">
+  <p class="num">Scenario 5</p>
+  <h3>Working across Claude Code and Antigravity</h3>
+  <p>Claude Code reads <code>CLAUDE.md</code>; Antigravity reads <code>AGENTS.md</code>. Keep both files thin and point them at the same shared Markdown.</p>
+  <div class="meta-row">
+    <span class="chip skill">context-engineering</span>
+    <span class="chip skill">git-workflow-and-versioning</span>
+    <span class="chip mode">focused or full</span>
+  </div>
+  <ul>
+    <li><strong>Sequential</strong> until the contract (types, API shape, schema) is committed; <strong>parallel</strong> after that, on separate branches or <a href="https://git-scm.com/docs/git-worktree"><code>git worktree</code>s</a> with disjoint files.</li>
+    <li>Chat history doesn't carry over between tools; Git does. A handoff packet is: branch + pushed SHA, the frozen contract path, completed vs. remaining <code>AC-*</code>, and the exact verification commands.</li>
+    <li>Both tools face the same review bar: the same CI, the same invariants, the same evidence.</li>
+  </ul>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l1-q1" data-answer="B">
+    <p class="q"><span class="tag">Scenario 1</span>During onboarding you spot a one-line typo that causes the signup bug. What do you do?</p>
+    <ol class="opts">
+      <li>Fix and commit it inside the session</li>
+      <li>Record it, finish discovery, then fix separately</li>
+      <li>Rewrite the signup route in full mode</li>
+      <li>Run every audit persona on signup first</li>
+    </ol>
+    <div class="explain">Discovery stays read-only. Write the bug down with file/line evidence, finish the baseline, then fix it in <code>focused</code> mode on a clean branch with a regression test.</div>
+  </div>
+
+  <div class="quiz" data-id="l1-q2" data-answer="C">
+    <p class="q"><span class="tag">Scenario 2</span>Mid-assessment, you find an API key hardcoded in <code>src/lib/ai/client.ts</code>. What's your first move?</p>
+    <ol class="opts">
+      <li>Delete the line and force-push cleaned history</li>
+      <li>Leave it alone, the audit is read-only</li>
+      <li>Flag it Critical, ask owner to rotate</li>
+      <li>Move the key into an .env file</li>
+    </ol>
+    <div class="explain">The key is already exposed in Git history, so deleting it hides the problem without fixing it. Revoke or rotate it first (<a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository">GitHub's guide</a>). The cleanup then goes in its own <code>full</code> mode PR. "Read-only" doesn't mean staying silent.</div>
+  </div>
+
+  <div class="quiz" data-id="l1-q3" data-answer="A">
+    <p class="q"><span class="tag">Scenario 3</span>Where does live task status (In Progress, Blocked, Done) belong?</p>
+    <ol class="opts">
+      <li>In GitHub Issues, linked to the spec</li>
+      <li>In a TASKS.md file beside the spec</li>
+      <li>As checkboxes in ARCHITECTURE.md so agents see</li>
+      <li>In both Issues and Markdown, synced weekly</li>
+    </ol>
+    <div class="explain">One home per kind of information. Markdown holds durable specs and decisions; Issues hold live state. A second tracker diverges within days.</div>
+  </div>
+
+  <div class="quiz" data-id="l1-q4" data-answer="D">
+    <p class="q"><span class="tag">Scenario 4</span>An ADR says every upload is virus-scanned, but the upload handler has no scan. What do you do?</p>
+    <ol class="opts">
+      <li>Mark the ADR superseded to match code</li>
+      <li>Delete the ADR, since code is truth</li>
+      <li>Add a scanning library without asking anyone</li>
+      <li>Check infra for scanning, then escalate it</li>
+    </ol>
+    <div class="explain">Scanning may happen at the infrastructure layer, or it may have been dropped by accident. A security ADR without matching code is a possible regression: verify, then ask the owner.</div>
+  </div>
+
+  <div class="quiz" data-id="l1-q5" data-answer="A,C">
+    <p class="q"><span class="tag">Scenario 5</span>Claude Code adds a <code>difficulty_level</code> column and API field; Antigravity builds the UI filter. Which practices are right?</p>
+    <ol class="opts">
+      <li>Commit the shared contract before splitting work</li>
+      <li>Share one working directory to save setup</li>
+      <li>Put each agent on its own branch</li>
+      <li>Hand off by pasting the chat transcript</li>
+    </ol>
+    <div class="explain">Freeze the contract first (about 10 lines, 5 minutes), then work in parallel on disjoint branches. A shared working directory lets the agents overwrite each other's work, and transcripts are full of dead ends. Hand off a SHA and the remaining AC instead.</div>
+  </div>
+
+  <div class="quiz" data-id="l1-q6" data-answer="B">
+    <p class="q"><span class="tag">Mixed</span>You're asked for a project-wide architecture and security review. Which mode?</p>
+    <ol class="opts">
+      <li><code>focused</code></li>
+      <li><code>Assessment</code></li>
+      <li><code>onboarding</code></li>
+      <li><code>full</code></li>
+    </ol>
+    <div class="explain"><code>Assessment</code> is the playbook's read-only diagnostic. <code>full</code> and <code>focused</code> are for <em>changing</em> code, which only starts after a human approves specific findings. <code>onboarding</code> proposes repo foundations; it doesn't grade the code.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l1-d1">
+    <div class="prompt">A developer wants to keep a "Completed tasks" checkbox list in <code>docs/architecture.md</code>, so agents can see what's done without running <code>gh issue list</code>. Do you allow it? Why or why not?</div>
+    <div class="expert">
+      <p><strong>Reject it.</strong> <code>ARCHITECTURE.md</code> describes current, verified system boundaries and changes only when the structure changes. Task state lives in GitHub Issues.</p>
+      <p><strong>Alternative considered:</strong> syncing the checklist with a GitHub Action. That's fragile automation with no real benefit.</p>
+      <p><strong>Trade-off:</strong> agents run <code>gh issue list</code>, which is cheap and always accurate, and the architecture doc stays free of merge conflicts.</p>
+      <p><strong>Verify:</strong> <code>ARCHITECTURE.md</code> has no task checkboxes, and every active Issue links to its spec or ADR.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/context-engineering/SKILL.md"><code>context-engineering/SKILL.md</code></a>. This is the skill behind every step in this lesson.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 1–5</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md"><code>docs/agents.md</code></a>: skills vs. personas vs. commands, and the fan-out rule.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/antigravity-setup.md"><code>docs/antigravity-setup.md</code></a>: how Antigravity installs and invokes the skills.</li>
+  <li>Reference: <a href="../reference/knowledge-architecture.html">where knowledge lives</a> · <a href="../reference/decision-tree.html">decision tree</a> · <a href="../reference/glossary.html">glossary</a></li>
+</ul>
+
+<p class="ask">Stuck on something, or want to try this on a real repo? Ask in the chat. For example: "walk me through onboarding my LMS repo using lesson 1."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="../index.html">← Course home</a>
+  <a href="0002-define-and-plan.html">Lesson 2 · Define and plan →</a>
+</nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final assessment — Engineering Playbook</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/course.js" defer></script>
+</head>
+<body data-page="assessment">
+<nav class="topbar" aria-label="Course">
+  <a href="index.html">Course</a>
+  <a href="lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="reference/decision-tree.html">Reference</a>
+  <a href="assessment.html" aria-current="page">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Final assessment · All six lessons</p>
+<h1>Final assessment</h1>
+<p class="lede">Twenty questions and one practical challenge. Answer from memory: the questions mix all six lessons on purpose, because switching between topics (interleaving) is what makes them stick.</p>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Twenty questions</h2>
+    <span class="score"></span>
+  </div>
+  <p>Each question is worth 5 points (100 total). Two ask you to select all that apply.</p>
+
+  <div class="quiz" data-id="fa-q1" data-answer="B">
+    <p class="q"><span class="tag">Q1 · Onboarding · Lesson 1</span>You join an unfamiliar SvelteKit + Supabase repo and notice a one-line typo in <code>src/routes/signup/+page.server.ts</code> while reading files during onboarding. What is the best action?</p>
+    <ol class="opts">
+      <li>Fix and commit the typo now to save some time</li>
+      <li>Finish read-only discovery, record the bug, then fix in <code>focused</code></li>
+      <li>Rewrite the whole signup route in <code>full</code> mode right away</li>
+      <li>Run all five audit personas on signup before reading manifests</li>
+    </ol>
+    <div class="explain">Finishing read-only discovery establishes a clean baseline and uncovers auth/test conventions before any code changes occur. <em>Why the others are wrong:</em> A mixes blind edits with discovery; C over-scopes before understanding the repo; D runs audits before basic manifest/instruction discovery.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q2" data-answer="B">
+    <p class="q"><span class="tag">Q2 · Assessment boundaries · Lesson 1</span>True or false: during a project-wide architectural and security assessment (<code>Assessment</code> mode), an AI agent should automatically fix any Critical security bugs it finds so they do not linger in the repository.</p>
+    <ol class="opts">
+      <li>True</li>
+      <li>False</li>
+    </ol>
+    <div class="explain">False. Assessments must stay strictly read-only so humans can triage and approve fixes separately. Auto-fixing during an audit produces unreviewed, high-risk diffs and blurs assessment with implementation.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q3" data-answer="C">
+    <p class="q"><span class="tag">Q3 · Source of truth · Lesson 1</span>Your team moves from a heavy Obsidian workflow to repository Markdown + GitHub Issues. Where should live task status (Open, In Progress, Blocked, Done) live?</p>
+    <ol class="opts">
+      <li>As checkboxes in <code>ARCHITECTURE.md</code>, so agents skip the GitHub CLI</li>
+      <li>In GitHub Issues and a <code>TASKS.md</code>, synced by hand weekly</li>
+      <li>Only in GitHub Issues; Markdown keeps specs, ADRs, and evidence</li>
+      <li>In <code>.obsidian/workspace.json</code>, so that the Obsidian graph view updates itself</li>
+    </ol>
+    <div class="explain">GitHub Issues are the single source of truth for live task state; Markdown holds durable specs, ADRs, invariants, and evidence. <em>Why the others are wrong:</em> A and B create competing, drifting task trackers; D is personal Obsidian UI state that must be gitignored.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q4" data-answer="D">
+    <p class="q"><span class="tag">Q4 · Conflicting docs · Lesson 1</span><code>docs/architecture.md</code> says "All uploaded PDFs are virus-scanned before storage," backed by <code>DEC-005</code>, but the current upload route has no virus scan. What should the agent do?</p>
+    <ol class="opts">
+      <li>Delete <code>DEC-005</code> because the code is always the final truth</li>
+      <li>Mark <code>DEC-005</code> superseded now and delete the virus-scan sentence too</li>
+      <li>Add ClamAV to <code>package.json</code> and commit a scanner without asking</li>
+      <li>Stop, check infra for scanning, escalate as a possible regression</li>
+    </ol>
+    <div class="explain">Never assume code silently overrides a security ADR. Verify whether scanning lives in external infrastructure, and escalate to the human owner as a potential security regression. <em>Why the others are wrong:</em> A and B erase or rubber-stamp a possible compliance breach; C installs unapproved runtime dependencies.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q5" data-answer="A,C,D">
+    <p class="q"><span class="tag">Q5 · Multi-tool coordination · Lesson 1</span>Which practices prevent conflicts when you use both Claude Code and Google Antigravity on the same repository?</p>
+    <ol class="opts">
+      <li>Keep shared knowledge in neutral Markdown; keep pointer files thin</li>
+      <li>Run both agents together in one directory on shared files</li>
+      <li>Freeze contracts first, then work in parallel on separate branches</li>
+      <li>Hand off with commit SHA, contract paths, and remaining AC</li>
+    </ol>
+    <div class="explain">Shared tool-neutral Markdown, frozen contracts on separate branches with disjoint file ownership, and structured commit-pinned handoffs (via the GitHub Issue or <code>CHG-*</code>) prevent conflicts. <em>Why B is wrong:</em> concurrent edits in the same working tree overwrite uncommitted changes and corrupt Git state.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q6" data-answer="B">
+    <p class="q"><span class="tag">Q6 · Workflow selection · Lesson 2</span>A stakeholder says: "I want students to ask questions about their textbooks and get helpful AI answers." Which skill sequence should run first?</p>
+    <ol class="opts">
+      <li><code>incremental-implementation</code> → <code>frontend-ui-engineering</code> → <code>shipping-and-launch</code></li>
+      <li><code>interview-me</code> → <code>idea-refine</code> → <code>spec-driven-development</code></li>
+      <li><code>code-simplification</code> → <code>code-review-and-quality</code> → <code>deprecation-and-migration</code></li>
+      <li><code>debugging-and-error-recovery</code> → <code>observability-and-instrumentation</code> → <code>test-driven-development</code></li>
+    </ol>
+    <div class="explain">Vague product ideas start with <code>interview-me</code> → <code>idea-refine</code> → <code>spec-driven-development</code> to resolve ambiguity and define testable AC before planning or coding. <em>Why the others are wrong:</em> A jumps straight to building; C is refactoring/review; D is bug investigation.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q7" data-answer="D">
+    <p class="q"><span class="tag">Q7 · PR sizing and planning · Lesson 2</span>Why does the playbook treat ~100-line PR slices as a planning heuristic rather than a rigid law?</p>
+    <ol class="opts">
+      <li>Because GitHub rejects any pull request that is larger than 100 lines</li>
+      <li>Because AI agents cannot generate more than 100 lines in one turn</li>
+      <li>Because horizontal slices, all DB then all API, always fit 100 lines</li>
+      <li>Because each PR must stay reviewable and be a green, coherent slice</li>
+    </ol>
+    <div class="explain">~100 lines is a reviewability target, so PRs are easy to reason about and roll back, while every PR must still compile, pass tests, and be a coherent vertical slice. <em>Why the others are wrong:</em> A and B are false; C describes horizontal silos, which the playbook warns against.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q8" data-answer="B">
+    <p class="q"><span class="tag">Q8 · Architecture · Lesson 2</span>True or false: when a monolith develops high coupling and scattered business logic, migrating immediately to microservices is the fastest and safest way to restore clean module boundaries.</p>
+    <ol class="opts">
+      <li>True</li>
+      <li>False</li>
+    </ol>
+    <div class="explain">False. Microservices do not fix poor module boundaries; they convert in-process coupling into distributed network failures and operational overhead. Establish clean boundaries in a modular monolith first, extracting isolated workloads (like heavy OCR workers) only when scaling or runtime genuinely demands it.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q9" data-answer="C">
+    <p class="q"><span class="tag">Q9 · Database and RLS · Lesson 3</span>In a Supabase PostgreSQL student subscription system, why is checking <code>if (!user.isSubscribed) goto('/pay')</code> in SvelteKit insufficient for authorization?</p>
+    <ol class="opts">
+      <li>SvelteKit 5 runes do not support <code>if</code> statements in <code>+page.svelte</code></li>
+      <li>PostgreSQL cannot store a boolean flag on a subscription row</li>
+      <li>Clients hold the anon key and JWT; RLS enforces access</li>
+      <li>Tailwind CSS v4 strips client-side route guards in production builds</li>
+    </ol>
+    <div class="explain">The Supabase anon key is public and clients hold their JWT, so anyone can bypass frontend navigation and query or mutate PostgREST directly. Frontend redirects are purely UX; real authorization is enforced by PostgreSQL RLS and server-side checks. <em>Why the others are wrong:</em> A, B, and D are technically false.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q10" data-answer="A">
+    <p class="q"><span class="tag">Q10 · Shared API contract · Lesson 3</span>Your Node.js backend serves a SvelteKit web app and a Capacitor mobile app installed on student phones. You need to rename <code>coverUrl</code> to <code>coverImageUrl</code> in <code>GET /api/books/:id</code>. What is the safest strategy?</p>
+    <ol class="opts">
+      <li>Expand and contract: add <code>coverImageUrl</code>, keep <code>coverUrl</code>, migrate, remove later</li>
+      <li>Rename it in one PR; tell mobile users in Slack</li>
+      <li>Return <code>null</code> for <code>coverUrl</code> now so mobile users notice it</li>
+      <li>Duplicate the backend on a second port, skipping contract tests</li>
+    </ol>
+    <div class="explain">Expand-and-Contract keeps installed Capacitor binaries working while web and mobile migrate, protected by dual-version contract tests and a tracked sunset Issue; <code>coverUrl</code> is removed in a later PR once legacy traffic drops. <em>Why the others are wrong:</em> B and C break live mobile users; D duplicates infrastructure needlessly.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q11" data-answer="B">
+    <p class="q"><span class="tag">Q11 · Mistake identification · Lesson 4</span>An AI assistant intermittently truncates answers. Without checking server logs or reproducing the bug, an agent doubles <code>max_tokens</code> from 512 to 1024, runs zero new tests, and opens a PR claiming "Fixed truncation." Which mistake was made?</p>
+    <ol class="opts">
+      <li>Using <code>focused</code> mode when the task should have used <code>onboarding</code> mode</li>
+      <li>Patching a guess without root cause, logs, or a regression test</li>
+      <li>Not rewriting the streaming backend as its own separate microservice first</li>
+      <li>Updating <code>GLOSSARY.md</code> before it had first checked <code>package.json</code> for the stack</li>
+    </ol>
+    <div class="explain">Changing <code>max_tokens</code> without log evidence or a failing reproduction test patches a guess instead of proving and fixing the root cause. <em>Why the others are wrong:</em> A, C, and D misdiagnose the actual failure.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q12" data-answer="B,C">
+    <p class="q"><span class="tag">Q12 · Library evaluation · Lesson 4</span>You evaluate three scanned-PDF OCR libraries with <code>source-driven-development</code>. Which two practices are essential?</p>
+    <ol class="opts">
+      <li>Pick the library with the most GitHub stars to save research time</li>
+      <li>Check APIs, languages, and licenses like MIT vs. AGPL in official docs</li>
+      <li>Run a bounded throwaway PoC on real scanned pages; record an ADR</li>
+      <li>Commit all three PoC libraries into <code>src/</code> so users can switch them</li>
+    </ol>
+    <div class="explain"><code>source-driven-development</code> requires verifying live official docs and licenses (e.g., MIT vs. AGPL), and a bounded throwaway PoC on real sample data grounds the ADR in evidence. <em>Why the others are wrong:</em> A relies on popularity instead of requirements; D pollutes production code with throwaway experiments.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q13" data-answer="D">
+    <p class="q"><span class="tag">Q13 · Safe refactoring · Lesson 4</span>You must refactor an untested 1,000-line <code>course-access.ts</code> module without changing behavior. While reading it, you spot a subtle timezone bug. What is the correct sequence?</p>
+    <ol class="opts">
+      <li>Fix the timezone bug and rewrite the module together in one PR</li>
+      <li>Delete the weird branches first, then write unit tests for new code</li>
+      <li>Skip the tests and trust <code>code-simplification</code> to guarantee there is no drift</li>
+      <li>Pin behavior with tests, refactor in PR #2, log timezone bug separately</li>
+    </ol>
+    <div class="explain">Pinning existing behavior with characterization tests first guarantees the refactor is truly behavior-preserving; the refactor PR passes those tests unmodified. Separating the timezone bug into its own Issue/PR keeps diffs reviewable and confirms whether the edge case was intentional. <em>Why the others are wrong:</em> A mixes refactor and behavior change; B and C refactor blindfolded.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q14" data-answer="C">
+    <p class="q"><span class="tag">Q14 · Persona orchestration · Lesson 1</span>Under the repository's persona rules (<code>docs/agents.md</code>), which orchestration pattern is valid?</p>
+    <ol class="opts">
+      <li>A meta-orchestrator persona calls <code>code-reviewer</code> and then <code>security-auditor</code> strictly in turn</li>
+      <li><code>security-auditor</code> calls <code>test-engineer</code> by itself whenever it finds a new vulnerability</li>
+      <li>The user or <code>/ship</code> fans out personas in parallel, then merges</li>
+      <li>Merge all five specialist roles into one single super-auditor persona prompt</li>
+    </ol>
+    <div class="explain">The user or a slash command is the orchestrator. Parallel fan-out of independent personas with a merge step in the coordinator session is the only endorsed multi-persona pattern (<code>docs/agents.md</code>). <em>Why the others are wrong:</em> A and B violate "personas never invoke personas"; D violates "1 persona = 1 role."</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q15" data-answer="B">
+    <p class="q"><span class="tag">Q15 · Invariants · Lesson 5</span>True or false: once an AI agent proposes a deterministic check for a new engineering invariant (<code>INV-007</code>), it should immediately activate it as a blocking CI gate (<code>Active</code>) on the same PR, so future violations are prevented right away.</p>
+    <ol class="opts">
+      <li>True</li>
+      <li>False</li>
+    </ol>
+    <div class="explain">False. Invariants progress through <code>Proposed → Shadow → Active</code>: measure false positives in non-blocking <code>Shadow</code> mode, and get explicit approval from the human Rule Owner before the check becomes a blocking <code>Active</code> gate.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q16" data-answer="A">
+    <p class="q"><span class="tag">Q16 · Anti-Slop lifecycle · Lesson 5</span>During Step 2 (<code>Argue</code>) of a security-sensitive invitation feature, the Challenger surfaces a genuine security/product policy ambiguity: can an invite link be accepted by a different email address? What is the correct outcome?</p>
+    <ol class="opts">
+      <li>Log it as Human Decision Required; raise a <code>human-review-required</code> <code>DEC-*</code></li>
+      <li>The Author quietly picks the most convenient option, marked Accepted</li>
+      <li>Skip Step 5 Debate because Argue has already discussed it</li>
+      <li>Defer it indefinitely with no named owner or follow-up Issue</li>
+    </ol>
+    <div class="explain">Agents never silently settle security or product policy trade-offs. Record the disagreement in the <code>CHG-*</code> Argue Log as <code>Human Decision Required</code> and escalate it in <code>DEC-*</code> (<code>status: human-review-required</code>) for explicit human sign-off. <em>Why the others are wrong:</em> B creates silent Context Debt; C drops durable decision tracking; D creates ownerless risk.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q17" data-answer="B">
+    <p class="q"><span class="tag">Q17 · Architectural conflict · Lesson 6</span>Midway through implementing offline book caching, an agent finds that <code>DEC-008</code> forbids persistent client-side caching for DRM compliance. The author of <code>DEC-008</code> left the company a year ago. What should the agent do?</p>
+    <ol class="opts">
+      <li>Ignore <code>DEC-008</code>, because its original author no longer works here</li>
+      <li>Stop, verify <code>DEC-008</code>, offer options to the owner, then wait</li>
+      <li>Delete <code>DEC-008</code> from Git and quietly build the IndexedDB caching</li>
+      <li>Move <code>DEC-008</code> into <code>99-ARCHIVE/</code> unchanged and carry on with caching</li>
+    </ol>
+    <div class="explain">Decisions belong to the repository and organization, not a departed employee. Stop, verify <code>DEC-008</code> and related invariants, present 2–3 concrete alternatives with trade-offs to the current human owner, and supersede <code>DEC-008</code> in place only after approval. <em>Why the others are wrong:</em> A and C cause silent DRM/legal violations; D breaks GitHub links and bypasses approval.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q18" data-answer="C">
+    <p class="q"><span class="tag">Q18 · Obsidian and GitHub compatibility · Lesson 1</span>In the <code>.engineering/</code> Markdown vault, how should cross-references and superseded decisions be handled?</p>
+    <ol class="opts">
+      <li>Put <code>[[wikilinks]]</code> in PR bodies and move superseded <code>DEC-*</code> files to <code>99-ARCHIVE/</code></li>
+      <li>List every <code>CHG-*</code> in <code>INDEX.md</code> and commit <code>.obsidian/workspace.json</code> for a shared layout</li>
+      <li>Wikilinks in <code>.engineering/</code>, relative links in PRs, superseded <code>DEC-*</code> kept in place</li>
+      <li>Require every developer and agent to install Obsidian Dataview before reading decisions</li>
+    </ol>
+    <div class="explain">This keeps Obsidian graph links working inside <code>.engineering/</code>, links clickable in GitHub PRs, and <code>DEC-*</code> history intact (<code>status: superseded</code> + <code>superseded_by</code>) without broken paths. Also never list every <code>CHG-*</code> in <code>INDEX.md</code>, which keeps it free of per-PR merge conflicts. <em>Why the others are wrong:</em> A breaks GitHub rendering and links; B creates constant merge conflicts; D introduces plugin lock-in.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q19" data-answer="D">
+    <p class="q"><span class="tag">Q19 · Tool-specific accuracy · Lesson 1</span>According to <code>docs/antigravity-setup.md</code>, what should you do in affected Antigravity (<code>agy</code> 1.1.x) releases when legacy TOML wrappers like <code>/build</code> or <code>/ship</code> return "No matches"?</p>
+    <ol class="opts">
+      <li>Add YAML frontmatter (<code>---</code>) to <code>commands/*.toml</code> to force the conversion</li>
+      <li>Keep reinstalling <code>agy</code> repeatedly until the <code>/build</code> wrapper finally reappears</li>
+      <li>Copy the agent-skills root <code>CLAUDE.md</code> into your own application repository</li>
+      <li>Invoke <code>/agent-skills:&lt;skill-name&gt;</code> directly and pick the personas explicitly from <code>/agents</code></li>
+    </ol>
+    <div class="explain">Per <code>docs/antigravity-setup.md</code>, invoke <code>/agent-skills:&lt;skill-name&gt;</code> directly and select personas from <code>/agents</code>. <em>Why the others are wrong:</em> A breaks strict TOML parsing; B does not fix the importer bug; C copies repo-scoped contributor rules into an app repo.</div>
+  </div>
+
+  <div class="quiz" data-id="fa-q20" data-answer="A">
+    <p class="q"><span class="tag">Q20 · Release readiness · Lesson 6</span>You are 4 days from launch, 2 days after hard feature freeze. A stakeholder asks for a "20-minute Dark Mode toggle" on the student dashboard. What is the right engineering decision?</p>
+    <ol class="opts">
+      <li>Defer it to a <code>v1.1</code> Issue and protect the frozen <code>v1.0</code> scope</li>
+      <li>Build it now, since a Tailwind CSS change can never cause regressions</li>
+      <li>Merge it straight to <code>main</code> and skip <code>accessibility-auditor</code> and all browser tests</li>
+      <li>Push the whole release back two weeks and rebuild the theming system</li>
+    </ol>
+    <div class="explain">Log a GitHub Issue in the <code>v1.1 Post-Launch</code> milestone. Protecting the freeze prevents last-minute WCAG contrast and visual regressions, keeps the completed WCAG 2.2 AA / visual QA sign-off valid, and still captures the request. <em>Why the others are wrong:</em> B and C risk launch-day regressions; D overreacts to a non-critical feature.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <h3>Scoring rubric</h3>
+  <p>Each question is worth 5 points. Multiply your correct answers by 5.</p>
+  <table>
+    <thead><tr><th>Score</th><th>Level</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td><strong>90–100</strong> (18–20 correct)</td><td><strong>Principal Practitioner</strong></td><td>Ready to lead multi-agent, Anti-Slop workflows across Claude Code and Antigravity, triage releases, and enforce invariants safely.</td></tr>
+      <tr><td><strong>75–89</strong> (15–17 correct)</td><td><strong>Solid Operator</strong></td><td>Strong grasp of core workflows. Review missed questions (especially RLS, ADR superseding, or persona boundaries) before running high-risk <code>full</code> mode tasks.</td></tr>
+      <tr><td><strong>60–74</strong> (12–14 correct)</td><td><strong>Developing</strong></td><td>Understands the basics but still risks common traps: mixing refactors with bugfixes, skipping <code>Shadow</code> mode, or duplicating task state. Re-study the relevant scenarios.</td></tr>
+      <tr><td><strong>Below 60</strong> (fewer than 12)</td><td><strong>Foundation Needed</strong></td><td>Re-read Scenarios 1, 5, 9, 15, 16, and 17 (Lessons <a href="lessons/0001-orient-before-you-change.html">1</a>, <a href="lessons/0003-change-shared-contracts.html">3</a>, <a href="lessons/0005-quality-gates-and-anti-slop.html">5</a>) and the <a href="reference/decision-tree.html">reference pages</a> before applying the workflow to production code.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<hr>
+
+<h2>Final practical challenge</h2>
+<p>Your LMS has been live for 3 months on SvelteKit 5 + Node.js + Supabase PostgreSQL + Capacitor mobile. A school district signs a major contract that requires a new <strong>"Teacher Graded Assignments with AI Rubric Hints"</strong> feature within 3 weeks:</p>
+<ul>
+  <li>Teachers create assignments linked to textbook chapters and upload rubric PDFs.</li>
+  <li>Students submit answers (web + Capacitor mobile) and can request 1 AI rubric hint per assignment before final submission.</li>
+  <li>Teachers review submissions and assign grades. Students must <strong>never</strong> see other students' submissions or unpublished grades.</li>
+</ul>
+<p>During your first repo inspection you find:</p>
+<ol>
+  <li><code>DEC-012</code> says: "AI endpoints are strictly read-only and may only query indexed Textbooks, never user-uploaded files."</li>
+  <li><code>src/routes/api/submissions/+server.ts</code> already exists: an unused 400-line prototype with zero tests.</li>
+  <li>You have both Claude Code and Google Antigravity available.</li>
+</ol>
+<p>Work through the nine parts in four blocks. Write your answer before you reveal the expert's.</p>
+
+<div class="decide" data-id="fa-d1">
+  <div class="prompt"><strong>Parts 1–2 · Assess and choose the workflow.</strong> What are the immediate risks, conflicts, and unknowns? Which phases run first, in what order, and what must <em>not</em> happen yet?</div>
+  <div class="expert">
+    <p><strong>1. Assessment.</strong></p>
+    <ul>
+      <li><strong>Hard ADR conflict:</strong> uploading rubric PDFs for AI hints directly conflicts with <code>DEC-012</code> (read-only textbook corpus only). It introduces prompt-injection and tenant-isolation risks on user-uploaded PDFs.</li>
+      <li><strong>High-stakes security surface:</strong> multi-role authorization (Teacher vs. Student), cross-student privacy, and unpublished grade secrecy.</li>
+      <li><strong>Legacy hazard:</strong> the unused, untested 400-line <code>submissions/+server.ts</code> prototype must be audited and decided (keep vs. delete) before anyone builds on it.</li>
+      <li><strong>Multi-client impact:</strong> both SvelteKit web and Capacitor mobile submit answers, so offline behavior and contract compatibility matter.</li>
+    </ul>
+    <p><strong>2. Workflow.</strong></p>
+    <ol class="flow" aria-label="Challenge workflow">
+      <li>0 Discover</li>
+      <li class="stop">Stop on conflict</li>
+      <li>1 Define + debate ADR</li>
+      <li>2 Plan</li>
+      <li>3 Build &amp; Prove</li>
+      <li>4 Review &amp; Ship</li>
+    </ol>
+    <ul>
+      <li><strong>Phase 0:</strong> read <code>.engineering/INDEX.md</code>, <code>GLOSSARY.md</code>, <code>CODING_STANDARDS.md</code>, <code>DEC-012</code>, and <code>invariants/registry.md</code>. Inspect the prototype read-only. <strong>No production code yet.</strong></li>
+      <li><strong>Phase 1:</strong> <code>interview-me</code> → <code>idea-refine</code> → <code>spec-driven-development</code>, and surface the <code>DEC-012</code> conflict with options (e.g., teacher-authored rubrics scoped per course, with strict sanitization and prompt-injection guardrails, superseding <code>DEC-012</code> in place).</li>
+      <li><strong>Phase 2:</strong> turn the approved spec into an Epic + ordered vertical-slice Issues with frozen contracts.</li>
+      <li><strong>Phase 3:</strong> TDD + incremental PRs; <code>Prove</code> on clean <code>HEAD</code> with RLS tests, API probes, and browser/mobile evidence.</li>
+      <li><strong>Phase 4:</strong> parallel persona fan-out (<code>code-reviewer</code>, <code>security-auditor</code>, <code>test-engineer</code>, plus <code>accessibility-auditor</code>) and human release sign-off.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="decide" data-id="fa-d2">
+  <div class="prompt"><strong>Parts 3–4 · Skills, personas, and mode.</strong> Which skills and personas are essential, optional, or unnecessary? Which Anti-Slop mode(s) apply, and why?</div>
+  <div class="expert">
+    <p><strong>3. Skills and personas.</strong></p>
+    <ul>
+      <li><strong>Essential skills:</strong> <code>interview-me</code>, <code>idea-refine</code>, <code>spec-driven-development</code>, <code>planning-and-task-breakdown</code>, <code>api-and-interface-design</code>, <code>documentation-and-adrs</code>, <code>doubt-driven-development</code>, <code>incremental-implementation</code>, <code>test-driven-development</code>, <code>security-and-hardening</code>, <code>frontend-ui-engineering</code>, <code>browser-testing-with-devtools</code>, <code>anti-slop-engineering</code>, <code>git-workflow-and-versioning</code>, <code>shipping-and-launch</code>.</li>
+      <li><strong>Optional / scoped:</strong> <code>capacitor-mobile</code> (mobile submission slice), <code>accessibility-engineering</code> (grading/submission UI), <code>observability-and-instrumentation</code> (AI hint latency/quota logs).</li>
+      <li><strong>Unnecessary:</strong> <code>performance-optimization</code> (unless an audit flags bottlenecks), <code>deprecation-and-migration</code> (new endpoints, unless they replace active ones).</li>
+      <li><strong>Essential personas:</strong> <code>security-auditor</code> (RLS, unpublished grade isolation, prompt injection on uploaded rubrics), <code>code-reviewer</code>, <code>test-engineer</code> (negative auth and 1-hint limit tests). <strong>Optional:</strong> <code>accessibility-auditor</code> (teacher grading table, student submission form).</li>
+    </ul>
+    <p><strong>4. Mode.</strong></p>
+    <ul>
+      <li><code>full</code> for the Epic and every schema/RLS/AI/auth slice: high security, multi-layer, ADR conflict. These are one-way doors or reach beyond one module, so Merge Danger forces <code>full</code> regardless of size.</li>
+      <li><code>focused</code> only for isolated follow-up polish, or deleting the prototype once confirmed dead: no <code>CHG-*</code>/<code>DEC-*</code> boilerplate; a compact PR body with Intent, Evidence on <code>&lt;short-sha&gt;</code>, Merge Danger, and Decisions/Risks only if any.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="decide" data-id="fa-d3">
+  <div class="prompt"><strong>Parts 5–7 · Plan, artifacts, and verification.</strong> Outline the Epic, ordered vertical-slice Issues, dependencies, and parallel tracks. Which docs, ADRs, migrations, and Issues are needed? What concrete evidence proves completion across DB, API, AI, web, and mobile?</div>
+  <div class="expert">
+    <p><strong>5. Plan.</strong> Epic: <code>Teacher Graded Assignments + AI Rubric Hints V1</code>.</p>
+    <table>
+      <thead><tr><th>Issue</th><th>Track</th><th>Scope</th></tr></thead>
+      <tbody>
+        <tr><td><code>#301</code></td><td>Base, sequential</td><td>Resolve <code>DEC-012</code> → <code>DEC-NNN</code> (rubric PDF policy); decide the prototype's fate; freeze shared TS/Zod contracts + Supabase migration (<code>assignments</code>, <code>submissions</code>, <code>grades</code> + strict RLS).</td></tr>
+        <tr><td><code>#302</code></td><td>A · Backend</td><td>Teacher assignment + rubric upload/parsing endpoint (sanitized, course-scoped).</td></tr>
+        <tr><td><code>#303</code></td><td>A · Backend</td><td>Student submission + atomic 1-hint-per-assignment AI endpoint. Blocked by <code>#301</code>, <code>#302</code>.</td></tr>
+        <tr><td><code>#304</code></td><td>B · Web UI</td><td>SvelteKit 5 teacher grading dashboard + student submission/hint UI, against the frozen <code>#301</code> contract.</td></tr>
+        <tr><td><code>#305</code></td><td>C · Mobile</td><td>Capacitor submission + offline-safe retry handling, against the frozen <code>#301</code> contract.</td></tr>
+        <tr><td><code>#306</code></td><td>Merge gate</td><td>End-to-end integration tests, browser/mobile proof, parallel persona audit, Go/No-Go launch gate.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>6. Artifacts.</strong></p>
+    <ul>
+      <li>Approved spec <code>docs/specs/teacher-graded-assignments.md</code> + <code>GLOSSARY.md</code> updates (<em>Assignment</em>, <em>Rubric</em>, <em>Submission</em>, <em>Unpublished Grade</em>).</li>
+      <li>Superseding ADR <code>DEC-NNN-scoped-rubric-ai-access.md</code> + <code>status: superseded</code> in place on <code>DEC-012</code>.</li>
+      <li>Versioned Supabase migration + positive/negative RLS test suite.</li>
+      <li>GitHub Epic + Issues <code>#301</code>–<code>#306</code> (single source of truth for task status).</li>
+      <li><code>.engineering/changes/CHG-*.md</code> records + 7-section PR bodies with clickable relative links.</li>
+    </ul>
+    <p><strong>7. Verification (<code>Prove</code> on clean <code>HEAD</code>).</strong></p>
+    <ul>
+      <li><strong>DB/RLS:</strong> automated tests prove (a) Student A cannot <code>SELECT</code> Student B's submission (<code>0 rows</code>), (b) Student A cannot read <code>grades</code> where <code>published = false</code>, (c) a student cannot <code>UPDATE</code> their own grade.</li>
+      <li><strong>API/AI:</strong> concurrent hint requests return <code>200</code> once and <code>429</code>/<code>409</code> on the 2nd attempt; a prompt-injection fixture inside a rubric PDF cannot exfiltrate other courses' data.</li>
+      <li><strong>Web/mobile:</strong> before/after screenshots + DOM snapshot of the teacher grading and student submission flows (<code>0</code> console errors, keyboard navigable); a mobile viewport/Capacitor check, or an explicit <code>NOT RUN</code> with a concrete device follow-up.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="decide" data-id="fa-d4">
+  <div class="prompt"><strong>Parts 8–9 · Coordination and approvals.</strong> How do Claude Code and Antigravity split the work without colliding? Which decisions must a human sign off before implementation or launch?</div>
+  <div class="expert">
+    <p><strong>8. Agent coordination.</strong></p>
+    <ul>
+      <li><strong>Sequential first:</strong> one agent completes <code>#301</code> (ADR resolution + schema/RLS + frozen <code>src/lib/contracts/assignments.ts</code>) and posts a commit-pinned handoff on <code>#301</code>.</li>
+      <li><strong>Parallel after the freeze:</strong> Claude Code owns the backend/DB branches (<code>supabase/</code>, <code>src/lib/server/assignments/</code>, <code>src/routes/api/assignments/</code>); Antigravity owns frontend/UI and visual verification branches (<code>src/routes/assignments/</code>, <code>src/lib/components/assignments/</code>).</li>
+      <li><strong>Merge and review:</strong> every PR merges via GitHub with the same CI + <code>Prove</code> evidence; run the parallel persona fan-out before the <code>#306</code> release.</li>
+    </ul>
+    <p><strong>9. Required human approvals.</strong></p>
+    <ol>
+      <li>Explicit sign-off to supersede <code>DEC-012</code> (teacher-uploaded rubrics enter AI context, with defined sanitization and privacy boundaries).</li>
+      <li>Confirmation that the 400-line prototype <code>submissions/+server.ts</code> can be safely deleted.</li>
+      <li>Human + <code>security-auditor</code> sign-off on the Supabase migration and RLS policies <em>before</em> any production migration runs.</li>
+      <li>A product ruling on edge cases: can a student edit a submission after receiving an AI hint? What happens if a teacher updates a rubric after hints were generated?</li>
+    </ol>
+  </div>
+</div>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li>The original questions and challenge: <a href="../engineering-playbook-20-scenarios.md">playbook Part V</a>.</li>
+  <li>Reference: <a href="reference/decision-tree.html">decision tree</a> · <a href="reference/skills-personas.html">skills &amp; personas</a> · <a href="reference/knowledge-architecture.html">knowledge architecture</a> · <a href="reference/anti-slop.html">Anti-Slop</a> · <a href="reference/glossary.html">glossary</a></li>
+</ul>
+
+<p class="ask">Want your challenge answer graded? Paste it in the chat. For example: "grade my parts 5–7 against the expert solution."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="lessons/0006-systems-and-release.html">← Lesson 6 · Systems and release</a>
+  <a href="index.html">Course home →</a>
+</nav>
+</main>
+</body>
+</html>

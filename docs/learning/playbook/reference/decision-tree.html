@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Master workflow decision tree — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="ref-decision-tree">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="../lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="decision-tree.html" aria-current="page">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Reference</p>
+<h1>Master workflow decision tree</h1>
+<p class="lede">Route any incoming request to its first action, skills, personas, artifacts, and mode without guessing.</p>
+
+<p class="note">Read a row left to right. The mode column is the default. <strong>Merge Danger picks the final mode</strong>: a one-way door, or a blast radius beyond the changed module, always means <code>full</code> mode with a human merge decision, whatever the line count (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering/SKILL.md</a>). <code>Assessment</code> is the playbook's read-only diagnostic, not an <code>anti-slop-engineering</code> mode.</p>
+
+<div class="wide">
+<table>
+  <thead>
+    <tr><th>Situation</th><th>Initial action</th><th>Skills</th><th>Personas</th><th>Required artifacts</th><th>Mode</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>New idea</strong> (vague)</td>
+      <td>Interview the human to clarify constraints and scope</td>
+      <td><code>interview-me</code>, <code>idea-refine</code>, <code>spec-driven-development</code></td>
+      <td>None (optional <code>security-auditor</code> on the finished spec)</td>
+      <td>Approved spec (<code>docs/specs/*.md</code>), <code>GLOSSARY.md</code> updates</td>
+      <td>Pre-build Define</td>
+    </tr>
+    <tr>
+      <td><strong>New feature</strong> (approved spec)</td>
+      <td>Break into vertical slices and freeze interfaces</td>
+      <td><code>planning-and-task-breakdown</code>, <code>incremental-implementation</code>, <code>test-driven-development</code>, <code>anti-slop-engineering</code></td>
+      <td><code>code-reviewer</code>, <code>test-engineer</code> (+ <code>security-auditor</code> if auth/data)</td>
+      <td>Epic/Issues, <code>CHG-*</code>/<code>DEC-*</code> (if opted in), tests, 7-section PR</td>
+      <td><code>full</code></td>
+    </tr>
+    <tr>
+      <td><strong>Bug</strong></td>
+      <td>Gather logs and evidence; build a failing repro test</td>
+      <td><code>debugging-and-error-recovery</code>, <code>observability-and-instrumentation</code>, <code>test-driven-development</code>, <code>anti-slop-engineering</code></td>
+      <td>Optional <code>test-engineer</code></td>
+      <td>Failing→passing regression test; compact focused PR body (Intent, Evidence on <code>&lt;short-sha&gt;</code>, Merge Danger, Decisions/Risks only if any; no <code>CHG-*</code>)</td>
+      <td><code>focused</code></td>
+    </tr>
+    <tr>
+      <td><strong>Repository onboarding</strong></td>
+      <td>Read-only manifest, entry-point, and baseline discovery</td>
+      <td><code>context-engineering</code>, <code>anti-slop-engineering</code></td>
+      <td>None</td>
+      <td>Onboarding report, proposed opt-in <code>.engineering/</code> foundations</td>
+      <td><code>onboarding</code></td>
+    </tr>
+    <tr>
+      <td><strong>Project-wide assessment</strong></td>
+      <td>Pin the commit SHA; gather static and runtime metrics read-only</td>
+      <td><code>code-review-and-quality</code>, <code>security-and-hardening</code>, <code>performance-optimization</code>, <code>accessibility-engineering</code></td>
+      <td>Parallel fan-out: <code>code-reviewer</code>, <code>security-auditor</code>, <code>test-engineer</code> (+ <code>web-performance-auditor</code>, <code>accessibility-auditor</code>)</td>
+      <td>Pinned-SHA assessment report + prioritized roadmap (zero code edits)</td>
+      <td><code>Assessment</code></td>
+    </tr>
+    <tr>
+      <td><strong>Architecture improvement</strong></td>
+      <td>Map coupling; draft an ADR comparing options</td>
+      <td><code>documentation-and-adrs</code>, <code>api-and-interface-design</code>, <code>doubt-driven-development</code></td>
+      <td>Optional <code>code-reviewer</code></td>
+      <td>Coupling map, draft <code>DEC-*</code> (<code>human-review-required</code>), incremental Epic</td>
+      <td><code>Assessment</code> → <code>full</code> after approval</td>
+    </tr>
+    <tr>
+      <td><strong>Refactoring</strong></td>
+      <td>Pin existing behavior with characterization tests first</td>
+      <td><code>test-driven-development</code>, <code>code-simplification</code>, <code>doubt-driven-development</code>, <code>anti-slop-engineering</code></td>
+      <td><code>code-reviewer</code>, optional <code>test-engineer</code></td>
+      <td>PR #1 characterization tests; PR #2 pure behavior-preserving refactor</td>
+      <td><code>full</code> (high-stakes, multi-file) or <code>focused</code> (isolated)</td>
+    </tr>
+    <tr>
+      <td><strong>Database change</strong> (schema / RLS)</td>
+      <td>Design constraints + RLS + positive/negative local tests</td>
+      <td><code>spec-driven-development</code>, <code>security-and-hardening</code>, <code>test-driven-development</code>, <code>anti-slop-engineering</code></td>
+      <td><code>security-auditor</code> (essential), <code>test-engineer</code></td>
+      <td>Versioned migration SQL, RLS tests, <code>CHG-*</code> (if opted in), human approval before prod</td>
+      <td><code>full</code></td>
+    </tr>
+    <tr>
+      <td><strong>API change</strong> (shared contract)</td>
+      <td>Audit all web/mobile consumers; design Expand-and-Contract</td>
+      <td><code>api-and-interface-design</code>, <code>deprecation-and-migration</code>, <code>test-driven-development</code>, <code>anti-slop-engineering</code> (+ <code>capacitor-mobile</code>)</td>
+      <td><code>code-reviewer</code></td>
+      <td>Dual-version contract schema/tests, <code>DEC-*</code>, sunset Issue</td>
+      <td><code>full</code></td>
+    </tr>
+    <tr>
+      <td><strong>Security audit</strong></td>
+      <td>Pin SHA; inspect auth, RLS, secrets, input validation read-only</td>
+      <td><code>security-and-hardening</code></td>
+      <td><code>security-auditor</code></td>
+      <td>Cited vulnerability report (<code>file:line</code>), zero auto-edits</td>
+      <td><code>Assessment</code></td>
+    </tr>
+    <tr>
+      <td><strong>Performance audit</strong></td>
+      <td>Pin SHA/URL; measure CWV (LCP/INP/CLS), queries, bundles</td>
+      <td><code>performance-optimization</code>, <code>browser-testing-with-devtools</code></td>
+      <td><code>web-performance-auditor</code></td>
+      <td>Measured metrics and bottleneck report, zero auto-edits</td>
+      <td><code>Assessment</code></td>
+    </tr>
+    <tr>
+      <td><strong>Accessibility audit</strong></td>
+      <td>Pin SHA/URL; test keyboard, focus, ARIA, contrast (WCAG 2.2 AA)</td>
+      <td><code>accessibility-engineering</code>, <code>browser-testing-with-devtools</code></td>
+      <td><code>accessibility-auditor</code></td>
+      <td>WCAG violation report + DOM/URL citations, zero auto-edits</td>
+      <td><code>Assessment</code></td>
+    </tr>
+    <tr>
+      <td><strong>Documentation update</strong></td>
+      <td>Verify claims against code and Git; preserve superseded ADRs</td>
+      <td><code>documentation-and-adrs</code>, <code>doubt-driven-development</code>, <code>anti-slop-engineering</code></td>
+      <td>None</td>
+      <td>Updated docs + in-place <code>superseded</code> ADR lineage if needed</td>
+      <td><code>focused</code></td>
+    </tr>
+    <tr>
+      <td><strong>Release preparation</strong></td>
+      <td>Freeze scope, burn down P0s, run regression and a go/no-go gate</td>
+      <td><code>planning-and-task-breakdown</code>, <code>shipping-and-launch</code>, <code>observability-and-instrumentation</code>, <code>anti-slop-engineering</code></td>
+      <td>Parallel <code>/ship</code> fan-out (<code>code-reviewer</code>, <code>security-auditor</code>, <code>test-engineer</code>) + targeted a11y/perf re-checks</td>
+      <td>Frozen milestone, deferred <code>v1.1</code> Issues, tested rollback, Go/No-Go report</td>
+      <td><code>full</code> (P0s) / <code>focused</code> (P1s)</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">Used in lessons: <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a> (onboarding, assessment, docs) · <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a> (idea, feature, architecture) · <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a> (database, API) · <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a> (bug, refactor) · <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a> (audits) · <a href="../lessons/0006-systems-and-release.html">6 Release</a> (release)</p>
+
+<nav class="pager" aria-label="Reference pages">
+  <a href="../index.html">← Course home</a>
+  <a href="skills-personas.html">Skills &amp; personas</a>
+  <a href="knowledge-architecture.html">Knowledge</a>
+  <a href="anti-slop.html">Anti-Slop</a>
+  <a href="glossary.html">Glossary</a>
+</nav>
+</main>
+</body>
+</html>

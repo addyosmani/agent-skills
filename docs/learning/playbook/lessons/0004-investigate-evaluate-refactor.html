@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4 · Prove it before you change it — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0004">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html">1 Orient</a>
+  <a href="0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html" aria-current="page">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="0006-systems-and-release.html">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 4 of 6 · Scenarios 11, 13, 14</p>
+<h1>Prove it before you change it</h1>
+<p class="lede">A flaky bug, a new dependency, a 1,050-line module. Each one tempts an agent to start editing on a hunch. These three scenarios teach the same habit: build the evidence first, then make the change that evidence supports.</p>
+
+<div class="win">On your own SvelteKit + Supabase project, you can point Claude Code or Antigravity at an intermittent bug, a library choice, or a scary refactor. You'll know what proof to demand before any production code changes, and which mode the work belongs in.</div>
+
+<h2>The one idea</h2>
+<p><strong>Evidence first.</strong> Each scenario has its own form of proof, and the change waits until that proof exists.</p>
+<table>
+  <thead><tr><th>Situation</th><th>Proof before the change</th></tr></thead>
+  <tbody>
+    <tr><td>Difficult bug</td><td>A failing reproduction test (Red)</td></tr>
+    <tr><td>New library</td><td>A bounded PoC on real data, checked against primary docs</td></tr>
+    <tr><td>Large refactor</td><td>Characterization tests, green on unmodified code</td></tr>
+  </tbody>
+</table>
+<p>If you can't show the proof, you can't show the change worked. "It seems fine now" is not evidence.</p>
+
+<section class="scenario" id="s11">
+  <p class="num">Scenario 11</p>
+  <h3>Investigating a difficult bug</h3>
+  <p>The AI textbook assistant stops mid-sentence in about 1 of 15 requests. You can't reproduce it locally, and the browser console is clean.</p>
+  <div class="meta-row">
+    <span class="chip skill">debugging-and-error-recovery</span>
+    <span class="chip skill">observability-and-instrumentation</span>
+    <span class="chip skill">test-driven-development</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip mode">focused</span>
+  </div>
+  <ol class="flow" aria-label="Bug investigation">
+    <li>Logs: <code>requestId</code>, <code>finish_reason</code>, chunk count</li>
+    <li>Falsifiable hypothesis</li>
+    <li>Failing repro test (Red)</li>
+    <li>Minimal fix (Green)</li>
+    <li>Prove on clean <code>HEAD</code></li>
+  </ol>
+  <p>If the logs can't tell you <code>finish_reason</code>, add structured logging first. Here the server says <code>"stop"</code> but the client gets a cut-off answer, so the stream breaks in transit. The test feeds an SSE event split across two chunks:</p>
+  <pre><code>data: {"delta":"Hel   +   lo"}\n\n</code></pre>
+  <p>The fix buffers partial lines with <a href="https://developer.mozilla.org/en-US/docs/Web/API/TextDecoder/decode"><code>TextDecoder</code> in stream mode</a> and nothing else. Show the test fails without the fix and passes with it (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/debugging-and-error-recovery/SKILL.md">debugging-and-error-recovery/SKILL.md</a>).</p>
+  <p class="mistake">Doubling <code>max_tokens</code> and adding a retry. That raises AI cost and the chunk-splitting bug still truncates answers. Bundling an AI-module refactor into the fix is the same mistake: it makes bisecting and rollback impossible.</p>
+</section>
+
+<section class="scenario" id="s13">
+  <p class="num">Scenario 13</p>
+  <h3>Evaluating a new library or framework</h3>
+  <p>The LMS must ingest scanned Arabic + English textbooks. Candidates: Docling, a cloud OCR API, Tesseract.js, pdf.js + a vision LLM.</p>
+  <div class="meta-row">
+    <span class="chip skill">source-driven-development</span>
+    <span class="chip skill">documentation-and-adrs</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip mode">Assessment + ADR</span>
+  </div>
+  <ol class="flow" aria-label="Library evaluation">
+    <li>Hard constraints first</li>
+    <li>Official docs, versions, licenses</li>
+    <li>Time-boxed PoC on 5 real pages</li>
+    <li><code>DEC-*</code> ADR</li>
+    <li class="stop">Human sign-off</li>
+  </ol>
+  <ul>
+    <li>Model memory is stale for fast-moving libraries. Verify versions, languages, and license against primary sources and cite them (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/source-driven-development/SKILL.md">source-driven-development/SKILL.md</a>).</li>
+    <li>Run the PoC in a scratch branch or folder, never in <code>src/</code>. Zero production dependencies are added until a human approves the ADR. Integration then runs in <code>full</code> mode.</li>
+    <li>A hard constraint (license, data privacy, contract) disqualifies a candidate. It is not one weighted score among many. Wrap the winner behind a narrow <code>DocumentParser</code> interface.</li>
+  </ul>
+  <p class="mistake">Picking by GitHub stars or what the model remembers. You find out three weeks later that it mangles RTL tables or carries an AGPL license.</p>
+</section>
+
+<section class="scenario" id="s14">
+  <p class="num">Scenario 14</p>
+  <h3>Safely refactoring a large module</h3>
+  <p><code>src/lib/server/course-access.ts</code> is about 1,050 lines of nested access rules with almost no tests. You want cleaner structure and <em>identical</em> behavior.</p>
+  <div class="meta-row">
+    <span class="chip skill">code-simplification</span>
+    <span class="chip skill">doubt-driven-development</span>
+    <span class="chip skill">test-driven-development</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Safe refactor">
+    <li>Behavior inventory</li>
+    <li>PR #1: characterization tests only</li>
+    <li>One extraction, run tests, repeat</li>
+    <li>PR #2: tests pass unmodified</li>
+    <li>Bugs found go to a new Issue</li>
+  </ol>
+  <p>A characterization test asserts what the code <em>does today</em>, including odd edge cases, not what it should do. Extract one responsibility at a time (for example a pure <code>evaluateAccessDecision()</code>), so a red test points at one small move. Access and billing logic has a blast radius beyond one module, so this is <code>full</code> mode. <code>focused</code> fits only a small, well-tested helper. Refactoring means changing structure without changing observable behavior (<a href="https://martinfowler.com/bliki/DefinitionOfRefactoring.html">Fowler's definition</a>).</p>
+  <p class="mistake">Deleting a "weird" branch, or editing a characterization test so the refactor passes. Check <code>git blame</code> first (Chesterton's Fence in <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/code-simplification/SKILL.md">code-simplification/SKILL.md</a>). That branch may be grandfathered free accounts.</p>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l4-q1" data-answer="C">
+    <p class="q"><span class="tag">Scenario 11</span>Logs show <code>finish_reason: "stop"</code> on the server, but students still see cut-off answers. What do you do next?</p>
+    <ol class="opts">
+      <li>Raise max_tokens to 2048 and redeploy today</li>
+      <li>Wrap the stream handler in a retry</li>
+      <li>Write a failing test with split frames</li>
+      <li>Rewrite the AI module in full mode</li>
+    </ol>
+    <div class="explain"><code>"stop"</code> means the model finished, so the answer is lost in transit. Reproduce that exact condition in a failing test before editing the parser. Raising <code>max_tokens</code> is tempting, but it only helps when <code>finish_reason</code> is <code>"length"</code>. Here it adds cost and fixes nothing.</div>
+  </div>
+
+  <div class="quiz" data-id="l4-q2" data-answer="A">
+    <p class="q"><span class="tag">Scenario 11</span>The fix is a 12-line parser change in one file. It reverts cleanly and involved no trade-offs. What does the <code>focused</code> PR body contain?</p>
+    <ol class="opts">
+      <li>Intent, Evidence on short SHA, Merge Danger</li>
+      <li>A committed CHG file plus DEC record</li>
+      <li>Intent and Evidence only, nothing else needed</li>
+      <li>Complete Steps 0 through 6 with tables</li>
+    </ol>
+    <div class="explain">The current <code>anti-slop-engineering</code> skill's <code>focused</code> body is Intent, Evidence on <code>&lt;short-sha&gt;</code>, Merge Danger, and Decisions / Risks only when there are any. Leaving out Merge Danger is the tempting error: it is the line that shows this PR is a two-way door with an isolated blast radius, which is what justifies <code>focused</code>. <code>CHG-*</code>/<code>DEC-*</code> files and Steps 0–6 belong to <code>full</code>.</div>
+  </div>
+
+  <div class="quiz" data-id="l4-q3" data-answer="D">
+    <p class="q"><span class="tag">Scenario 13</span>An agent recommends Tesseract.js because it "remembers" strong Arabic support. What do you require before accepting?</p>
+    <ol class="opts">
+      <li>More GitHub stars than the other candidates</li>
+      <li>A full integration merged into src first</li>
+      <li>Its own confidence rating above ninety percent</li>
+      <li>Cited docs and PoC on real pages</li>
+    </ol>
+    <div class="explain">Model memory goes stale. <code>source-driven-development</code> requires cited primary docs, and real scanned pages beat any benchmark. In the playbook's PoC, Tesseract.js scored 61% and broke RTL tables. Merging an integration first is backwards: no dependency lands before the ADR is approved.</div>
+  </div>
+
+  <div class="quiz" data-id="l4-q4" data-answer="A,C">
+    <p class="q"><span class="tag">Scenario 13</span>Which steps belong in the OCR evaluation? Select all that apply.</p>
+    <ol class="opts">
+      <li>Run the PoC in a scratch branch</li>
+      <li>Add the winning SDK to package.json now</li>
+      <li>Record the choice in a DEC-* ADR</li>
+      <li>Pick whichever has the best vendor benchmarks</li>
+    </ol>
+    <div class="explain">An isolated PoC keeps throwaway code out of <code>src/</code>, and the <code>DEC-*</code> ADR (<code>human-review-required</code>) records why the others were rejected. Adding the SDK now skips human sign-off on cost and license. Vendor benchmarks don't use your Arabic scans.</div>
+  </div>
+
+  <div class="quiz" data-id="l4-q5" data-answer="B">
+    <p class="q"><span class="tag">Scenario 14</span>After you extract <code>evaluateAccessDecision()</code>, one characterization test turns red. What do you do?</p>
+    <ol class="opts">
+      <li>Edit the test to match new code</li>
+      <li>Revert that one extraction and retry smaller</li>
+      <li>Delete the test, it pins old behavior</li>
+      <li>Continue refactoring, then fix tests at end</li>
+    </ol>
+    <div class="explain">Pinning old behavior is the test's whole job. Red means your move changed behavior. Small steps tell you exactly which move did it. Editing the test to pass is tempting, but it destroys the safety net. Characterization tests must pass <em>unmodified</em> across the refactor.</div>
+  </div>
+
+  <div class="quiz" data-id="l4-q6" data-answer="D">
+    <p class="q"><span class="tag">Mixed</span>First you want a read-only picture of which modules are brittle. Then you'll refactor the billing-critical <code>course-access.ts</code>. Which modes, in order?</p>
+    <ol class="opts">
+      <li><code>focused</code>, then <code>focused</code></li>
+      <li><code>onboarding</code>, then <code>focused</code></li>
+      <li><code>Assessment</code>, then <code>focused</code></li>
+      <li><code>Assessment</code>, then <code>full</code></li>
+    </ol>
+    <div class="explain"><code>Assessment</code> is the read-only diagnostic. The refactor touches access and billing, so its blast radius reaches beyond the module, and Merge Danger then always means <code>full</code> with a human merge decision. <code>focused</code> is tempting because a refactor "changes no behavior", but mode follows risk, not intent. <code>onboarding</code> proposes repo foundations; it doesn't grade code.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l4-d1">
+    <div class="prompt">While refactoring <code>course-access.ts</code>, you notice expired trials get 1 extra hour of access because of <code>&lt;</code> vs <code>&lt;=</code> timezone math. Do you fix it inside your refactor PR? What do you do instead?</div>
+    <div class="expert">
+      <p><strong>No.</strong> Pin the <em>current</em> behavior in the characterization test with a comment such as <code>// NOTE: existing &lt;= behavior; tracked in Issue #312</code>. Finish the pure refactor. Then fix it in a tiny follow-up <code>focused</code> PR, after product confirms the extra hour is a bug and not an intended grace period.</p>
+      <p><strong>Alternative considered:</strong> fixing it inline. That mixes a behavior change into a structural diff and assumes intent without asking.</p>
+      <p><strong>Trade-off:</strong> one extra small PR, in exchange for a refactor reviewers can trust and no surprises for paying students.</p>
+      <p><strong>Verify:</strong> PR #2 passes 100% of the unmodified characterization tests, and Issue #312 tracks the follow-up.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/debugging-and-error-recovery/SKILL.md"><code>debugging-and-error-recovery/SKILL.md</code></a>. Its Stop-the-Line rule and triage checklist (reproduce, localize, reduce, fix, guard, verify) are the evidence-first loop in its purest form.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 11, 13 and 14</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/source-driven-development/SKILL.md"><code>source-driven-development/SKILL.md</code></a> and <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/code-simplification/SKILL.md"><code>code-simplification/SKILL.md</code></a>: verifying libraries, and refactoring without changing behavior.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering/SKILL.md</code></a>: the <code>focused</code> PR body and how Merge Danger picks the mode.</li>
+  <li><a href="https://git-scm.com/docs/git-bisect"><code>git bisect</code></a>: find the commit that introduced a bug once you have a test that reproduces it.</li>
+  <li>Reference: <a href="../reference/decision-tree.html">decision tree</a> · <a href="../reference/skills-personas.html">skills and personas</a> · <a href="../reference/anti-slop.html">anti-slop</a> · <a href="../reference/glossary.html">glossary</a></li>
+</ul>
+
+<p class="ask">Want to try this on your own code? Ask in the chat. For example: "pick the largest file in my LMS's <code>src/lib/server/</code> and draft a behavior inventory and characterization test plan for it, without changing any code."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="0003-change-shared-contracts.html">← Lesson 3 · Change shared contracts</a>
+  <a href="0005-quality-gates-and-anti-slop.html">Lesson 5 · Quality gates and anti-slop →</a>
+</nav>
+</main>
+</body>
+</html>

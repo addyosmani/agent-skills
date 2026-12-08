@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Skills and personas — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="ref-skills-personas">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a>
+  <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a>
+  <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="../lessons/0006-systems-and-release.html">6 Release</a>
+  <a href="decision-tree.html" aria-current="page">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Reference</p>
+<h1>Skills and personas</h1>
+<p class="lede">All 28 skills, grouped by workflow stage, and the 5 personas, by exact name.</p>
+
+<p class="note">A skill is the <em>how</em>: a workflow with steps and exit criteria, in <code>skills/&lt;name&gt;/SKILL.md</code>. A persona is the <em>who</em>, in <code>agents/&lt;role&gt;.md</code>. Commands and the user are the <em>when</em>. Jump to: <a href="#define">Define</a> · <a href="#plan">Plan</a> · <a href="#build">Build</a> · <a href="#verify">Verify</a> · <a href="#review">Review</a> · <a href="#ship">Ship</a> · <a href="#across">Across every stage</a> · <a href="#meta">Meta</a> · <a href="#personas">Personas</a>. The # column is the playbook's numbering.</p>
+
+<h2 id="define">Define</h2>
+<p>Turn a vague request into a testable spec and a quality floor.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/interview-me/SKILL.md"><code>interview-me</code></a></td><td>Structured requirements questioning to eliminate ambiguity</td><td>Starting from a vague idea or underspecified request</td><td>Define</td><td>6</td></tr>
+    <tr><td>2</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/idea-refine/SKILL.md"><code>idea-refine</code></a></td><td>Stress-tests scope, edge cases, and V1 vs. V2 boundaries</td><td>Shaping a rough concept before formal spec writing</td><td>Define</td><td>6</td></tr>
+    <tr><td>3</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/spec-driven-development/SKILL.md"><code>spec-driven-development</code></a></td><td>Produces testable specs with functional/non-functional reqs and AC</td><td>Before planning or coding any non-trivial feature</td><td>Define</td><td>6, 9, 12, 17</td></tr>
+    <tr><td>4</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/constraint-driven-development/SKILL.md"><code>constraint-driven-development</code></a></td><td>Defines and enforces hard project-wide quality/safety floors</td><td>Establishing non-negotiable engineering guardrails</td><td>Define / Codify</td><td>6, 16</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="plan">Plan</h2>
+<p>Slice the spec and fix the contracts before code.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>6</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/planning-and-task-breakdown/SKILL.md"><code>planning-and-task-breakdown</code></a></td><td>Slices specs into Epics, Issues, dependency graphs, ~100-line PRs</td><td>Converting approved specs or audits into execution plans</td><td>Plan</td><td>7, 12, 17, 20</td></tr>
+    <tr><td>7</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/api-and-interface-design/SKILL.md"><code>api-and-interface-design</code></a></td><td>Designs clean module/HTTP contracts, validation, and compatibility</td><td>Defining module boundaries or evolving shared APIs</td><td>Plan / Build</td><td>7, 8, 10, 12</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="build">Build</h2>
+<p>Implement in small, tested, verified slices.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>9</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/incremental-implementation/SKILL.md"><code>incremental-implementation</code></a></td><td>Executes small, verified vertical slices with clean commits</td><td>Building features step by step without mega-PRs</td><td>Build</td><td>12, 17</td></tr>
+    <tr><td>10</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/source-driven-development/SKILL.md"><code>source-driven-development</code></a></td><td>Verifies libraries, APIs, and licenses against official primary docs</td><td>Evaluating dependencies or using fast-moving SDKs</td><td>Research / Build</td><td>7, 13</td></tr>
+    <tr><td>11</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/frontend-ui-engineering/SKILL.md"><code>frontend-ui-engineering</code></a></td><td>Builds maintainable, responsive UI following repo stack conventions</td><td>Implementing SvelteKit 5 / Tailwind v4 components and flows</td><td>Build</td><td>7, 12, 17</td></tr>
+    <tr><td>12</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/capacitor-mobile/SKILL.md"><code>capacitor-mobile</code></a></td><td>Guides Capacitor WebView, <code>adapter-static</code>, safe areas, <code>isNativePlatform()</code> guards, and release checks</td><td>Adapting web features or APIs for Capacitor iOS/Android</td><td>Build / Verify</td><td>10, 12, 18</td></tr>
+    <tr><td>14</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/test-driven-development/SKILL.md"><code>test-driven-development</code></a></td><td>Red-green-refactor, regression tests, characterization tests</td><td>Features, bugfixes, RLS policies, contracts, refactors</td><td>Build / Verify</td><td>7, 9, 10, 11, 12, 14, 17</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="verify">Verify</h2>
+<p>Prove behavior and find root causes.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>15</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/browser-testing-with-devtools/SKILL.md"><code>browser-testing-with-devtools</code></a></td><td>Captures live screenshots, DOM snapshots, console and network proof</td><td>Verifying UI/layout/client changes and CWV/a11y checks</td><td>Verify</td><td>7, 12, 15, 17, 20</td></tr>
+    <tr><td>16</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/debugging-and-error-recovery/SKILL.md"><code>debugging-and-error-recovery</code></a></td><td>Hypothesis-driven root cause analysis and deterministic reproduction</td><td>Intermittent bugs, unexpected failures, production incidents</td><td>Verify</td><td>11</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="review">Review</h2>
+<p>Grade and harden the change.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>18</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/code-review-and-quality/SKILL.md"><code>code-review-and-quality</code></a></td><td>Five-axis review rubric and objective severity classification</td><td>Pre-merge reviews and project-wide quality assessments</td><td>Review</td><td>2, 15</td></tr>
+    <tr><td>19</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/code-simplification/SKILL.md"><code>code-simplification</code></a></td><td>Reduces complexity and nesting without changing behavior</td><td>Refactoring large modules after characterization tests pass</td><td>Review / Build</td><td>14</td></tr>
+    <tr><td>20</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/security-and-hardening/SKILL.md"><code>security-and-hardening</code></a></td><td>Authz/RLS enforcement, input validation, secret hygiene, OWASP</td><td>Schema/RLS work, auth features, security audits and invariants</td><td>Build / Review</td><td>2, 9, 12, 15, 16, 17</td></tr>
+    <tr><td>21</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/performance-optimization/SKILL.md"><code>performance-optimization</code></a></td><td>Profiles and fixes CWV, query latency, and bundle bottlenecks</td><td>Performance audits and targeted latency/LCP fixes</td><td>Review / Build</td><td>2, 15, 20</td></tr>
+    <tr><td>22</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/accessibility-engineering/SKILL.md"><code>accessibility-engineering</code></a></td><td>Audits and remediates WCAG 2.2 AA keyboard, ARIA, and contrast issues</td><td>UI development, a11y audits, and pre-release fixes</td><td>Build / Review</td><td>2, 7, 12, 15, 20</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="ship">Ship</h2>
+<p>Merge, release, observe, and retire safely.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>23</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/git-workflow-and-versioning/SKILL.md"><code>git-workflow-and-versioning</code></a></td><td>Atomic commits, clean branching, PR sizing, and secret scanning</td><td>Every branch, multi-agent coordination, and repo setup</td><td>Ship / All</td><td>5, 19</td></tr>
+    <tr><td>24</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/ci-cd-and-automation/SKILL.md"><code>ci-cd-and-automation</code></a></td><td>Builds automated test, lint, invariant, and build pipelines</td><td>New repo setup and promoting Shadow→Active CI gates</td><td>Ship / Ops</td><td>16, 19</td></tr>
+    <tr><td>25</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/observability-and-instrumentation/SKILL.md"><code>observability-and-instrumentation</code></a></td><td>Adds structured logs, traces, metrics, and launch alerts</td><td>Blind intermittent bugs and pre-launch release readiness</td><td>Verify / Ship</td><td>11, 20</td></tr>
+    <tr><td>26</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/shipping-and-launch/SKILL.md"><code>shipping-and-launch</code></a></td><td>Release readiness checklists, rollback plans, and go/no-go gates</td><td>Preparing and executing production launches</td><td>Ship</td><td>20</td></tr>
+    <tr><td>27</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/deprecation-and-migration/SKILL.md"><code>deprecation-and-migration</code></a></td><td>Manages phased rollouts, deprecation windows, and safe removal</td><td>Removing legacy API fields, schemas, or old dependencies</td><td>Ship / Evolve</td><td>10</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="across">Across every stage</h2>
+<p>Used from discovery to the PR.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>5</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/context-engineering/SKILL.md"><code>context-engineering</code></a></td><td>Structures progressive context loading and compact handoffs</td><td>Onboarding, large repos, multi-tool handoffs</td><td>Discover / All</td><td>1, 3, 5, 19</td></tr>
+    <tr><td>8</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/documentation-and-adrs/SKILL.md"><code>documentation-and-adrs</code></a></td><td>Writes durable docs and supersedes ADRs without losing history</td><td>Recording architectural trade-offs or resolving doc drift</td><td>All</td><td>3, 4, 8, 13, 18, 19</td></tr>
+    <tr><td>13</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/doubt-driven-development/SKILL.md"><code>doubt-driven-development</code></a></td><td>Challenges assumptions in unfamiliar, contradictory, or high-stakes code</td><td>Conflicting docs/ADRs, legacy refactoring, risky changes</td><td>All</td><td>4, 8, 14, 18</td></tr>
+    <tr><td>17</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering</code></a></td><td>Proportional accountability lifecycle (<code>full</code>, <code>focused</code>, <code>onboarding</code>; opt-in <code>.engineering/</code>)</td><td>Planning, challenging, verifying, onboarding, or opening PRs</td><td>All / Ship</td><td>1, 3–5, 8–14, 16–20</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="meta">Meta</h2>
+<p>Routing for hosts without skill discovery.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>#</th><th>Skill</th><th>Purpose</th><th>When to use</th><th>Stage</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td>28</td><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/using-agent-skills/SKILL.md"><code>using-agent-skills</code></a></td><td>Meta-router mapping task intents to skills (only if the host lacks auto-routing)</td><td>Harnesses without native skill frontmatter discovery</td><td>Meta</td><td>1</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="personas">The 5 personas</h2>
+<p>A persona is the <em>who</em>: one perspective, one report format. Personas never invoke other personas. The user or a slash command fans them out in parallel and merges the reports (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a>).</p>
+<div class="wide">
+<table>
+  <thead><tr><th>Persona</th><th>Role</th><th>Reviews</th><th>Output</th><th>When to use</th><th>Scenarios</th></tr></thead>
+  <tbody>
+    <tr><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/agents/code-reviewer.md"><code>code-reviewer</code></a></td><td>Senior Staff Engineer: five-axis maintainability and correctness</td><td>Architecture fit, clarity, edge cases, complexity, standards</td><td>Severity-labeled findings with <code>file:line</code></td><td>Pre-merge PRs, assessments, <code>/ship</code></td><td>2, 5, 8, 10, 12, 14, 15, 17, 20</td></tr>
+    <tr><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/agents/security-auditor.md"><code>security-auditor</code></a></td><td>Security Engineer: vulnerability and auth boundary detection</td><td>RLS policies, authz, secrets, injection, OWASP Top 10</td><td>Exploitable risks + exact code/SQL citations</td><td>Schema/RLS, auth features, audits, invariants</td><td>2, 9, 12, 13, 15, 16, 17, 18, 20</td></tr>
+    <tr><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/agents/test-engineer.md"><code>test-engineer</code></a></td><td>QA Engineer: test strategy and Prove-It coverage rigor</td><td>Missing negative/edge tests, flaky mocks, assertion quality</td><td>Coverage gap map + concrete missing tests</td><td>Assessments, high-risk features, <code>/ship</code></td><td>2, 9, 12, 14, 15, 17, 20</td></tr>
+    <tr><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/agents/web-performance-auditor.md"><code>web-performance-auditor</code></a></td><td>Web Performance Engineer: Core Web Vitals and loading efficiency</td><td>LCP, INP, CLS, bundles, render-blocking assets, waterfalls</td><td>Measured CWV metrics + prioritized bottlenecks</td><td>Pre-release audits and slow-page triage</td><td>2, 15, 20</td></tr>
+    <tr><td><a href="https://github.com/DaRkS0/agent-skills/blob/main/agents/accessibility-auditor.md"><code>accessibility-auditor</code></a></td><td>Accessibility Engineer: WCAG 2.2 AA conformance</td><td>Keyboard traps, focus order, ARIA semantics, contrast</td><td>Specific WCAG violations + DOM/URL citations</td><td>UI audits and pre-release launch gates</td><td>2, 15, 20</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p class="note">Used in lessons: every lesson. See the skill chips on each scenario in <a href="../lessons/0001-orient-before-you-change.html">1 Orient</a> · <a href="../lessons/0002-define-and-plan.html">2 Define &amp; plan</a> · <a href="../lessons/0003-change-shared-contracts.html">3 Contracts</a> · <a href="../lessons/0004-investigate-evaluate-refactor.html">4 Investigate</a> · <a href="../lessons/0005-quality-gates-and-anti-slop.html">5 Quality</a> · <a href="../lessons/0006-systems-and-release.html">6 Release</a></p>
+
+<nav class="pager" aria-label="Reference pages">
+  <a href="../index.html">← Course home</a>
+  <a href="decision-tree.html">Decision tree</a>
+  <a href="knowledge-architecture.html">Knowledge</a>
+  <a href="anti-slop.html">Anti-Slop</a>
+  <a href="glossary.html">Glossary</a>
+</nav>
+</main>
+</body>
+</html>

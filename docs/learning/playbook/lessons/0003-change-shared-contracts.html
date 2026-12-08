@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Change shared contracts without breaking anyone — Engineering Playbook</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/course.js" defer></script>
+</head>
+<body data-page="0003">
+<nav class="topbar" aria-label="Course">
+  <a href="../index.html">Course</a>
+  <a href="0001-orient-before-you-change.html">1 Orient</a>
+  <a href="0002-define-and-plan.html">2 Define &amp; plan</a>
+  <a href="0003-change-shared-contracts.html" aria-current="page">3 Contracts</a>
+  <a href="0004-investigate-evaluate-refactor.html">4 Investigate</a>
+  <a href="0005-quality-gates-and-anti-slop.html">5 Quality</a>
+  <a href="0006-systems-and-release.html">6 Release</a>
+  <a href="../reference/decision-tree.html">Reference</a>
+  <a href="../assessment.html">Assessment</a>
+</nav>
+<main>
+<p class="kicker">Lesson 3 of 6 · Scenarios 9, 10, 12</p>
+<h1>Change shared contracts without breaking anyone</h1>
+<p class="lede">A schema, an RLS policy, and an API response are contracts. Other code, other clients, and other people depend on them. These three scenarios teach you to change a contract in your SvelteKit 5 + Supabase LMS so that nobody downstream breaks, and so a human signs off before the change merges.</p>
+
+<div class="win">You can add tables and RLS policies with tests that prove students can't see each other's data. You can evolve an API that old Capacitor apps still call, and you can split a five-layer feature between Claude Code and Antigravity without type drift.</div>
+
+<h2>The one idea</h2>
+<p>Before you pick a mode, classify the <strong>Merge Danger</strong>. A two-way door can be reverted cheaply. A one-way door can't: destructive migrations, contract removals, published mobile binaries. Blast radius names who breaks if you're wrong. A one-way door, or a blast radius beyond the changed module, always means <code>full</code> mode and a human merge decision, whatever the line count (<a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md">anti-slop-engineering/SKILL.md</a>).</p>
+<ol class="flow" aria-label="Merge Danger to mode">
+  <li>One-way or two-way door?</li>
+  <li>Who breaks if wrong?</li>
+  <li><code>full</code> mode</li>
+  <li class="stop">Human merge decision</li>
+</ol>
+<p>All three scenarios below land on <code>full</code>. Database rows outlive deploys, installed apps outlive releases, and a cross-layer feature spans every module you have.</p>
+
+<section class="scenario" id="s9">
+  <p class="num">Scenario 9</p>
+  <h3>Database schema and RLS changes</h3>
+  <p>You're adding <code>plans</code>, <code>subscriptions</code>, and <code>subscription_events</code> tables to Supabase. The anon key is public, so any check that lives only in the frontend can be bypassed with <code>curl</code>.</p>
+  <div class="meta-row">
+    <span class="chip skill">spec-driven-development</span>
+    <span class="chip skill">security-and-hardening</span>
+    <span class="chip skill">test-driven-development</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ul>
+    <li>Put the rules in the database: <code>NOT NULL</code>, <code>CHECK</code> on <code>status</code>, and a partial unique index for one active subscription per student.</li>
+    <li>Enable RLS on every new table. Students may <code>SELECT</code> their own rows. There is no client <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> policy; mutations happen server-side only.</li>
+    <li>Keep the migration additive, with a rollback plan in <code>CHG-*</code>. Test locally first: A reads own row, A gets 0 rows for B, A can't set <code>status = 'active'</code>. Then <code>security-auditor</code> reviews and a human approves the remote apply.</li>
+  </ul>
+<pre><code>ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "students_read_own_subscriptions"
+  ON public.subscriptions FOR SELECT TO authenticated
+  USING ((SELECT auth.uid()) = student_id);
+-- no INSERT/UPDATE/DELETE policy for authenticated</code></pre>
+  <p>Supabase's <a href="https://supabase.com/docs/guides/database/postgres/row-level-security">RLS guide</a> explains why a table in <code>public</code> without RLS is exposed through the API.</p>
+  <p class="mistake">Committing <code>USING (true)</code> as a "temporary" policy. It gets forgotten and ships. Add an <code>INV-*</code> that requires RLS on every <code>public.*</code> table instead.</p>
+</section>
+
+<section class="scenario" id="s10">
+  <p class="num">Scenario 10</p>
+  <h3>Changing a shared API contract</h3>
+  <p><code>GET /api/books/:id</code> moves from <code>author</code> to <code>authors[]</code> and renames <code>coverUrl</code> to <code>coverImageUrl</code>. The web app deploys at once; Capacitor users stay on old binaries for weeks.</p>
+  <div class="meta-row">
+    <span class="chip skill">api-and-interface-design</span>
+    <span class="chip skill">deprecation-and-migration</span>
+    <span class="chip skill">test-driven-development</span>
+    <span class="chip skill">capacitor-mobile</span>
+    <span class="chip skill">anti-slop-engineering</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Expand-and-Contract">
+    <li>Map every consumer</li>
+    <li>Expand: add new, keep old</li>
+    <li>Contract tests, both shapes</li>
+    <li>Ship web, then mobile</li>
+    <li>Watch version telemetry</li>
+    <li>Contract in a separate PR</li>
+  </ol>
+<pre><code>authors: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
+coverImageUrl: z.string().url().nullable(),
+/** @deprecated Capacitor &lt;= 1.4.x; remove after 2027-02-01 (Issue #210) */
+author: z.string(),</code></pre>
+  <p>This is Expand-and-Contract, also called <a href="https://martinfowler.com/bliki/ParallelChange.html">parallel change</a>. Keep <code>/api/v2</code> for changes whose meaning can't stay additive. Record the compatibility choice as a <code>DEC-*</code>, and open the sunset Issue with a metric threshold (for example, legacy traffic below 1%).</p>
+  <p class="mistake">Renaming the field in one PR because "we updated the web app too". Every installed mobile app breaks. Silent nullability or status-code changes break strict mobile parsers the same way.</p>
+</section>
+
+<section class="scenario" id="s12">
+  <p class="num">Scenario 12</p>
+  <h3>Implementing a cross-layer feature</h3>
+  <p>"Book Highlights with AI Explanations" touches Supabase + RLS, two API endpoints, an external AI call, a SvelteKit 5 popover, and Capacitor text selection.</p>
+  <div class="meta-row">
+    <span class="chip skill">incremental-implementation</span>
+    <span class="chip skill">test-driven-development</span>
+    <span class="chip skill">api-and-interface-design</span>
+    <span class="chip skill">frontend-ui-engineering</span>
+    <span class="chip skill">browser-testing-with-devtools</span>
+    <span class="chip skill">capacitor-mobile</span>
+    <span class="chip persona">code-reviewer</span>
+    <span class="chip persona">security-auditor</span>
+    <span class="chip persona">test-engineer</span>
+    <span class="chip mode">full</span>
+  </div>
+  <ol class="flow" aria-label="Vertical slices">
+    <li>DB + RLS + shared contract</li>
+    <li>API + AI timeout/quota</li>
+    <li>SvelteKit UI</li>
+    <li>Capacitor adaptation</li>
+    <li>End-to-end proof</li>
+  </ol>
+  <ul>
+    <li><strong>Argue before coding.</strong> If the AI times out, the highlight must survive: save it first, explain it separately.</li>
+    <li><strong>Freeze the contract, then split.</strong> Claude Code owns slices 1–2 (<code>supabase/</code>, <code>src/lib/server/</code>); Antigravity owns slice 3 (<code>src/routes/</code>, <code>src/lib/components/</code>) once slice 1 is committed.</li>
+    <li><strong>Prove on HEAD.</strong> Run the real flow, with screenshots and zero console errors from <code>browser-testing-with-devtools</code>. Mark anything you couldn't run, like a native device, as <code>NOT RUN</code> with the reason.</li>
+  </ul>
+  <p>The <code>full</code> lifecycle is Reconcile → Capture → Argue → Codify → Prove → Debate → Own, with the three personas fanned out in parallel before merge.</p>
+  <p class="mistake">Editing shared types on the frontend and backend branches at the same time. You get merge conflicts and type drift. Merge the contract slice first.</p>
+</section>
+
+<hr>
+
+<section class="practice">
+  <div class="practice-head">
+    <h2>Practice from memory</h2>
+    <span class="score"></span>
+  </div>
+  <p>Answer without scrolling up. Getting it wrong here is cheap, and it's what makes the habit stick.</p>
+
+  <div class="quiz" data-id="l3-q1" data-answer="A,D">
+    <p class="q"><span class="tag">Scenario 9</span>Before the subscriptions migration is applied anywhere remote, which local tests must pass? Select all that apply.</p>
+    <ol class="opts">
+      <li>Student A reads own subscription row</li>
+      <li>Frontend guard redirects students to pay</li>
+      <li>Admin view lists all subscription rows</li>
+      <li>Student A cannot set status active</li>
+    </ol>
+    <div class="explain">RLS needs positive and negative proof: A reads A's row, A gets 0 rows for B, and A can't grant itself <code>active</code>. A frontend guard proves nothing, because anyone can call the Supabase API directly with their JWT. An admin view isn't part of student isolation.</div>
+  </div>
+
+  <div class="quiz" data-id="l3-q2" data-answer="B">
+    <p class="q"><span class="tag">Scenario 10</span>A PR renames <code>coverUrl</code> to <code>coverImageUrl</code> in the backend and the web app together. Is it safe to merge?</p>
+    <ol class="opts">
+      <li>Yes, web and backend deploy together</li>
+      <li>No, installed mobile apps read coverUrl</li>
+      <li>Yes, if contract tests cover coverImageUrl</li>
+      <li>No, the rename needs /api/v2 versioning</li>
+    </ol>
+    <div class="explain">Capacitor binaries in the wild still parse <code>coverUrl</code>, and you can't force-update them. Expand first: add <code>coverImageUrl</code> and keep <code>coverUrl</code> populated. A <code>/api/v2</code> is the wrong reflex here, because the change can stay additive.</div>
+  </div>
+
+  <div class="quiz" data-id="l3-q3" data-answer="D">
+    <p class="q"><span class="tag">Scenario 10</span>Only 40 beta testers have the Capacitor app, and you can message them all on Slack. Should you make a breaking rename?</p>
+    <ol class="opts">
+      <li>Yes, message testers and break freely</li>
+      <li>Yes, ship /api/v2 for the testers</li>
+      <li>No, block the change until launch</li>
+      <li>No, expand and test both fields</li>
+    </ol>
+    <div class="explain">Expand-and-Contract costs about two serializer lines. A Slack message guarantees someone forgets to update. The only exception is an explicit team agreement plus a minimum-version gate (<code>426 Upgrade Required</code>). Blocking the change isn't needed: Expand lets you ship now.</div>
+  </div>
+
+  <div class="quiz" data-id="l3-q4" data-answer="C">
+    <p class="q"><span class="tag">Scenario 12</span>During Argue, someone asks what happens if the AI call times out right after a student highlights text. Which design holds?</p>
+    <ol class="opts">
+      <li>Save and explain in one request</li>
+      <li>Retry the AI call until success</li>
+      <li>Save first, then explain it separately</li>
+      <li>Roll back the highlight on timeout</li>
+    </ol>
+    <div class="explain">Decouple persistence from the external call, so an AI blip never loses the student's work. One combined request, or a rollback on timeout, both throw the highlight away. Unbounded retries hang the request and burn quota.</div>
+  </div>
+
+  <div class="quiz" data-id="l3-q5" data-answer="A">
+    <p class="q"><span class="tag">Scenario 12</span>The popover works in desktop Chrome, and you can't reach a real phone today. What goes in the PR evidence?</p>
+    <ol class="opts">
+      <li>Viewport proof, native device marked NOT RUN</li>
+      <li>Desktop shots only, Tailwind covers mobile too</li>
+      <li>Mark native device PASS, desktop looked fine</li>
+      <li>Skip evidence until a device is available</li>
+    </ol>
+    <div class="explain">Test what you can (a mobile viewport) and report the rest honestly as <code>NOT RUN</code> with the blocker and a follow-up step. Native OS selection menus often collide with custom popovers, so "Tailwind is responsive" isn't evidence. Claiming <code>PASS</code> for a run that never happened is slop.</div>
+  </div>
+
+  <div class="quiz" data-id="l3-q6" data-answer="B">
+    <p class="q"><span class="tag">Mixed</span>A 12-line PR removes the deprecated <code>author</code> field after legacy traffic drops below 1%. Which mode?</p>
+    <ol class="opts">
+      <li><code>focused</code></li>
+      <li><code>full</code></li>
+      <li><code>onboarding</code></li>
+      <li><code>Assessment</code></li>
+    </ol>
+    <div class="explain">Removing a public contract field is a one-way door whose blast radius reaches every client, so Merge Danger picks <code>full</code> and a human merge decision. Line count doesn't matter. <code>focused</code> only fits two-way doors with an isolated blast radius. <code>Assessment</code> and <code>onboarding</code> are read-only or proposal modes; they don't change code.</div>
+  </div>
+
+  <button class="btn ghost" type="button" data-reset>Try again</button>
+
+  <div class="decide" data-id="l3-d1">
+    <div class="prompt">A developer adds an RLS <code>UPDATE</code> policy so authenticated students can set <code>subscriptions.status = 'canceled'</code> straight from the browser. That way nobody has to build a backend cancel endpoint. Do you approve it? Why or why not?</div>
+    <div class="expert">
+      <p><strong>Reject it.</strong> A direct <code>UPDATE</code> right also lets students change <code>plan_id</code>, <code>current_period_end</code>, or set <code>status = 'active'</code>, unless you add complex column-level triggers. It also skips syncing the cancellation with the payment provider.</p>
+      <p><strong>Alternative considered:</strong> a column-restricted trigger plus a direct client update. It's fragile, and the database still drifts out of sync with billing.</p>
+      <p><strong>Trade-off:</strong> a small server-side <code>POST /api/subscriptions/cancel</code> is about 40 lines. In return, the provider and database state stay atomic and tamper-proof.</p>
+      <p><strong>Verify:</strong> no <code>UPDATE</code> RLS policy exists for <code>authenticated</code> on <code>subscriptions</code>, and an integration test covers <code>POST /api/subscriptions/cancel</code>.</p>
+    </div>
+  </div>
+</section>
+
+<h2>Go deeper</h2>
+<ul class="sources">
+  <li><strong>Primary source:</strong> <a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/anti-slop-engineering/SKILL.md"><code>anti-slop-engineering/SKILL.md</code></a>. Its Mode Selection section defines Merge Danger and why these changes need <code>full</code>.</li>
+  <li>The full scenarios: <a href="../../engineering-playbook-20-scenarios.md">playbook Scenarios 9, 10, and 12</a>.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/api-and-interface-design/SKILL.md"><code>api-and-interface-design/SKILL.md</code></a>: additive evolution and Hyrum's Law.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/deprecation-and-migration/SKILL.md"><code>deprecation-and-migration/SKILL.md</code></a>: expand, migrate, contract for schemas and APIs.</li>
+  <li><a href="https://github.com/DaRkS0/agent-skills/blob/main/skills/capacitor-mobile/SKILL.md"><code>capacitor-mobile/SKILL.md</code></a>: WebView behavior, native guards, and offline handling.</li>
+  <li>Reference: <a href="../reference/decision-tree.html">decision tree</a> · <a href="../reference/skills-personas.html">skills and personas</a> · <a href="../reference/anti-slop.html">anti-slop</a></li>
+</ul>
+
+<p class="ask">Want to try this on your own schema? Ask in the chat. For example: "classify the Merge Danger of my next Supabase migration and draft the positive and negative RLS tests for it."</p>
+
+<nav class="pager" aria-label="Lessons">
+  <a href="0002-define-and-plan.html">← Lesson 2 · Define and plan</a>
+  <a href="0004-investigate-evaluate-refactor.html">Lesson 4 · Investigate, evaluate, refactor →</a>
+</nav>
+</main>
+</body>
+</html>

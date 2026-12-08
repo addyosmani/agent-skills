@@ -1,0 +1,53 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/learning/playbook/assets/style.css"
+        ],
+        "createdAt": "2026-12-07T14:16:23.912Z",
+        "reason": "Claude's choice, not user-confirmed: /teach skill asks for Tufte-style lessons; #fffff8 is Tufte CSS's paper background, with a dark-mode counterpart"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/learning/playbook/lessons"
+        ],
+        "createdAt": "2026-12-07T14:17:22.000Z",
+        "reason": "Claude's choice, not user-confirmed: /teach asks for Tufte-style lessons; background comes from shared style.css (#fffff8, Tufte CSS paper), same exception as style.css"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/learning/playbook/reference"
+        ],
+        "createdAt": "2026-12-07T14:23:17.181Z",
+        "reason": "Claude's choice, not user-confirmed: /teach asks for Tufte-style pages; background comes from shared assets/style.css (#fffff8, Tufte CSS paper), same exception as style.css and lessons"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/learning/playbook/assessment.html"
+        ],
+        "createdAt": "2026-12-07T14:23:17.188Z",
+        "reason": "Claude's choice, not user-confirmed: /teach asks for Tufte-style pages; background comes from shared assets/style.css (#fffff8, Tufte CSS paper), same exception as style.css and lessons"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/learning/playbook/index.html"
+        ],
+        "createdAt": "2026-12-07T14:23:17.196Z",
+        "reason": "Claude's choice, not user-confirmed: /teach asks for Tufte-style pages; background comes from shared assets/style.css (#fffff8, Tufte CSS paper), same exception as style.css and lessons"
+      }
+    ]
+  }
+}
