@@ -58,7 +58,7 @@ Use the native plugin skills directly while that importer limitation applies:
 | `/test` | `/agent-skills:test-driven-development` | Runs the red-green-refactor workflow |
 | `/review` | `/agent-skills:code-review-and-quality` | Runs the five-axis review workflow |
 | `/code-simplify` | `/agent-skills:code-simplification` | Simplifies without changing behavior |
-| `/ship` | `/agent-skills:shipping-and-launch` | The wrapper's automatic persona fan-out is unavailable; invoke specialist agents separately |
+| `/ship-check` | `/agent-skills:shipping-and-launch` | The wrapper's automatic persona fan-out is unavailable; invoke specialist agents separately |
 | `/webperf` | Select `web-performance-auditor` from `/agents` | This workflow is a persona, not a skill |
 | `/a11y` | `/agent-skills:accessibility-engineering` | Audits an interface for WCAG 2.2 AA and remediates violations (or select `accessibility-auditor` from `/agents` for a standalone audit) |
 

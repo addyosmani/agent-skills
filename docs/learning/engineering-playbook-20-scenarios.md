@@ -24,13 +24,13 @@ This playbook reflects the verified baseline of the `agent-skills` repository:
 3. **`[Existing Rule]` Three-Layer Orchestration (`docs/agents.md`):**
    - **Skills** (`skills/<name>/SKILL.md`) = the *how* (workflows with steps and exit criteria).
    - **Personas** (`agents/<role>.md`) = the *who* (single perspective and report format). **Personas never invoke other personas.**
-   - **Commands / User** (`.claude/commands/*.md` or direct invocation) = the *when* (orchestration). The only endorsed multi-persona pattern is **parallel fan-out with a merge step** (e.g., `/ship`).
+   - **Commands / User** (`.claude/commands/*.md` or direct invocation) = the *when* (orchestration). The only endorsed multi-persona pattern is **parallel fan-out with a merge step** (e.g., `/ship-check`).
 
 ### Tool-Independent Core vs. Tool-Specific Configuration
 
 - **Universal (Tool-Independent):** Repository discovery, progressive context loading, specs, planning, GitHub Issues, ADRs, TDD, code review, Git branches/PRs, evidence collection, and Anti-Slop records.
 - **Claude Code Specifics (`[Existing Rule]`):** Reads `CLAUDE.md` and `.claude/commands/*.md`; auto-discovers plugin `skills/` and `agents/` as subagents (`subagent_type`) or experimental Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`). Plugin agents silently ignore `hooks`, `mcpServers`, and `permissionMode` frontmatter.
-- **Google Antigravity Specifics (`[Existing Rule]`):** Installs plugins via `agy plugin install` into `~/.gemini/config/plugins/agent-skills/` and discovers `SKILL.md` files on demand; reads project `AGENTS.md`. In affected `agy` 1.1.x releases, legacy `commands/*.toml` short wrappers (`/spec`, `/build`, `/ship`) do not appear in the catalog — invoke skills directly via `/agent-skills:<skill-name>` and personas from `/agents`.
+- **Google Antigravity Specifics (`[Existing Rule]`):** Installs plugins via `agy plugin install` into `~/.gemini/config/plugins/agent-skills/` and discovers `SKILL.md` files on demand; reads project `AGENTS.md`. In affected `agy` 1.1.x releases, legacy `commands/*.toml` short wrappers (`/spec`, `/build`, `/ship-check`) do not appear in the catalog — invoke skills directly via `/agent-skills:<skill-name>` and personas from `/agents`.
 
 ---
 
@@ -444,7 +444,7 @@ You use **Claude Code** for backend/API architecture work and **Google Antigravi
 | Concern | Universal Principle | Claude Code Specifics | Antigravity Specifics |
 |---|---|---|---|
 | **Repo instructions** | Thin pointers to shared docs | Reads `CLAUDE.md` | Reads `AGENTS.md` |
-| **Skill invocation** | Match intent → workflow | Auto-discovers plugin skills; `.claude/commands/` (`/spec`, `/plan`, `/ship`) | Auto-discovers plugin skills; direct `/agent-skills:<skill>` (avoid relying on legacy `commands/*.toml` in `agy` 1.1.x) |
+| **Skill invocation** | Match intent → workflow | Auto-discovers plugin skills; `.claude/commands/` (`/spec`, `/plan`, `/ship-check`) | Auto-discovers plugin skills; direct `/agent-skills:<skill>` (avoid relying on legacy `commands/*.toml` in `agy` 1.1.x) |
 | **Subagents / Personas** | Single role; no persona-to-persona calls | `Agent` tool (`subagent_type`) or experimental Agent Teams | `/agents` personas or `invoke_subagent` (`research`, `self`) |
 | **Shared state** | Git commits, Markdown specs/ADRs, GitHub Issues | Never rely on Claude chat history for Antigravity | Never rely on Antigravity conversation history for Claude |
 
@@ -1296,8 +1296,8 @@ All **five existing personas** are *Essential* here (parallel fan-out):
 
 ### F. Agent Responsibilities
 - **Universal:** Strictly read-only audit; personas never call other personas; coordinator merges without silently discarding any persona's findings.
-- **Claude Code:** `/ship` fans out `code-reviewer` + `security-auditor` + `test-engineer` in parallel; run `/webperf` and `/a11y` (or spawn `web-performance-auditor` and `accessibility-auditor` subagents) alongside them, then merge in the main session.
-- **Antigravity:** Remember that legacy `/ship` automatic fan-out is unavailable in affected `agy` 1.1.x (`docs/antigravity-setup.md`); invoke the 5 personas explicitly via `/agents` or parallel `invoke_subagent` calls, then synthesize in the coordinator session.
+- **Claude Code:** `/ship-check` fans out `code-reviewer` + `security-auditor` + `test-engineer` in parallel; run `/webperf` and `/a11y` (or spawn `web-performance-auditor` and `accessibility-auditor` subagents) alongside them, then merge in the main session.
+- **Antigravity:** Remember that legacy `/ship-check` automatic fan-out is unavailable in affected `agy` 1.1.x (`docs/antigravity-setup.md`); invoke the 5 personas explicitly via `/agents` or parallel `invoke_subagent` calls, then synthesize in the coordinator session.
 
 ### G. Mode Selection
 **`Assessment`** (multi-persona read-only audit). Individual approved fixes afterward run in `full` mode (security/auth) or `focused` mode (isolated a11y/perf tweaks).
@@ -1449,7 +1449,7 @@ You are building **Multi-Role Institution Admin & Student Invitations** — a hi
 
 ### F. Agent Responsibilities
 - **Universal:** Capture `CHG-*` incrementally during execution; never fabricate proof; escalate `human-review-required` decisions before merging.
-- **Claude Code:** Spawn a fresh read-only subagent with `doubt-driven-development` as Challenger in Step 2 (`Argue`), and run `/ship` parallel fan-out in Step 6.
+- **Claude Code:** Spawn a fresh read-only subagent with `doubt-driven-development` as Challenger in Step 2 (`Argue`), and run `/ship-check` parallel fan-out in Step 6.
 - **Antigravity:** Use `invoke_subagent` (`research` role) with `doubt-driven-development` as a fresh-context Challenger in Step 2, `browser-testing-with-devtools` (Playwright / Chrome DevTools MCP) in Step 4, and direct persona invocations before Step 6.
 
 ### G. Mode Selection
@@ -1700,7 +1700,7 @@ Stakeholders also keep dropping "quick extra ideas" in chat. You need a realisti
 - **`shipping-and-launch`** *(Essential)* — Drives release readiness checklist, rollback verification, and go/no-go gate.
 - **`observability-and-instrumentation`** *(Essential)* — Confirms error tracking, structured logs, and alerts work *before* launch.
 - **`anti-slop-engineering`** *(Essential — `full` mode for P0 security & urgent feature; `focused` mode for isolated P1 fixes)* — Enforces proportional, zero-noise proof on every release PR (full `Argue`/`Prove`/human-owned `Debate` on P0s; compact 3-part `Intent` + `Evidence` PR summaries without `CHG-*`/`DEC-*` boilerplate on small P1 bugfixes; `.engineering/` notes committed only if the repo opted in via `onboarding`).
-- **`security-auditor`**, **`test-engineer`**, **`code-reviewer`** *(Essential personas for final `/ship` release gate)*; **`accessibility-auditor`**, **`web-performance-auditor`** *(Targeted re-verification of fixed a11y/LCP items)*.
+- **`security-auditor`**, **`test-engineer`**, **`code-reviewer`** *(Essential personas for final `/ship-check` release gate)*; **`accessibility-auditor`**, **`web-performance-auditor`** *(Targeted re-verification of fixed a11y/LCP items)*.
 - **Unnecessary:** `code-simplification` on unrelated modules (never run speculative refactors right before launch).
 
 ### E. Repository and GitHub Artifacts
@@ -1718,7 +1718,7 @@ flowchart LR
 
 ### F. Agent Responsibilities
 - **Universal:** Reject any unapproved scope additions during the 2-week window (log them to `v1.1` instead); require green CI + evidence on every release PR.
-- **Claude Code:** Run `/ship` fan-out (`code-reviewer` + `security-auditor` + `test-engineer`) on the release candidate.
+- **Claude Code:** Run `/ship-check` fan-out (`code-reviewer` + `security-auditor` + `test-engineer`) on the release candidate.
 - **Antigravity:** Run `browser-testing-with-devtools` across critical user journeys on staging + explicit persona re-audits, then compile the Go/No-Go report.
 
 ### G. Mode Selection
@@ -1768,7 +1768,7 @@ Use this table to route any incoming request to the right initial action, skills
 | **Performance audit** | Pin SHA/URL; measure CWV (LCP/INP/CLS), queries, bundles | `performance-optimization`, `browser-testing-with-devtools` | `web-performance-auditor` | Measured metrics & bottleneck report, zero auto-edits | **`Assessment`** |
 | **Accessibility audit** | Pin SHA/URL; test keyboard, focus, ARIA, contrast (WCAG 2.2 AA) | `accessibility-engineering`, `browser-testing-with-devtools` | `accessibility-auditor` | WCAG violation report + DOM/URL citations, zero auto-edits | **`Assessment`** |
 | **Documentation update** | Verify claims against code/Git; preserve superseded ADRs | `documentation-and-adrs`, `doubt-driven-development`, `anti-slop-engineering` | None | Updated docs + in-place `superseded` ADR lineage if needed | **`focused`** |
-| **Release preparation** | Freeze scope, burn down P0s, run regression & go/no-go gate | `planning-and-task-breakdown`, `shipping-and-launch`, `observability-and-instrumentation`, `anti-slop-engineering` | Parallel `/ship` fan-out (`code-reviewer`, `security-auditor`, `test-engineer`) + targeted a11y/perf re-checks | Frozen milestone, deferred `v1.1` Issues, tested rollback, Go/No-Go report | **`full`** (P0s) / **`focused`** (P1s) |
+| **Release preparation** | Freeze scope, burn down P0s, run regression & go/no-go gate | `planning-and-task-breakdown`, `shipping-and-launch`, `observability-and-instrumentation`, `anti-slop-engineering` | Parallel `/ship-check` fan-out (`code-reviewer`, `security-auditor`, `test-engineer`) + targeted a11y/perf re-checks | Frozen milestone, deferred `v1.1` Issues, tested rollback, Go/No-Go report | **`full`** (P0s) / **`focused`** (P1s) |
 
 ---
 
@@ -1811,9 +1811,9 @@ Use this table to route any incoming request to the right initial action, skills
 
 | Exact Persona Name | Role & Responsibility | What It Reviews | Expected Output | When to Use |
 |---|---|---|---|---|
-| `code-reviewer` | Senior Staff Engineer — five-axis maintainability & correctness | Architecture fit, clarity, edge cases, complexity, standards | Severity-labeled findings with `file:line` | Pre-merge PRs, assessments, `/ship` (Scenarios 2, 5, 8, 10, 12, 14, 15, 17, 20) |
+| `code-reviewer` | Senior Staff Engineer — five-axis maintainability & correctness | Architecture fit, clarity, edge cases, complexity, standards | Severity-labeled findings with `file:line` | Pre-merge PRs, assessments, `/ship-check` (Scenarios 2, 5, 8, 10, 12, 14, 15, 17, 20) |
 | `security-auditor` | Security Engineer — vulnerability & auth boundary detection | RLS policies, authz, secrets, injection, OWASP Top 10 | Exploitable risks + exact code/SQL citations | Schema/RLS, auth features, audits, invariants (Scenarios 2, 9, 12, 13, 15, 16, 17, 18, 20) |
-| `test-engineer` | QA Engineer — test strategy & Prove-It coverage rigor | Missing negative/edge tests, flaky mocks, assertion quality | Coverage gap map + concrete missing tests | Assessments, high-risk features, `/ship` (Scenarios 2, 9, 12, 14, 15, 17, 20) |
+| `test-engineer` | QA Engineer — test strategy & Prove-It coverage rigor | Missing negative/edge tests, flaky mocks, assertion quality | Coverage gap map + concrete missing tests | Assessments, high-risk features, `/ship-check` (Scenarios 2, 9, 12, 14, 15, 17, 20) |
 | `web-performance-auditor` | Web Performance Engineer — Core Web Vitals & loading efficiency | LCP, INP, CLS, bundles, render-blocking assets, waterfalls | Measured CWV metrics + prioritized bottlenecks | Pre-release audits & slow-page triage (Scenarios 2, 15, 20) |
 | `accessibility-auditor` | Accessibility Engineer — WCAG 2.2 AA conformance | Keyboard traps, focus order, ARIA semantics, contrast | Specific WCAG violations + DOM/URL citations | UI audits & pre-release launch gates (Scenarios 2, 15, 20) |
 
@@ -1918,7 +1918,7 @@ flowchart LR
 |---|---|---|
 | **Primary repo rule file** | `CLAUDE.md` | `AGENTS.md` |
 | **Plugin / skill installation** | Plugin system auto-discovers `skills/` & `agents/` | `agy plugin install` → `~/.gemini/config/plugins/agent-skills/` |
-| **Workflow invocation** | `.claude/commands/*.md` (`/spec`, `/plan`, `/build`, `/review`, `/ship`) | Direct `/agent-skills:<skill-name>` (avoid legacy `commands/*.toml` in affected `agy` 1.1.x) |
+| **Workflow invocation** | `.claude/commands/*.md` (`/spec`, `/plan`, `/build`, `/review`, `/ship-check`) | Direct `/agent-skills:<skill-name>` (avoid legacy `commands/*.toml` in affected `agy` 1.1.x) |
 | **Multi-agent / Personas** | `Agent` tool (`subagent_type`) or experimental Agent Teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`); plugin agents ignore `hooks`/`mcpServers`/`permissionMode` frontmatter | `/agents` personas + `invoke_subagent` (`research`, `self`); invoke personas explicitly for multi-persona audits |
 
 ---
@@ -2048,7 +2048,7 @@ You must refactor an untested 1,000-line `course-access.ts` module without chang
 Under the repository's established persona rules (`docs/agents.md`), which orchestration pattern is valid?
 - **A)** Build a `meta-orchestrator` persona that invokes `code-reviewer` and `security-auditor` sequentially.
 - **B)** Have `security-auditor` automatically call `test-engineer` whenever it finds a vulnerability.
-- **C)** Have the user or a slash command (like `/ship`) fan out independent personas in parallel and merge their reports in the coordinator session.
+- **C)** Have the user or a slash command (like `/ship-check`) fan out independent personas in parallel and merge their reports in the coordinator session.
 - **D)** Combine all five specialist roles into a single `super-auditor` persona prompt.
 
 ### Question 15 *(True / False — Invariants)*
@@ -2076,7 +2076,7 @@ In the `.engineering/` Markdown knowledge vault, how should cross-references and
 - **D)** Require every developer and AI agent to install Obsidian Dataview plugins before reading decisions.
 
 ### Question 19 *(Single Choice — Tool-Specific Accuracy)*
-According to `docs/antigravity-setup.md`, what should you do in affected Google Antigravity (`agy` 1.1.x) releases when legacy TOML wrappers like `/build` or `/ship` return `No matches`?
+According to `docs/antigravity-setup.md`, what should you do in affected Google Antigravity (`agy` 1.1.x) releases when legacy TOML wrappers like `/build` or `/ship-check` return `No matches`?
 - **A)** Add YAML frontmatter (`---`) to `commands/*.toml` to force conversion.
 - **B)** Reinstall `agy` repeatedly until `/build` appears.
 - **C)** Invoke native plugin skills directly via `/agent-skills:<skill-name>` and select specialist personas explicitly from `/agents`.

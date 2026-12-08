@@ -175,7 +175,7 @@
     <ol class="opts">
       <li>A meta-orchestrator persona calls <code>code-reviewer</code> and then <code>security-auditor</code> strictly in turn</li>
       <li><code>security-auditor</code> calls <code>test-engineer</code> by itself whenever it finds a new vulnerability</li>
-      <li>The user or <code>/ship</code> fans out personas in parallel, then merges</li>
+      <li>The user or <code>/ship-check</code> fans out personas in parallel, then merges</li>
       <li>Merge all five specialist roles into one single super-auditor persona prompt</li>
     </ol>
     <div class="explain">The user or a slash command is the orchestrator. Parallel fan-out of independent personas with a merge step in the coordinator session is the only endorsed multi-persona pattern (<code>docs/agents.md</code>). <em>Why the others are wrong:</em> A and B violate "personas never invoke personas"; D violates "1 persona = 1 role."</div>
@@ -224,7 +224,7 @@
   </div>
 
   <div class="quiz" data-id="fa-q19" data-answer="D">
-    <p class="q"><span class="tag">Q19 · Tool-specific accuracy · Lesson 1</span>According to <code>docs/antigravity-setup.md</code>, what should you do in affected Antigravity (<code>agy</code> 1.1.x) releases when legacy TOML wrappers like <code>/build</code> or <code>/ship</code> return "No matches"?</p>
+    <p class="q"><span class="tag">Q19 · Tool-specific accuracy · Lesson 1</span>According to <code>docs/antigravity-setup.md</code>, what should you do in affected Antigravity (<code>agy</code> 1.1.x) releases when legacy TOML wrappers like <code>/build</code> or <code>/ship-check</code> return "No matches"?</p>
     <ol class="opts">
       <li>Add YAML frontmatter (<code>---</code>) to <code>commands/*.toml</code> to force the conversion</li>
       <li>Keep reinstalling <code>agy</code> repeatedly until the <code>/build</code> wrapper finally reappears</li>

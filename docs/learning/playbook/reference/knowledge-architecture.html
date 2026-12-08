@@ -92,7 +92,7 @@
   <tbody>
     <tr><td><strong>Repo rule file</strong></td><td><code>CLAUDE.md</code></td><td><code>AGENTS.md</code></td></tr>
     <tr><td><strong>Plugin / skill install</strong></td><td>Plugin system auto-discovers <code>skills/</code> and <code>agents/</code></td><td><code>agy plugin install</code> → <code>~/.gemini/config/plugins/agent-skills/</code></td></tr>
-    <tr><td><strong>Workflow invocation</strong></td><td><code>.claude/commands/*.md</code> (<code>/spec</code>, <code>/plan</code>, <code>/build</code>, <code>/review</code>, <code>/ship</code>)</td><td>Direct <code>/agent-skills:&lt;skill-name&gt;</code> (avoid legacy <code>commands/*.toml</code> wrappers in affected <code>agy</code> 1.1.x)</td></tr>
+    <tr><td><strong>Workflow invocation</strong></td><td><code>.claude/commands/*.md</code> (<code>/spec</code>, <code>/plan</code>, <code>/build</code>, <code>/review</code>, <code>/ship-check</code>)</td><td>Direct <code>/agent-skills:&lt;skill-name&gt;</code> (avoid legacy <code>commands/*.toml</code> wrappers in affected <code>agy</code> 1.1.x)</td></tr>
     <tr><td><strong>Multi-agent / personas</strong></td><td><code>Agent</code> tool (<code>subagent_type</code>) or experimental Agent Teams (<code>CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1</code>). Plugin agents ignore <code>hooks</code>/<code>mcpServers</code>/<code>permissionMode</code> frontmatter.</td><td><code>/agents</code> personas + <code>invoke_subagent</code> (<code>research</code>, <code>self</code>); invoke personas explicitly for multi-persona audits</td></tr>
   </tbody>
 </table>

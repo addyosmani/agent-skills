@@ -57,7 +57,7 @@
     <li>Merge, resolve conflicts</li>
     <li class="stop">Human sets P0 / P1 / P2</li>
   </ol>
-  <p>One persona, one role, one fresh context. Personas never call each other; the coordinator merges (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a>). In Claude Code, <code>/ship</code> fans out <code>code-reviewer</code>, <code>security-auditor</code>, and <code>test-engineer</code>; add <code>/webperf</code> and <code>/a11y</code>. In Antigravity, invoke all five personas explicitly. When two personas disagree (defer the webfont for LCP vs. keep it for legible Arabic text without CLS), resolve it in the merge, not in two competing PRs.</p>
+  <p>One persona, one role, one fresh context. Personas never call each other; the coordinator merges (<a href="https://github.com/DaRkS0/agent-skills/blob/main/docs/agents.md">docs/agents.md</a>). In Claude Code, <code>/ship-check</code> fans out <code>code-reviewer</code>, <code>security-auditor</code>, and <code>test-engineer</code>; add <code>/webperf</code> and <code>/a11y</code>. In Antigravity, invoke all five personas explicitly. When two personas disagree (defer the webfont for LCP vs. keep it for legible Arabic text without CLS), resolve it in the merge, not in two competing PRs.</p>
   <p class="mistake">Letting an auditor fix what it finds. Approved fixes leave the audit and go to an implementation workflow: <code>full</code> mode for auth and security, <code>focused</code> for isolated a11y or perf tweaks.</p>
 </section>
 
