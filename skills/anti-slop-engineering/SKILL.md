@@ -22,6 +22,7 @@ Package changes so human reviewers evaluate **Intent**, **Acceptance Criteria**,
 - Writing standalone module documentation or a standalone ADR (use the `documentation-and-adrs` skill)
 - Routine git mechanics: committing, splitting commits, branching, pushing, or opening a PR that needs no evidence package (use the `git-workflow-and-versioning` skill)
 - Reviewing someone else's diff or PR across the five quality axes (use the `code-review-and-quality` skill)
+- Auditing code for security vulnerabilities (use the `security-and-hardening` skill) or diagnosing one known failure (use the `debugging-and-error-recovery` skill)
 
 ## Vault Persistence & Proportional Modes
 
@@ -50,7 +51,7 @@ Inspect package manifests, verification scripts, and existing governance docs be
 1. Locate existing quality bars (`CONSTRAINTS.md`), decision logs (`docs/decisions/`, `docs/adr/`), domain terms (`GLOSSARY.md`), and coding standards (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`).
 2. If `.engineering/INDEX.md` exists, load it and follow only links touching the active subsystem (`ARCHITECTURE.md`, `invariants/registry.md`, relevant `decisions/DEC-*`), checking `status` and `superseded_by` lineage.
 3. Surface any conflict with an active invariant, domain term, coding standard, or settled decision to the user before proceeding.
-4. Select `focused`, `full`, or `onboarding` mode.
+4. Select `focused`, `full`, `onboarding`, or `audit` mode.
 
 See `references/workflow-protocols.md#1-repository-reconciliation--opt-in-vault-persistence`.
 
@@ -135,7 +136,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 
 ## Verification
 
-Before requesting human review on the pull request, confirm:
+Before requesting human review on the pull request, confirm (`audit` mode uses the checks in `references/audit-protocol.md` instead):
 
 - [ ] Existing repository conventions (`CONSTRAINTS.md`, `docs/decisions/`, `GLOSSARY.md`, `CODING_STANDARDS.md`, and `.engineering/` if present) were inspected and reused without unsolicited `.engineering/` commits
 - [ ] Mode matches blast radius (`focused` compact `Template 3A` vs. `full` 7-section `Template 3B`), with both stating `Merge Danger` (door + blast radius), and empty optional subsections omitted

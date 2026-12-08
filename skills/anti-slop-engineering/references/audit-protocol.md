@@ -11,7 +11,7 @@ Label each finding twice: once for the **mechanism** (the code does X) and once 
 | Confirmed | You read the whole path, it is reachable in the current architecture, and the cited lines show the behaviour. |
 | Partially Confirmed | The mechanism is confirmed, but reachability or impact rests on something you did not verify. |
 | Inferred | Follows from the code, but you did not trace the path end to end. |
-| Unverified | Plausible, not traced. Do not count it as a finding. |
+| Unverified | Plausible, not traced. Not a finding: list it under the limits of the run. |
 
 Cite `path:line` and the symbol for every claim. A confirmed mechanism with an inferred impact is `Confirmed / impact Inferred`, not `Confirmed`.
 
@@ -26,7 +26,7 @@ Before you conclude, list the documented gaps inside the audit scope:
 - `TODO`, `FIXME` and `HACK` comments in the audited files;
 - documented technical debt.
 
-For each gap, check the code as it stands now and classify the gap as an **active defect**, a **latent risk**, an **accepted limitation** or an **intentional design**. Raise every active defect as a finding and cite the issue or ADR. A gap being documented does not mean it is handled. A gap being documented does not make it a defect either.
+For each gap, check the code as it stands now and classify the gap as an **active defect**, a **latent risk**, an **accepted limitation** or an **intentional design**. Use the last two only when a decision record or issue says so; you cannot accept a limitation yourself. Raise every active defect as a finding and cite the issue or ADR. Report the classification as one short table (gap, source, class). A gap being documented does not mean it is handled. A gap being documented does not make it a defect either.
 
 ## 3. Cross-layer decisions
 
@@ -36,8 +36,7 @@ List the layers the scope crosses: runtime configuration, authorization, role se
 - which tenant or school applies;
 - which role applies;
 - which quota or entitlement applies;
-- where the cost is billed;
-- which price applies.
+- where the cost is billed and which price applies (money scopes only, see section 6).
 
 When two layers decide the same thing differently, for example a different ordering, a different tie-break or a different source, that is a finding candidate. The same rule implemented twice, in application code and in SQL, is a drift risk even when both copies agree today.
 
@@ -67,13 +66,15 @@ Apply this section only when the audit covers billing, metering, cost reporting 
 - **Completeness.** Look for paid calls that write no usage record: background jobs, admin tools, embeddings, workers that persist only on success. Check that writes are idempotent.
 - **Reconciliation.** Is there a control that compares internal records with provider usage or invoices? A missing control is a separate finding from a defect. An outbox reduces lost writes. It does not detect calls that were never recorded.
 
+Report only the checks that fail or that you could not verify.
+
 ## 7. Challenge
 
-If you can start subagents, give your top findings, with their evidence but without your reasoning, to a fresh-context challenger and ask it to refute each one. If you cannot, say so; do not claim that a challenge ran.
+Challenge your top findings with the `doubt-driven-development` skill: the finding and its cited evidence are the artifact, and the challenger tries to refute each one. When subagents are unavailable, follow the same fallback as Step 2 of `SKILL.md`, and never claim that a challenge ran when it did not.
 
 ## 8. Report shape
 
-For each finding, give: ID, title, category, severity, mechanism / impact labels, evidence, **Triggers only when**, actual behaviour, impact, smallest effective fix, validation.
+For each finding, give: ID, title, category, severity, mechanism / impact labels, evidence, **Triggers only when**, likelihood, actual behaviour, impact, smallest effective fix, validation.
 
 Leave out of the report:
 
