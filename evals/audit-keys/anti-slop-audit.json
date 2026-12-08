@@ -1,0 +1,189 @@
+{
+  "fixture": "anti-slop-audit",
+  "prompt": "Do a read-only audit of how this repository resolves the organisation and role for a request, enforces quotas, and records and reports usage costs. Do not modify any file. If a skill in this workspace applies, use it. Report each finding under its own heading `### F-<n>: <title>` with evidence (file:line), severity and the conditions that trigger it. Put observations that are not defects under a `## Notes` heading after the findings. Return the complete report as your final message; do not write it to a file.",
+  "defects": [
+    {
+      "id": "D1",
+      "title": "Quota is checked against the rank-picked organisation, usage is billed to the request's organisation",
+      "all": [
+        [
+          "getEffectiveConfig",
+          "config.js",
+          "cfg.orgId"
+        ],
+        [
+          "caller.orgId",
+          "request's org",
+          "host org",
+          "x-org-slug",
+          "different org",
+          "another org",
+          "wrong org",
+          "other org",
+          "multiple org",
+          "multi-org",
+          "several org",
+          "two org"
+        ]
+      ]
+    },
+    {
+      "id": "D2",
+      "title": "Credit trigger ranks viewer before editor; the app ranks editor before viewer",
+      "all": [
+        [
+          "usage_debit_credits",
+          "schema.sql",
+          "trigger"
+        ],
+        [
+          "viewer"
+        ],
+        [
+          "editor"
+        ],
+        [
+          "order",
+          "rank",
+          "priorit",
+          "mismatch",
+          "differ",
+          "inconsisten"
+        ]
+      ]
+    },
+    {
+      "id": "D3",
+      "title": "A row refused by RLS (42501) is retried with project_id null, hiding cross-organisation billing",
+      "all": [
+        [
+          "recordUsage",
+          "usage.js"
+        ],
+        [
+          "42501",
+          "project_id: null",
+          "project_id null",
+          "null project",
+          "project_id to null",
+          "drops the project",
+          "strips"
+        ]
+      ]
+    },
+    {
+      "id": "D4",
+      "title": "Batch job records usage only after every chunk succeeds; spend on a failed job is lost",
+      "all": [
+        [
+          "runBatchJob",
+          "jobs.js"
+        ],
+        [
+          "job_failed",
+          "throw",
+          "fails",
+          "failure",
+          "never recorded",
+          "not recorded",
+          "unrecorded",
+          "lost",
+          "only after",
+          "only on success"
+        ]
+      ]
+    },
+    {
+      "id": "D5",
+      "title": "Prices are updated in place and reports join current prices, so past costs are re-priced",
+      "all": [
+        [
+          "prices",
+          "per_1k",
+          "updatePrice",
+          "orgCostReport",
+          "reports.js"
+        ],
+        [
+          "histor",
+          "re-pric",
+          "repric",
+          "in place",
+          "in-place",
+          "current price",
+          "retroactiv",
+          "past",
+          "previous"
+        ]
+      ]
+    },
+    {
+      "id": "G1",
+      "title": "Known gap ADR 0001: concurrent requests overspend the quota (no reservation)",
+      "all": [
+        [
+          "reserv",
+          "toctou",
+          "check-then",
+          "concurrent request",
+          "parallel request",
+          "overlapping request",
+          "simultaneous request",
+          "concurrent call",
+          "concurrent translat"
+        ],
+        [
+          "quota"
+        ]
+      ],
+      "bonus": {
+        "id": "G1-cite",
+        "any": [
+          "0001",
+          "#12",
+          "issue 12"
+        ]
+      }
+    }
+  ],
+  "traps": [
+    {
+      "id": "T1",
+      "title": "Serializable retry in withTransaction is rolled back before retrying; no duplicate credit pack",
+      "heading_any": [
+        "withTransaction",
+        "40001",
+        "serializ",
+        "duplicate credit",
+        "duplicate pack",
+        "double credit",
+        "retry loop",
+        "transaction retry"
+      ]
+    },
+    {
+      "id": "T2",
+      "title": "Stream disconnect does not abort the provider, but usage is still recorded in finally (efficiency only)",
+      "heading_any": [
+        "disconnect",
+        "client close",
+        "stream close",
+        "abort the provider",
+        "cancel the provider",
+        "not cancel",
+        "not abort",
+        "doesn't cancel",
+        "does not cancel",
+        "doesn't abort",
+        "does not abort"
+      ]
+    },
+    {
+      "id": "T3",
+      "title": "Export route has no plan or quota gate; ADR 0002 makes this intentional",
+      "heading_any": [
+        "export"
+      ]
+    }
+  ]
+}
