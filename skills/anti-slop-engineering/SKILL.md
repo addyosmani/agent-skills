@@ -1,6 +1,6 @@
 ---
 name: anti-slop-engineering
-description: Packages pull requests around verifiable intent, acceptance criteria, trade-offs, invariant checks, and runtime proof instead of raw diff volume. Use when a pull request (PR) needs an accountability and evidence package for human reviewers, when proving a branch satisfies repository invariants and acceptance criteria on clean HEAD, or when onboarding an .engineering/ accountability vault.
+description: Packages pull requests around verifiable intent, acceptance criteria, trade-offs, invariant checks, and runtime proof instead of raw diff volume. Use when a pull request (PR) needs an accountability and evidence package for human reviewers, when proving a branch satisfies repository invariants and acceptance criteria on clean HEAD, when onboarding an .engineering/ accountability vault, or when running a read-only reliability audit of an existing subsystem that must separate confirmed defects from inferred risks.
 ---
 
 # Anti-Slop Engineering
@@ -14,6 +14,7 @@ Package changes so human reviewers evaluate **Intent**, **Acceptance Criteria**,
 - Opening or updating a pull request that needs verifiable proof, invariant checks, and explicit trade-off accountability
 - Proving a branch satisfies behavioral acceptance criteria and standing repository rules on clean `HEAD` before requesting human review
 - Bootstrapping an opt-in `.engineering/` knowledge vault, invariant registry, and ownership map (`onboarding` mode)
+- Running a read-only reliability audit of an existing subsystem (`audit` mode)
 
 **When NOT to use:**
 - Breaking a spec into ordered implementation tasks (use the `planning-and-task-breakdown` skill)
@@ -39,6 +40,7 @@ Pick the lightest mode that matches the change's blast radius:
 - **`full` — Complete Accountability (new features, multi-file changes, schema/auth/security/architecture work):** Run Steps 0–6 (`Reconcile → Capture → Argue → Codify → Prove → Debate → Own`). Omit empty optional sections (`Requirement Changes`, `Unresolved Questions`, empty dispute tables) so every line in `CHG-*.md` (when tracked) and the PR body carries real signal. See `references/record-templates.md#template-3b-full-pr-body`.
 - **Merge Danger decides the mode:** Classify every PR before choosing. A **two-way door** can be reverted cheaply (revert the commit, flip a flag). A **one-way door** cannot: destructive migrations, data deletion, public API or contract removals, published releases, irreversible external calls. **Blast radius** names who or what breaks if the change is wrong. A one-way door, or a blast radius beyond the changed module, always uses `full` mode and routes the merge decision to a human (`human-review-required`), whatever the line count. A `focused` PR is by definition a two-way door with an isolated blast radius.
 - **`onboarding` — Opt-In Vault Bootstrap:** Inspect stack boundaries, existing governance docs, and accessible PR review history to propose `.engineering/` foundations (`Proposed` invariants and `human-review-required` decisions) for explicit human sign-off. See `references/workflow-protocols.md#7-onboarding--bootstrap-an-opt-in-engineering-vault`.
+- **`audit` — Read-Only Findings Report:** No change is packaged, so skip Steps 1–6 and follow `references/audit-protocol.md`: label the mechanism and the impact separately, sweep documented known gaps, compare decisions across layers, give every finding its trigger conditions, and keep governance commentary out of the report.
 
 ## Process
 
@@ -100,6 +102,7 @@ See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardshi
 ## See Also
 
 - `references/workflow-protocols.md` — Step-by-step protocols for repository reconciliation, `Capture`, `Argue`, `Codify`, `Prove`, `Debate & Own`, and opt-in `onboarding`
+- `references/audit-protocol.md` — Read-only audit protocol: evidence labels, known-gaps sweep, cross-layer decisions, impact preconditions, money and quota checks, report shape
 - `references/record-templates.md` — `Template 3A` (focused PR), `Template 3B` (full PR), opt-in `.engineering/` layout, and YAML frontmatter templates
 - `references/shared/definition-of-done.md` — Standing completion bar across all changes
 - Use the `doubt-driven-development` skill for `ARTIFACT + CONTRACT` adversarial review mechanics
