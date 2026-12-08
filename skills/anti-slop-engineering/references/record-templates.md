@@ -197,6 +197,7 @@ Use for `focused` mode (small bugfixes ≤ ~30 lines and isolated improvements w
 ## Decisions / Risks
 *(Include only when an accepted risk, deferred item, or human decision exists; omit this heading entirely when none exist.)*
 - **Needs human sign-off:** <trade-off or residual risk> (Decided By: `human-review-required`, or the approving `@human-owner` once signed off)
+  *(Follow with a collapsed decision brief, as in Template 3B.)*
 ```
 
 ---
@@ -215,6 +216,18 @@ Use for `full` mode (new features, multi-file changes, schema/auth/security/arch
 
 ## 3. Decisions
 - **Needs human decision (`human-review-required`):** <trade-off summary + link to `DEC-*` or `ADR-*` if tracked> (Decided By: `human-review-required`)
+
+  <details><summary>Decision brief: <the question, in a few words></summary>
+
+  **Situation.** <What the code does here, in plain words, naming the files or endpoints a reviewer would open.>
+  **Before → after.** <Behaviour before this PR → behaviour after it, for the case in question.>
+  **Why it matters.** <Who or what is affected, how likely that is today, and what goes wrong if the choice is wrong.>
+  **Options.**
+  - <Option A (what this PR does now)>: <consequence>
+  - <Option B>: <consequence>
+  **Recommendation.** <The option the agent would pick and why, and what changes if the reviewer picks another one.>
+  </details>
+
 - **Settled within conventions:** <summary + link if tracked>
 
 ## 4. Invariants
@@ -236,6 +249,17 @@ Use for `full` mode (new features, multi-file changes, schema/auth/security/arch
 - **Accountable Owner:** `<@human-owner or human-review-required>`
 - *(Include only when tracked in Git)* **Change Record:** [`.engineering/changes/CHG-<id>.md`](.engineering/changes/CHG-<id>.md)
 ```
+
+### Decision briefs
+
+Every `human-review-required` item in a PR body gets a decision brief, so a reviewer who has not read the code can still decide:
+
+- Keep the one-line summary visible and fold the brief into a `<details>` block under it.
+- Use the five labels above, in that order. Give 2–4 options, each with its consequence; mark which option the PR implements now.
+- Write for someone who knows the product but not this code: name the endpoint, page or file, and explain any term the diff introduces.
+- When one decision changes another (choosing B makes a test gap irrelevant), say so in both recommendations.
+- When there are more than three decisions, or the briefs would push the body past GitHub's size limit, post them as one PR comment headed `Decisions for review` and link that comment from the Decisions section instead.
+- A settled decision needs no brief.
 
 ---
 

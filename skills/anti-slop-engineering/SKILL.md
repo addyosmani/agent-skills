@@ -91,6 +91,7 @@ See `references/workflow-protocols.md#5-prove--clean-head-runtime--static-eviden
 
 Record durable decisions in the repository's established ADR location following the `documentation-and-adrs` skill (`docs/decisions/` or `docs/adr/`), or in `.engineering/decisions/DEC-<NNN>-<slug>.md` when `.engineering/` is active:
 - Route every `Accepted Risk`, `Deferred` debt item, invariant exception, and architectural, security, or product trade-off to human review. In a repository ADR, use that skill's `Status: Proposed` until a human accepts it. In a vault `DEC-*` record, use `status: human-review-required` and `approval: agent-recommended`. In both, set `Decided By: human-review-required` (or the approving `@human-owner`).
+- In the PR body, follow each decision that needs a human with a collapsed decision brief (situation, before → after, why it matters, options, recommendation) written for a reviewer who has not read the code. See `references/record-templates.md#decision-briefs`.
 - Supersede prior `.engineering/decisions/DEC-*` records in place (`status: superseded` + `superseded_by`) so existing GitHub and vault links remain valid.
 
 See `references/workflow-protocols.md#6-debate--own--human-decisions--stewardship`.
@@ -142,5 +143,6 @@ Before requesting human review on the pull request, confirm (`audit` mode uses t
 - [ ] Mode matches blast radius (`focused` compact `Template 3A` vs. `full` 7-section `Template 3B`), with both stating `Merge Danger` (door + blast radius), and empty optional subsections omitted
 - [ ] Non-trivial changes ran a fresh-context Challenger subagent (or an explicitly labeled `degraded single-agent self-check`) per the `doubt-driven-development` skill
 - [ ] Every `Accepted Risk`, `Deferred` item, invariant exception, and architectural/product trade-off is marked `human-review-required` or names the approving `@human-owner` in `Decided By`
+- [ ] Every `human-review-required` item in the PR body has a decision brief with options and a recommendation
 - [ ] Every acceptance criterion and applicable invariant is backed by observed output on clean `HEAD` (`<short-sha>`), including browser/DOM proof for UI changes and honest `NOT RUN` notes for blocked checks
 - [ ] Every link in the PR body is a standard Markdown link resolving to an actual tracked file in the repository
