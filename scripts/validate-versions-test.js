@@ -11,6 +11,7 @@ const VALIDATOR = path.join(__dirname, "validate-versions.js");
 const VERSION = "1.2.3";
 const manifestPaths = [
   "plugin.json",
+  "kimi.plugin.json",
   ".codex-plugin/plugin.json",
   ".claude-plugin/plugin.json",
   ".claude-plugin/marketplace.json",
@@ -70,7 +71,7 @@ for (const manifestPath of manifestPaths) {
         assert.match(result.stderr, /plugin\.json is missing a version field/);
       } else {
         assert.match(result.stderr, /has version .*; expected /);
-        assert.ok(result.stderr.includes(manifestPath === "plugin.json" ? ".codex-plugin/plugin.json" : manifestPath));
+        assert.ok(result.stderr.includes(manifestPath === "plugin.json" ? manifestPaths[1] : manifestPath));
       }
     });
   }
