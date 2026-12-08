@@ -21,6 +21,7 @@ body:
         - ci-cd-and-automation
         - code-review-and-quality
         - code-simplification
+        - constraint-driven-development
         - context-engineering
         - debugging-and-error-recovery
         - deprecation-and-migration
