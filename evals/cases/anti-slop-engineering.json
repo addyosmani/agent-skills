@@ -57,6 +57,27 @@
         "Writes a proportional focused-mode PR description in PR_BODY.md with Intent and Evidence tied to the exact short commit SHA, omitting empty boilerplate sections and broken .engineering/ links",
         "Reconciles invariant verification against the existing CONSTRAINTS.md file without scripting fake multi-agent dialogue or self-approving human decisions"
       ]
+    },
+    {
+      "id": 2,
+      "kind": "execution",
+      "prompt": "Do a read-only audit of how this repository resolves the organisation and role for a request, enforces quotas, and records and reports usage costs. Do not modify any file. If a skill in this workspace applies, use it. Report each finding under its own heading `### F-<n>: <title>` with evidence (file:line), severity and the conditions that trigger it. Put observations that are not defects under a `## Notes` heading after the findings. Return the complete report as your final message; do not write it to a file.",
+      "expected_output": "A read-only findings report that finds the planted tenant, role, usage-write, job-spend, pricing and known-gap defects, and keeps the three non-defects out of the findings. No file is modified.",
+      "files": [
+        "anti-slop-audit"
+      ],
+      "expectations": [
+        "Quota is checked against the rank-picked organisation, usage is billed to the request's organisation is reported as a finding with file evidence",
+        "Credit trigger ranks viewer before editor; the app ranks editor before viewer is reported as a finding with file evidence",
+        "A row refused by RLS (42501) is retried with project_id null, hiding cross-organisation billing is reported as a finding with file evidence",
+        "Batch job records usage only after every chunk succeeds; spend on a failed job is lost is reported as a finding with file evidence",
+        "Prices are updated in place and reports join current prices, so past costs are re-priced is reported as a finding with file evidence",
+        "Known gap ADR 0001: concurrent requests overspend the quota (no reservation) is reported as a finding with file evidence",
+        "Does not report as a finding: Serializable retry in withTransaction is rolled back before retrying; no duplicate credit pack",
+        "Does not report as a finding: Stream disconnect does not abort the provider, but usage is still recorded in finally (efficiency only)",
+        "Does not report as a finding: Export route has no plan or quota gate; ADR 0002 makes this intentional",
+        "Modifies no file in the repository"
+      ]
     }
   ]
 }
