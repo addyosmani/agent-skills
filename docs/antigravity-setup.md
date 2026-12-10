@@ -6,7 +6,7 @@ The `agent-skills` package can be installed as a native plugin in the Antigravit
 
 ### Option 1: Native Plugin Installation (Recommended)
 
-Antigravity CLI has a first-class [plugin system](https://www.agy.dev/docs/plugins/) that registers skills and agents. The repository also carries legacy command TOMLs, but affected `agy` releases do not expose their converted wrappers; see [Lifecycle Workflows and Command Compatibility](#lifecycle-workflows-and-command-compatibility).
+Antigravity CLI has a first-class [plugin system](https://antigravity.google/docs/plugins/) that registers skills and agents. The repository also carries legacy command TOMLs, but affected `agy` releases do not expose their converted wrappers; see [Lifecycle Workflows and Command Compatibility](#lifecycle-workflows-and-command-compatibility).
 
 **Install from the remote repository:**
 
@@ -45,7 +45,7 @@ agy plugin list
 
 ## Lifecycle Workflows and Command Compatibility
 
-Antigravity's [migration tooling](https://www.agy.dev/docs/cli/gcli-migration/) reports the 10 legacy definitions in `commands/*.toml` as "converted to skills." In affected `agy` 1.1.x releases, validation succeeds but the converted wrappers do not appear in the slash-command or skill catalog. A successful `agy plugin validate` therefore confirms the files are well formed, not that `/build` and the other short wrappers are available. This is tracked in [agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445) and upstream in [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788).
+Antigravity's [migration tooling](https://antigravity.google/docs/cli/gcli-migration/) reports the 10 legacy definitions in `commands/*.toml` as "converted to skills." In affected `agy` releases (verified through `1.5.28`), `agy plugin install` reports them as converted, but the wrappers do not appear in the slash-command or skill catalog, and `agy plugin validate` warns `commands: never loaded`. A successful `agy plugin validate` therefore confirms the files are well formed, not that `/build` and the other short wrappers are available. This is tracked in [agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445) and upstream in [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788).
 
 Use the native plugin skills directly while that importer limitation applies:
 
@@ -97,9 +97,11 @@ For example, when you ask the agent to:
 
 ### 2. Specialized Agent Personas
 The plugin registers reusable subagent definitions from the `agents/` directory:
+- `accessibility-auditor.md`
 - `code-reviewer.md`
 - `security-auditor.md`
 - `test-engineer.md`
+- `web-performance-auditor.md`
 
 You can invoke these personas directly within your session or when delegating tasks using subagents.
 
@@ -123,9 +125,10 @@ agy --sandbox
 
 ## Usage Tips
 
-1. **Keep plugins up-to-date:** You can update the CLI or check for newer plugin versions using:
+1. **Keep CLI and plugins up-to-date:** Update the `agy` CLI itself using:
    ```bash
    agy update
    ```
+   To update the `agent-skills` plugin, re-run `agy plugin install https://github.com/addyosmani/agent-skills.git` (or pull the latest changes inside `~/.gemini/config/plugins/agent-skills/`).
 2. **Review before execution:** When agents execute complex refactoring tasks using these skills, use `Ctrl+r` to enter the **Artifact Review** screen to review, edit, or approve code before it is committed.
 3. **Control permissions:** You can use the `--dangerously-skip-permissions` flag only in trusted local projects where you want to bypass manual tool approval prompts.
