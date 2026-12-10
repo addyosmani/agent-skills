@@ -280,6 +280,14 @@ const { success } = await authLimiter.limit(`login:${req.ip}`);
 if (!success) return res.status(429).end();
 ```
 
+**Key on the client, not the proxy.** Both limiters above key on `req.ip`. Behind a load balancer or reverse proxy, Express reports the proxy's address there until it is told about the proxy, so every user shares one counter: ten failed logins from anyone return 429 to everyone. Set `trust proxy` to the number of proxies in front of the app:
+
+```typescript
+app.set('trust proxy', 1); // one load balancer in front; match your hop count
+```
+
+Not `true`: that reads the leftmost `X-Forwarded-For` entry, which the client writes, so each request can claim a fresh IP and skip the limit. Leave it unset when clients connect directly. The session cookie's `secure: true` needs the same setting, or Express sees the proxy's plain-HTTP hop and never sends the cookie.
+
 ## Secrets Management
 
 ```
