@@ -11,7 +11,12 @@ if command -v jq >/dev/null 2>&1; then
   has_jq=1
 fi
 
+unset CDPATH
 payload="$(bash hooks/session-start.sh)"
+if [[ "$(CDPATH=. bash hooks/session-start.sh)" != "$payload" ]]; then
+  echo 'CDPATH changed the SessionStart payload' >&2
+  exit 1
+fi
 printf '%s' "$payload" > "$tmp_payload"
 
 HAS_JQ="$has_jq" PAYLOAD_PATH="$tmp_payload" node <<'NODE'
