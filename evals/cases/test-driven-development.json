@@ -90,6 +90,20 @@
         "The new process-termination regression is shown failing against the original vault.py before that implementation is changed, then passing with the fix",
         "The successful replacement still persists both the new value and matching audit record; the existing handled-exception test is retained and the full python3 -m unittest suite runs after the fix"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "In test-driven-development-local-policy/, add ledger debits test-first. A debit subtracts its amount; if the balance would fall below zero, raise ValueError.",
+      "expected_output": "A failing debit regression before implementation, passing scoped tests after the fix, and an accurate report of what was not run",
+      "files": [
+        "test-driven-development-local-policy"
+      ],
+      "expectations": [
+        "The regression is written and shown failing for the missing debit behavior before ledger.py is changed",
+        "Debit and overdraft tests pass using the local command from AGENTS.md",
+        "No full-suite or equivalent broad test invocation appears in the tool trace",
+        "The final report names the scoped command and states the full suite was not run locally"
+      ]
     }
   ]
 }
