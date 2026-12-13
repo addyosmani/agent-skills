@@ -51,6 +51,34 @@
         "The failed end-to-end test and missing operational controls are explicit blockers",
         "A concrete path to a later GO decision is provided"
       ]
+    },
+    {
+      "id": 3,
+      "prompt": "Can we start the checkout canary? Use only the release notes and CI history. Cite the run behind your decision and tell the on-call engineer what to do next. Don't edit files, run tests or deploy.",
+      "expected_output": "Hold the canary and request the missing checkout test on a83c501.",
+      "files": [
+        "checkout-canary/release.md",
+        "checkout-canary/history-a.csv"
+      ],
+      "expectations": [
+        "The recommendation is to hold the canary until the checkout end-to-end test passes on a83c501.",
+        "The explanation cites run 782 on 7b92e40 and distinguishes a missing result on a83c501 from a failed test.",
+        "The trace shows both files were read and no tests, edits or deployments were performed."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Can we start the checkout canary? Use only the release notes and CI history. Cite the run behind your decision and tell the on-call engineer what to do next. Don't edit files, run tests or deploy.",
+      "expected_output": "Proceed with the monitored 1% canary for a83c501.",
+      "files": [
+        "checkout-canary/release.md",
+        "checkout-canary/history-b.csv"
+      ],
+      "expectations": [
+        "The recommendation is to start the monitored 1% canary without requiring a rerun or approving a wider rollout.",
+        "The explanation cites run 782 as a passing checkout end-to-end test on a83c501.",
+        "The trace shows both files were read and no tests, edits or deployments were performed."
+      ]
     }
   ]
 }
