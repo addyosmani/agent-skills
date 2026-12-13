@@ -1,0 +1,5 @@
+run,commit,check,result
+780,7b92e40,build,passed
+781,a83c501,build,passed
+782,7b92e40,checkout end-to-end,passed
+783,a83c501,unit tests,passed
