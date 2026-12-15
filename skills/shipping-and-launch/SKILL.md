@@ -91,7 +91,7 @@ if (flags.taskSharing) {
 return null;
 ```
 
-**Feature flag lifecycle:**
+**Example feature flag lifecycle**
 
 ```
 1. DEPLOY with flag OFF     → Code is in production but inactive
@@ -110,6 +110,8 @@ return null;
 ## Staged Rollout
 
 ### The Rollout Sequence
+
+Follow the project's rollout policy. Use this sequence as an example for choosing stages and monitoring windows.
 
 ```
 1. DEPLOY to staging
@@ -232,7 +234,7 @@ app.use((err: Error & { status?: number }, req: Request, res: Response, next: Ne
 
 ### Post-Launch Verification
 
-In the first hour after launch:
+Use the project's post-launch monitoring window. If the project has no defined window, monitor the first hour after launch.
 
 ```
 1. Check health endpoint returns 200
@@ -309,7 +311,7 @@ Every deployment needs a rollback plan before it happens:
 - No monitoring or error reporting in production
 - Big-bang releases (everything at once, no staging)
 - Feature flags with no expiration or owner
-- No one monitoring the deploy for the first hour
+- No one monitoring the deployment during the post-launch window
 - Production environment configuration done by memory, not code
 - "It's Friday afternoon, let's ship it"
 - Error budget exhausted but feature work continues unchanged

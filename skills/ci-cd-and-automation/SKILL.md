@@ -23,7 +23,7 @@ Automate quality gates so that no change reaches production without passing test
 
 ## The Quality Gate Pipeline
 
-Every change goes through these gates before merge:
+Configure the pipeline around the project's quality gates.
 
 ```
 Pull Request Opened
@@ -51,7 +51,7 @@ Pull Request Opened
   Ready for review
 ```
 
-**No gate can be skipped.** If lint fails, fix lint — don't disable the rule. If a test fails, fix the code — don't skip the test.
+**Every required gate must pass before merge.** Include E2E as a required gate when the project's CI policy calls for it. Fix lint and test failures in the required checks.
 
 ## GitHub Actions Configuration
 
@@ -213,7 +213,7 @@ Feature flags decouple deployment from release. Deploy incomplete or risky featu
 
 - **Ship code without enabling it.** Merge to main early, enable when ready.
 - **Roll back without redeploying.** Disable the flag instead of reverting code.
-- **Canary new features.** Enable for 1% of users, then 10%, then 100%.
+- **Canary new features.** Use the project's rollout policy. See `shipping-and-launch` for an example.
 - **Run A/B tests.** Compare behavior with and without the feature.
 
 ```typescript
@@ -238,11 +238,13 @@ PR merged to main
   Production deployment (manual trigger or auto after staging)
     │
     ▼
-  Monitor for errors (15-minute window)
+  Monitor for errors during the post-launch monitoring window
     │
     ├── Errors detected → Rollback
     └── Clean → Done
 ```
+
+Use `shipping-and-launch` to set the monitoring window and verify the deployment.
 
 ### Rollback Plan
 
