@@ -51,7 +51,7 @@ Pull Request Opened
   Ready for review
 ```
 
-**No gate can be skipped.** If lint fails, fix lint — don't disable the rule. If a test fails, fix the code — don't skip the test.
+**No required gate can be skipped.** (Optional/configurable checks such as E2E run when configured for the project.) If lint fails, fix lint — don't disable the rule. If a test fails, fix the code — don't skip the test.
 
 ## GitHub Actions Configuration
 
