@@ -664,8 +664,40 @@ fi
 assert_eq "no temporary files left in the cache" "0" \
   "$(find "$PROJ/.claude/.simplify-ignore-cache" -name '*.nnl' | wc -l | tr -d ' ')"
 
+# -- Test 23: JSX comments keep their closing brace --
+printf '\nTest 23: JSX comment placeholders stay valid and restore exactly\n'
+PROJ="$TMPDIR/rt23"; mkdir -p "$PROJ"
+JSX="$PROJ/App.jsx"
+cat > "$JSX" <<'EOF'
+const App = ({ items }) => (
+  <main>
+    {/* simplify-ignore-start: tuned for paint */}
+    <Canvas items={items} raw />
+    {/* simplify-ignore-end */}
+    {/* simplify-ignore-start */}<Legacy />{/* simplify-ignore-end */}
+    <Footer />
+  </main>
+);
+EOF
+cp "$JSX" "$PROJ/App.orig"
+rt_hook_event "$PROJ" "Read" "$JSX"
+assert_eq "both placeholders are closed JSX comments" "2" "$(grep -cE '^ +\{/\* BLOCK_[0-9a-f]+(: tuned for paint)? \*/\}$' "$JSX" || true)"
+sed 's/<Footer \/>/<Footer compact \/>/; s/tuned for paint/fast path/' "$JSX" > "$PROJ/t" && cat "$PROJ/t" > "$JSX"
+rt_hook_event "$PROJ" "Edit" "$JSX" 2>/dev/null
+rt_hook_event "$PROJ" "" ""
+assert_eq "edit kept and both blocks restored exactly" "$(sed 's/<Footer \/>/<Footer compact \/>/' "$PROJ/App.orig")" "$(cat "$JSX")"
+
+# A brace that closes code, not the comment, is left alone.
+JS="$PROJ/plain.js"
+printf 'function f() {\n  /* simplify-ignore-start */ if (a) { b(); /* simplify-ignore-end */}\n}\n' > "$JS"
+cp "$JS" "$PROJ/plain.orig"
+rt_hook_event "$PROJ" "Read" "$JS"
+assert_eq "a plain block comment keeps its own suffix" "1" "$(grep -cE '^  /\* BLOCK_[0-9a-f]+ \*/$' "$JS" || true)"
+rt_hook_event "$PROJ" "" ""
+assert_eq "plain block comment restores exactly" "$(cat "$PROJ/plain.orig")" "$(cat "$JS")"
+
 else
-  printf '\nTests 14-22 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-23 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────

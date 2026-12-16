@@ -66,7 +66,7 @@ Each block is content-hashed (8 hex chars via `shasum`/`sha1sum`) so the round-t
 /* simplify-ignore-end */
 ```
 
-Any comment style works (`//`, `/*`, `#`, `<!--`). Multiple blocks per file and single-line blocks supported. Placeholders preserve the original comment syntax (e.g. `# BLOCK_xxx` for Python, `<!-- BLOCK_xxx -->` for HTML).
+Any comment style works (`//`, `/*`, `#`, `<!--`). Multiple blocks per file and single-line blocks supported. Placeholders preserve the original comment syntax (e.g. `# BLOCK_xxx` for Python, `<!-- BLOCK_xxx -->` for HTML, `{/* BLOCK_xxx */}` for JSX).
 
 ## Crash recovery
 
