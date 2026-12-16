@@ -587,6 +587,15 @@ function persistGradingOutcome(base, grading, raw, runMeta) {
 // resolve to files outside the project tree for both reads and writes.
 const VALID_SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+// Why a claude subprocess failed: Node's error code (a timeout, a missing
+// binary), else the signal that killed it (the OOM killer sends SIGKILL and
+// leaves code unset and status null), else its exit status.
+function processFailure(error) {
+  const reason = error.code
+    || (error.signal ? `killed by ${error.signal}` : `exit ${error.status ?? 'unknown'}`);
+  return `${reason}: ${error.message}`;
+}
+
 function gradeTrace(trace, ev, model) {
   const kind = ev.kind || 'execution';
   const gradingInstructions = kind === 'dialogue'
@@ -614,7 +623,7 @@ function gradeTrace(trace, ev, model) {
   } catch (error) {
     // A timeout or crash is an ungraded outcome, not an exception: callers
     // keep the evidence (the run's trace, a record's attempt) and continue.
-    const failure = `${error.code || `exit ${error.status ?? 'unknown'}`}: ${error.message}`;
+    const failure = processFailure(error);
     return {
       raw: String(error.stdout || ''),
       grading: null,
@@ -722,7 +731,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       trace = String(error.stdout || '');
       executorError = error;
     }
-    const failure = executorError ? `${executorError.code || 'process failed'}: ${executorError.message}` : executionFailure(trace);
+    const failure = executorError ? processFailure(executorError) : executionFailure(trace);
     if (failure) {
       fs.writeFileSync(`${base}.execution.raw.txt`, trace);
       fs.writeFileSync(`${base}.execution.error.txt`, `${failure}\n${executorError?.stderr || ''}`);
