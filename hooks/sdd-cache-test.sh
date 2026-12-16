@@ -278,6 +278,8 @@ for bad in \
   "https://api.localhost/" \
   "https://metadata.google.internal/computeMetadata/v1/" \
   "https://printer.local/" \
+  "https://intranet/wiki" \
+  "https://Jenkins.:8443/job/" \
   "https://docs.example.com@10.0.0.1/" \
   "file:///etc/passwd"; do
   P=$(mktemp -d "$TMPDIR/t17.XXXXXX")
