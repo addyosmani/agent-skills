@@ -6,11 +6,11 @@ prompt = """
 ## Determine the mode
 
 Deep mode — activate when any of these is available:
-- A Lighthouse JSON report file (e.g. `npx lighthouse <url> --output json --output-path ./report.json`, or `npx -p chrome-devtools-mcp chrome-devtools navigate_page 1 --url <url> && npx -p chrome-devtools-mcp chrome-devtools lighthouse_audit 1 --output-format=json` from the Chrome DevTools MCP CLI)
+- A Lighthouse JSON report file (e.g. `npx lighthouse <url> --output json --output-path ./report.json`)
 - A PageSpeed Insights JSON response (includes Lighthouse + CrUX)
 - A CrUX API response (requires CRUX_API_KEY or GOOGLE_API_KEY)
 - A DevTools performance trace
-- A live URL plus the chrome-devtools MCP server configured in the harness (capture metrics directly via lighthouse_audit and performance_* tools)
+- A live URL plus the chrome-devtools MCP server configured in the harness (capture Core Web Vitals directly via performance_start_trace and the other performance_* tools; lighthouse_audit excludes performance and scores only accessibility, SEO and best practices)
 - The Chrome DevTools MCP CLI invoked locally (via `npx -p chrome-devtools-mcp chrome-devtools <tool>`), passing the JSON output to the agent
 
 Quick mode — default when none of the above are available. Scan source code for structural anti-patterns and label every finding as `potential impact`.
