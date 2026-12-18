@@ -69,6 +69,23 @@ test('fails when a producer drifts to an unapproved artifact path (the #93 regre
   assert.match(result.stdout, /error\(s\) — FAILED/);
 });
 
+for (const placeholder of ['<feature-name>', '{feature-name}', '{{feature-name}}']) {
+  test(`fails the #93 regression when the folder placeholder is written ${placeholder}`, () => {
+    const root = makeSandbox();
+    // Both paths end in an allowlisted artifact path (SPEC.md, tasks/plan.md),
+    // so only the full path, placeholder included, shows the drift.
+    writeFile(root, '.claude/commands/spec.md', `Save the spec to \`docs/features/${placeholder}/SPEC.md\`.\n`);
+    writeFile(root, '.claude/commands/plan.md', `Save the plan to \`docs/features/${placeholder}/tasks/plan.md\`.\n`);
+
+    const result = run(root);
+
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stdout.includes(`docs/features/${placeholder}/SPEC.md`), result.stdout);
+    assert.ok(result.stdout.includes(`docs/features/${placeholder}/tasks/plan.md`), result.stdout);
+    assert.match(result.stdout, /2 error\(s\) — FAILED/);
+  });
+}
+
 test('reports the offending file and line number', () => {
   const root = makeSandbox();
   writeFile(root, '.claude/commands/plan.md', 'Intro line.\nSave the plan to `plan.md` in the root.\n');
@@ -97,6 +114,16 @@ test('ignores non-artifact markdown references (no false positives)', () => {
     'skills/spec-driven-development/SKILL.md',
     'See `SKILL.md` and `references/testing-patterns.md`. Save the plan to `tasks/plan.md`.\n',
   );
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 files checked — 0 error\(s\) — PASSED/);
+});
+
+test('does not read an HTML tag before an artifact path as a placeholder folder', () => {
+  const root = makeSandbox();
+  writeFile(root, 'docs/getting-started.md', 'The plan lives in <code>tasks/plan.md</code>.<br>The spec in <b>SPEC.md</b>.\n');
 
   const result = run(root);
 
