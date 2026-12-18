@@ -56,8 +56,10 @@ ASSUMPTIONS I'M MAKING:
 1. [assumption about requirements]
 2. [assumption about architecture]
 3. [assumption about scope]
-→ Correct me now or I'll proceed with these.
+→ Confirm or correct these before I start.
 ```
+
+Then wait for the reply before implementing. An assumption the human has not confirmed is a guess (see Manage Confusion Actively).
 
 Don't silently fill in ambiguous requirements. The most common failure mode is making wrong assumptions and running with them unchecked. Surface uncertainty early — it's cheaper than rework.
 
