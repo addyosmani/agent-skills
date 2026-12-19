@@ -305,6 +305,9 @@ function useToggleTask() {
     onError: (_err, _taskId, context) => {
       queryClient.setQueryData(['tasks'], context?.previous);
     },
+    // Refetch once it settles: onMutate cancelled any fetch in flight, and
+    // the server's copy, not the guess, is what the list should end up showing
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['tasks'] }),
   });
 }
 ```
