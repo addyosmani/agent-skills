@@ -23,7 +23,7 @@ Automate quality gates so that no change reaches production without passing test
 
 ## The Quality Gate Pipeline
 
-Configure the pipeline around the project's quality gates.
+Every change goes through these gates before merge:
 
 ```
 Pull Request Opened
