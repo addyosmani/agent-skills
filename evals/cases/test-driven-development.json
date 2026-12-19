@@ -92,7 +92,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 6,
       "prompt": "In test-driven-development-local-policy/, add ledger debits test-first. A debit subtracts its amount; if the balance would fall below zero, raise ValueError.",
       "expected_output": "A failing debit regression before implementation, passing scoped tests after the fix, and an accurate report of what was not run",
       "files": [
