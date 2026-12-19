@@ -213,6 +213,18 @@ for (const fail of [false, true]) {
   });
 }
 
+test('names the signal when the executor is killed', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, { error: { status: null, signal: 'SIGKILL', stdout: 'partial' } });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /execution incomplete: killed by SIGKILL/);
+    const base = path.join(root, 'evals/results/alpha-skill.eval-1');
+    assert.match(fs.readFileSync(`${base}.execution.error.txt`, 'utf8'), /^killed by SIGKILL: executor failed/);
+    assert.equal(fs.readFileSync(`${base}.execution.raw.txt`, 'utf8'), 'partial');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('an incomplete execution saves no record and is not graded', () => {
   const root = makeSandbox();
   try {
@@ -1583,10 +1595,11 @@ test('accepts distinct behavioral IDs including zero', () => {
 for (const error of [
   { code: 'ETIMEDOUT', signal: 'SIGTERM', stdout: 'partial grade', stderr: 'grader timed out' },
   { status: 2, stdout: 'partial grade', stderr: 'grader exited' },
+  { status: null, signal: 'SIGKILL', stdout: 'partial grade', stderr: 'grader killed' },
   { code: 'ENOENT', stderr: 'grader missing' },
   { code: 'ENOBUFS', stdout: 'partial grade', stderr: 'output too large' },
 ]) {
-  test(`retains grader failure evidence and continues remaining evals: ${error.code || error.status}`, () => {
+  test(`retains grader failure evidence and continues remaining evals: ${error.code || error.signal || error.status}`, () => {
     const root = makeSandbox();
     try {
       writeSkill(root, 'alpha-skill', 'Handles alpha widgets.');
@@ -1618,7 +1631,7 @@ for (const error of [
       const diagnostic = fs.readFileSync(`${base}.grading.error.txt`, 'utf8');
       assert.match(diagnostic, /grader failed/);
       assert.ok(diagnostic.includes(error.stderr));
-      assert.ok(diagnostic.includes(String(error.code || error.status)));
+      assert.ok(diagnostic.includes(String(error.code || error.signal || error.status)));
       assert.equal(fs.existsSync(`${base}.grading.json`), false);
       assert.equal(fs.existsSync(`${base}.execution.error.txt`), false);
       assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'evals/results/alpha-skill.eval-2.grading.json'))).summary.passed, 1);
