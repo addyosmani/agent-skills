@@ -59,7 +59,7 @@ ASSUMPTIONS I'M MAKING:
 → Correct me now or I'll proceed with these.
 ```
 
-Don't silently fill in ambiguous requirements. The most common failure mode is making wrong assumptions and running with them unchecked. Surface uncertainty early — it's cheaper than rework.
+Don't silently fill in ambiguous requirements. The most common failure mode is making wrong assumptions and running with them unchecked. Surface uncertainty early — it's cheaper than rework. When you cannot reasonably pick — the request conflicts with the code or docs, or a wrong guess would be costly to undo — it is not an assumption; it goes under Manage Confusion Actively.
 
 ### 2. Manage Confusion Actively
 
