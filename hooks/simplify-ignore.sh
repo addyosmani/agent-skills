@@ -62,6 +62,10 @@ escape_glob() {
   s="${s//\*/\\*}"
   s="${s//\?/\\?}"
   s="${s//\[/\\[}"
+  # The single-slash ${var/pattern/repl} anchors a pattern that starts with # or %
+  # to the start or end of the value, even when the # or % comes from a variable.
+  # The double-slash form never anchors, and \# still matches # there.
+  case "$s" in '#'*|'%'*) s="\\$s" ;; esac
   printf '%s' "$s"
 }
 
