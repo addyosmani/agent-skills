@@ -9,7 +9,7 @@ const fs   = require('node:fs');
 const os   = require('node:os');
 const path = require('node:path');
 
-const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, frontmatterYamlErrors, lintPersonaContent, stripFencedCodeBlocks } = require('./skill-lint.js');
+const { lintSkillContent, lintSkillLayout, topLevelFrontmatterKeys, parseFrontmatter, decodeBackslashEscapes, frontmatterYamlErrors, lintPersonaContent, stripFencedCodeBlocks } = require('./skill-lint.js');
 
 const KNOWN = new Set(['alpha', 'beta']);
 
@@ -699,6 +699,39 @@ test('parseFrontmatter ignores comments and nested metadata keys', () => {
     description: 'Designs alphas. Use when building one.',
     metadata: '',
   });
+});
+
+// The expected values follow YAML: quotes come off only when they wrap the
+// whole value, and an unquoted value ends where a space or tab and `#` start a
+// comment.
+test('parseFrontmatter reads quoted, escaped and commented values as YAML does', () => {
+  for (const [written, read] of [
+    ['Ship when the user says "go"', 'Ship when the user says "go"'],
+    ["Use when they say 'go'", "Use when they say 'go'"],
+    ['"Run \\"npm test\\" first"', 'Run "npm test" first'],
+    ["'Don''t skip the tests'", "Don't skip the tests"],
+    ['"Tab\\tand \\u00e9, \\U0001F680"', 'Tab\tand é, \u{1F680}'],
+    ['Clean the C:\\temp folder', 'Clean the C:\\temp folder'],
+    ['Triage a bug report like #42', 'Triage a bug report like'],
+    ['Use when ready   # three spaces before the comment', 'Use when ready'],
+    ['Use when ready\t# a tab before the comment', 'Use when ready'],
+    ['"Triage a bug report like #42"', 'Triage a bug report like #42'],
+    ['Use C# when', 'Use C# when'],
+  ]) {
+    assert.equal(parseFrontmatter(`---\ndescription: ${written}\n---\n`).description, read, written);
+  }
+  // A quoted value that does not close at the end is kept as written, and
+  // frontmatterYamlErrors reports it.
+  assert.equal(parseFrontmatter('---\ndescription: "Use when it breaks\n---\n').description, '"Use when it breaks');
+});
+
+test('decodeBackslashEscapes decodes the escapes YAML and TOML share, and leaves the rest', () => {
+  assert.equal(decodeBackslashEscapes('\\"\\\\\\b\\t\\n\\f\\r'), '"\\\b\t\n\f\r');
+  assert.equal(decodeBackslashEscapes('caf\\u00e9 \\U0001F680'), 'café \u{1F680}');
+  // A YAML-only escape, a lone trailing backslash and a code point past U+10FFFF.
+  for (const kept of ['\\x41', '\\/', 'ends in \\', '\\UFFFFFFFF']) {
+    assert.equal(decodeBackslashEscapes(kept), kept);
+  }
 });
 
 test('frontmatterYamlErrors ignores comment lines containing colons or quotes', () => {

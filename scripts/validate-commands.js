@@ -29,7 +29,7 @@ const path = require('path');
 // YAML validity is checked separately because Claude Code parses frontmatter
 // when the command is loaded. The #494 thread verified all 25 SKILL.md files
 // and the command files by hand; this makes the second half a check too.
-const { frontmatterYamlErrors, parseFrontmatter } = require(path.join(__dirname, 'lib', 'skill-lint.js'));
+const { decodeBackslashEscapes, frontmatterYamlErrors, parseFrontmatter } = require(path.join(__dirname, 'lib', 'skill-lint.js'));
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -60,7 +60,7 @@ function descriptionFromMd(filePath) {
 function descriptionFromToml(filePath) {
   const content     = fs.readFileSync(filePath, 'utf8');
   const doubleMatch = content.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
-  if (doubleMatch) return doubleMatch[1].replace(/\\"/g, '"');
+  if (doubleMatch) return decodeBackslashEscapes(doubleMatch[1]);
   const singleMatch = content.match(/^description\s*=\s*'([^']*)'/m);
   return singleMatch ? singleMatch[1] : null;
 }
