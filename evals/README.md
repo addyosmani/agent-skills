@@ -43,6 +43,8 @@ values fail before any eval runs. `--dry-run` requires `--behavioral`;
 
 Tier 3 supports two behavioral artifact kinds. `execution` is the default: each eval runs in a throwaway git repository, real project inputs from `files[]` are materialized out of `evals/fixtures/` and committed as the baseline, and the grader judges the full `--output-format stream-json --verbose` execution trace, including tool calls. `dialogue` is reserved for skills whose deliverable is the conversation itself; it needs no fixture, and the grader judges the assistant's conversational turns without requiring file edits or commands. Claiming `dialogue` is a human-reviewed exemption, not a general escape hatch for execution skills.
 
+A throwaway git working directory is not an OS sandbox, and `cwd` does not confine `Bash`, `WebFetch`, or `WebSearch`: on a developer machine the Tier 3 executor can reach host files, environment or home-directory credentials, and the network. Run local behavioral evals inside a container or VM without sensitive credentials; deterministic Tiers 1 and 2 never invoke `claude` and need no containment.
+
 The executor can read a separate temporary copy of the skill directory and the
 shared root `references/`, with their repository-relative layout preserved.
 Its supplied skill text names that base directory. These resources stay outside
