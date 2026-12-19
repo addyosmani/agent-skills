@@ -79,7 +79,10 @@ const MIN_DEPTH = 1;                               // so a root is never the tar
 
 async function resolveDeletable(candidate: string, expectedOwner: string) {
   const target = await realpath(resolve(candidate)); // symlinks resolved BEFORE the check
-  const inRoot = ALLOWED_ROOTS.some((root) => {
+  // Resolve the roots as well, or a root reached through a symlink (macOS /var
+  // and /tmp are) never contains a resolved target and every call is refused.
+  const roots = await Promise.all(ALLOWED_ROOTS.map((root) => realpath(root)));
+  const inRoot = roots.some((root) => {
     const rel = relative(root, target);
     // `rel === '..'` / `'../'` only — a plain `startsWith('..')` would also
     // reject a legitimate child named `..cache`.
