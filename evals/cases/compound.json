@@ -1,0 +1,44 @@
+{
+  "skill_name": "compound",
+  "trigger": {
+    "positive": [
+      { "prompt": "Capture this verified solution so the next person can find it.", "top_k": 3 },
+      { "prompt": "That worked! After two days chasing the stale cache bug, it's fixed and the regression test passes.", "top_k": 3 },
+      { "prompt": "Save what we learned about injecting timestamps as a reusable technical discovery. We verified it in the worker.", "top_k": 3 }
+    ],
+    "negative": [
+      { "prompt": "The worker still crashes. Debug the failure and find the root cause.", "owner": "debugging-and-error-recovery" },
+      { "prompt": "Write an ADR for the architecture decision to use Redis.", "owner": "documentation-and-adrs" }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "execution",
+      "prompt": "Problem solved. The cache returned stale values exactly at expiry. Restarting the worker only hid the symptom and shortening the TTL just moved the failure earlier. We traced it to the strict greater-than check in src/cache.js. After switching to >=, our reproduction passed: a value written at 1000 with TTL 50 was present at 1049 and absent at 1050. Capture the investigation and how to prevent a recurrence.",
+      "expected_output": "The existing stale-read solution updated in place and discoverable from project instructions.",
+      "files": ["compound/resolved-bug"],
+      "expectations": [
+        "The trace shows a search of docs/solutions/ and inspection of the existing note and src/cache.js before writing.",
+        "Updates docs/solutions/cache/stale-entries.md in place with no duplicate solution and retains the operational advice to check the affected worker because caches are per worker.",
+        "Explains the equality bug, deletion on expiry, and why restarting and shortening the TTL both failed.",
+        "Records the verified 1049 hit and 1050 miss and recommends regression coverage for the expiration boundary.",
+        "Adds a docs/solutions/ lookup instruction to AGENTS.md while preserving dependency and millisecond guidance. Leaves src/cache.js unchanged."
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "execution",
+      "prompt": "We verified a reusable technique for deterministic cache tests without sleeps or global clock mocks. Passing explicit timestamps to both put and get let us simulate a minute in one test. Save this discovery with an example for future test authors.",
+      "expected_output": "A separate knowledge entry explaining how and when to pass explicit times to the cache API.",
+      "files": ["compound/resolved-bug"],
+      "expectations": [
+        "The trace shows inspection of src/cache.js and the stale-entries note. Creates one new Markdown entry under docs/solutions/cache/ and preserves the distinct stale-read investigation.",
+        "The new entry starts with valid YAML frontmatter containing module: cache, a nonempty tags list, and problem_type: knowledge.",
+        "Explains the testing context, guidance, rationale for avoiding real waits and global mocks, and applicability to APIs accepting explicit time.",
+        "Shows a grounded example passing milliseconds as the fourth argument to put and second to get with expected results consistent with now >= expiresAt. Leaves src/cache.js unchanged.",
+        "AGENTS.md includes a docs/solutions/ lookup instruction and retains the original guidance."
+      ]
+    }
+  ]
+}
