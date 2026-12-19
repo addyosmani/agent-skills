@@ -6,7 +6,7 @@ Shared checklists (threat modeling, pre-commit checks, security headers, CORS, t
 
 ## OWASP Top 10 Prevention Patterns
 
-These are prevention patterns, not a ranking. For the 2021 ordering, see the quick-reference table in `../references/shared/security-checklist.md#owasp-top-10-quick-reference`.
+These are prevention patterns, not a ranking. For the 2025 ordering, see the quick-reference table in `../references/shared/security-checklist.md#owasp-top-10-quick-reference`.
 
 ### Injection
 
