@@ -67,6 +67,8 @@ url_is_public_https() {
   esac
   case "${host%.}" in
     localhost|*.localhost|*.local|*.internal|metadata|metadata.*) return 1 ;;
+    *.*) ;;
+    *) return 1 ;;                                # single label: an intranet name
   esac
   return 0
 }
