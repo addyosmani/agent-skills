@@ -186,7 +186,15 @@ try {
   if (isUniqueViolation(e)) return replayOrReject(key);
   throw e;
 }
-const result = await chargeCard(amount);
+let result;
+try {
+  result = await chargeCard(amount);
+} catch (e) {
+  // Declined: a final answer, so record it and let retries replay it.
+  // Anything else (timeout, dropped connection) is unknown: leave it in_progress to be resolved.
+  if (isDeclined(e)) await db.update({ key, state: 'failed', response: declinedResponse(e) });
+  throw e;
+}
 await db.update({ key, state: 'succeeded', response: result });
 ```
 
