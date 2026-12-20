@@ -231,8 +231,17 @@ app.use('/static', express.static('public', {
   immutable: true,        // Never revalidate (use content hashing in filenames)
 }));
 
-// Cache-Control for API responses
-res.set('Cache-Control', 'public, max-age=300'); // 5 minutes
+// API response that depends on the viewer: `private` keeps it out of CDNs and proxies
+app.get('/api/me', authenticate, (req, res) => {
+  res.set('Cache-Control', 'private, max-age=300'); // 5 minutes, in this user's browser
+  res.json(req.user);
+});
+
+// Same response for every viewer: `public` lets a CDN share it, even if the request was authenticated
+app.get('/api/plans', async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300'); // 5 minutes
+  res.json(await planService.list());
+});
 ```
 
 **Key design decides correctness.** Every input that changes the response belongs in the key: tenant, locale, permissions, feature flags. A key that omits the viewer is how one user's data gets served to another, and that ships as a performance win.
