@@ -228,10 +228,42 @@ function topLevelFrontmatterKeys(content) {
   return keys;
 }
 
+// The backslash escapes that YAML double-quoted strings and TOML basic strings
+// share. Others, such as YAML's `\x41` or `\/`, are left as written.
+const BACKSLASH_ESCAPES = { '"': '"', '\\': '\\', b: '\b', t: '\t', n: '\n', f: '\f', r: '\r' };
+
+function decodeBackslashEscapes(text) {
+  return text.replace(/\\(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|([\s\S]))/g, (escape, u4, u8, char) => {
+    if (char !== undefined) return BACKSLASH_ESCAPES[char] ?? escape;
+    const codePoint = parseInt(u4 || u8, 16);
+    return codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : escape;
+  });
+}
+
+/**
+ * A one-line frontmatter value, read the way YAML reads it. Quotes come off
+ * only when they wrap the whole value: inside single quotes `''` is an
+ * apostrophe, and inside double quotes the escapes above are decoded. An
+ * unquoted value keeps any quotes it holds (`Say "go"`) and ends where ` #`
+ * starts a comment, so a value that is only a comment is empty.
+ */
+function yamlScalarValue(raw) {
+  const value = raw.trim();
+  const quote = value[0];
+  if (quote === '"' || quote === "'") {
+    // A quoted value with anything after its closing quote, or none, is kept
+    // as written; frontmatterYamlErrors reports it.
+    if (closingQuoteIndex(value) !== value.length - 1) return value;
+    const inner = value.slice(1, -1);
+    return quote === "'" ? inner.replace(/''/g, "'") : decodeBackslashEscapes(inner);
+  }
+  return value.replace(/(?:^|[ \t])#.*$/, '').trimEnd();
+}
+
 /**
  * Parse YAML-style frontmatter from the top of a markdown file.
  * Returns a key→value object, or null if no frontmatter block found.
- * Values are stripped of surrounding quotes.
+ * Each value is read with yamlScalarValue.
  */
 function parseFrontmatter(content) {
   const match = content.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*\r?\n/);
@@ -242,9 +274,7 @@ function parseFrontmatter(content) {
     if (/^\s*#/.test(line)) continue;
     const m = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
     if (!m) continue;
-    const key   = m[1];
-    const value = m[2].trim().replace(/^['"]|['"]$/g, '');
-    result[key] = value;
+    result[m[1]] = yamlScalarValue(m[2]);
   }
   return result;
 }
@@ -713,6 +743,7 @@ function lintSkill(dirName, skillsDir, knownSkills) {
 // the rest of the process. Exercise the rules through these functions.
 module.exports = {
   stripFencedCodeBlocks,
+  decodeBackslashEscapes,
   parseFrontmatter,
   topLevelFrontmatterKeys,
   frontmatterYamlErrors,

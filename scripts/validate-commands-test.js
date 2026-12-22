@@ -154,6 +154,47 @@ test('parses escaped quotes in double-quoted TOML descriptions', () => {
   assert.match(result.stdout, /1 commands checked — 0 error\(s\) — PASSED/);
 });
 
+// The .md description is YAML and its twins are TOML, so one text can be
+// written several ways. Each pair below is the same text in both formats; the
+// check compared the text as written instead.
+test('descriptions that YAML and TOML read as the same text pass, however they are quoted', () => {
+  const root = makeSandbox();
+  const twins = [
+    ['say', 'description: Ship when the user says "go"', 'description = "Ship when the user says \\"go\\""'],
+    ['test', 'description: "Run \\"npm test\\" first"', 'description = "Run \\"npm test\\" first"'],
+    ['skip', "description: 'Don''t skip the tests'", 'description = "Don\'t skip the tests"'],
+    ['clean', 'description: Clean the C:\\temp folder', 'description = "Clean the C:\\\\temp folder"'],
+    ['cafe', 'description: Run the café check', 'description = "Run the caf\\u00e9 check"'],
+  ];
+  for (const [stem, yaml, toml] of twins) {
+    writeClaudeCommand(root, stem, yaml);
+    writeTomlCommand(root, path.join('.gemini', 'commands'), stem, toml);
+    writeTomlCommand(root, 'commands', stem, toml);
+  }
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /5 commands checked — 0 error\(s\) — PASSED/);
+});
+
+test('a YAML comment after a description is not part of it', () => {
+  // ` #` starts a comment in an unquoted YAML value, so Claude Code reads this
+  // description as "Triage a bug report like" while the TOML twins keep "#42".
+  const root = makeSandbox();
+  writeClaudeCommand(root, 'triage', 'description: Triage a bug report like #42');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'triage', 'description = "Triage a bug report like #42"');
+  writeTomlCommand(root, 'commands', 'triage', 'description = "Triage a bug report like #42"');
+
+  const result = run(root);
+
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /\.claude: +Triage a bug report like\n/);
+
+  writeClaudeCommand(root, 'triage', 'description: "Triage a bug report like #42"');
+  assert.equal(run(root).status, 0);
+});
+
 // Claude parses a command's frontmatter as YAML when the command is loaded, and
 // `descriptionFromMd` splits each line on its first colon — so a command whose
 // frontmatter is not valid YAML passed every check here. Same class as the
