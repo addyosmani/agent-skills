@@ -11,6 +11,8 @@ OpenCode discovers skills from several locations. Agent Skills provides two opti
 
 ## Installation
 
+You do not need this repository inside your workspace: open **your own project** in OpenCode and copy only what you want into it. The two things that go in your project are the skill directories (under a discovery path such as `.opencode/skills/`) and an `AGENTS.md` you write for your project. Do not copy this repository's root `AGENTS.md` — it configures contributors to agent-skills itself.
+
 There are two ways to get the skills into your project:
 
 1. Install with the `skills` CLI (fastest).
