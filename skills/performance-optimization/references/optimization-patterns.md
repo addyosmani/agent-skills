@@ -25,11 +25,12 @@ const tasks = await db.tasks.findMany({
 // BAD: Fetching all records
 const allTasks = await db.tasks.findMany();
 
-// GOOD: Paginated with limits
+// GOOD: Paginated with limits. The unique `id` breaks ties, so rows that share a
+// createdAt are not repeated on one page and missing from the next.
 const tasks = await db.tasks.findMany({
   take: 20,
   skip: (page - 1) * 20,
-  orderBy: { createdAt: 'desc' },
+  orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
 });
 ```
 
