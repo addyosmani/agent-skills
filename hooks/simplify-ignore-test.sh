@@ -696,8 +696,57 @@ assert_eq "a plain block comment keeps its own suffix" "1" "$(grep -cE '^  /\* B
 rt_hook_event "$PROJ" "" ""
 assert_eq "plain block comment restores exactly" "$(cat "$PROJ/plain.orig")" "$(cat "$JS")"
 
+# -- Test 24: # and % placeholders at column 0 restore exactly --
+# The fallbacks for a moved placeholder or an edited reason replace a pattern
+# that starts with the comment marker, and ${var/pattern/repl} anchors a
+# pattern that starts with # or %.
+printf '\nTest 24: # and %% comment placeholders at column 0 restore exactly\n'
+PROJ="$TMPDIR/rt24"; mkdir -p "$PROJ"
+PY="$PROJ/retry.py"
+cat > "$PY" <<'EOF'
+import time
+
+# simplify-ignore-start: keep-loop
+for attempt in range(3):
+    time.sleep(2 ** attempt)
+# simplify-ignore-end
+EOF
+cp "$PY" "$PROJ/retry.orig"
+rt_hook_event "$PROJ" "Read" "$PY"
+sed 's/keep-loop/changed-reason/' "$PY" > "$PROJ/t" && cat "$PROJ/t" > "$PY"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "edited reason on a # comment restores exactly" "$(cat "$PROJ/retry.orig")" "$(cat "$PY")"
+
+SH="$PROJ/deploy.sh"
+cat > "$SH" <<'EOF'
+if [ -n "$CI" ]; then
+  # simplify-ignore-start: tuned
+  retries=5
+  # simplify-ignore-end
+fi
+EOF
+cp "$SH" "$PROJ/deploy.orig"
+rt_hook_event "$PROJ" "Read" "$SH"
+# Simulate the model moving the placeholder out to column 0
+sed 's/^  # BLOCK_/# BLOCK_/' "$SH" > "$PROJ/t" && cat "$PROJ/t" > "$SH"
+stop_err=$(rt_hook_event "$PROJ" "" "" 2>&1)
+assert_eq "# placeholder moved to column 0 restores exactly" "$(cat "$PROJ/deploy.orig")" "$(cat "$SH")"
+assert_eq "moving a # placeholder is not reported as a modification" "0" "$(printf '%s' "$stop_err" | grep -c 'modified by model' || true)"
+
+TEX="$PROJ/paper.tex"
+cat > "$TEX" <<'EOF'
+% simplify-ignore-start: hand-tuned
+\vspace{-2pt}
+% simplify-ignore-end
+EOF
+cp "$TEX" "$PROJ/paper.orig"
+rt_hook_event "$PROJ" "Read" "$TEX"
+sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
+
 else
-  printf '\nTests 14-23 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────
