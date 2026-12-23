@@ -45,7 +45,7 @@ agy plugin list
 
 ## Lifecycle Workflows and Command Compatibility
 
-Antigravity's [migration tooling](https://antigravity.google/docs/cli/gcli-migration/) reports the 10 legacy definitions in `commands/*.toml` as "converted to skills." In affected `agy` releases (verified through `1.5.28`), `agy plugin install` reports them as converted, but the wrappers do not appear in the slash-command or skill catalog, and `agy plugin validate` warns `commands: never loaded`. A successful `agy plugin validate` therefore confirms the files are well formed, not that `/build` and the other short wrappers are available. This is tracked in [agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445) and upstream in [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788).
+Antigravity's [migration tooling](https://antigravity.google/docs/cli/gcli-migration/) reports the 10 legacy definitions in `commands/*.toml` as "converted to skills." In affected `agy` releases (verified through `1.6.3`), `agy plugin install` reports them as converted, but the wrappers do not appear in the slash-command or skill catalog, and `agy plugin validate` warns `commands: never loaded`. A successful `agy plugin validate` therefore confirms the files are well formed, not that `/build` and the other short wrappers are available. This is tracked in [agent-skills #445](https://github.com/addyosmani/agent-skills/issues/445) and upstream in [antigravity-cli #788](https://github.com/google-antigravity/antigravity-cli/issues/788).
 
 Use the native plugin skills directly while that importer limitation applies:
 
