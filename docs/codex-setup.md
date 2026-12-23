@@ -43,7 +43,7 @@ Since version 0.176.0, Codex CLI [leaves skill descriptions out of that list](ht
    Before you answer a request about code (writing, fixing, explaining a failure, reviewing, testing, speeding up, committing, shipping), pick the skill whose description matches the request, open its `SKILL.md`, and follow it. This includes short requests with the code or diff pasted in the message, even when the answer looks obvious.
    ```
 
-If you have many other skills installed, Codex shortens the longest descriptions to fit its limit, and the trigger phrases at the end go first. Raise the limit in the same file:
+If you have many other skills installed, Codex shortens the longest descriptions to fit its limit, and the trigger phrases at the end go first. Raise the limit in `~/.codex/config.toml`:
 
 ```toml
 [skills]
