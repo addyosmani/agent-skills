@@ -5,10 +5,13 @@
  * Checks the shape of the root plugin.json against the Agent Plugins 1.0.0
  * schema: https://agent-plugins.org/schemas/1.0.0/plugin.schema.json
  *
- * The spec makes any schema violation fatal, and a client can fail silently:
- * with `author` as a string instead of an object, Copilot CLI installs the
- * plugin and loads none of its skills. `claude plugin validate` accepts that
- * file, so it does not cover this.
+ * The spec makes a wrong type in a field like `author` fatal (§5.2), and a
+ * client can fail silently: with `author` as a string instead of an object,
+ * Copilot CLI installs the plugin and loads none of its skills. `claude plugin
+ * validate` accepts that file, so it does not cover this.
+ *
+ * Unknown fields and a non-object `extensions` are only reported and ignored by
+ * clients, but they are still schema violations, so this check rejects them too.
  *
  * The rules are written out here so the check needs no dependency and no
  * network. If the manifest moves to a newer schema, update both together.
