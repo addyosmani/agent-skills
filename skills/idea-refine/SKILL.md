@@ -1,6 +1,6 @@
 ---
 name: idea-refine
-description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, when you need to stress-test assumptions before committing to a plan, or when you want to expand options before converging on one. Triggers on "ideate", "refine this idea", or "stress-test my plan".
+description: Refines raw ideas into sharp, actionable concepts through structured divergent and convergent thinking. Use when an idea is still vague, when you need to stress-test assumptions before committing to a plan, or when you want to expand options before converging on one. Use when the user shares an idea and asks whether it is worth building, even when the verdict looks easy to give from the idea alone. Triggers on "ideate", "refine this idea", or "stress-test my plan".
 ---
 
 # Idea Refine
@@ -66,7 +66,9 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
 
 1. **Restate the idea** as a crisp "How Might We" problem statement. This forces clarity on what's actually being solved.
 
-2. **Ask 3-5 sharpening questions** — no more. Focus on:
+2. **Name what already exists.** If a tool, a product, or a one-line command already does most of this, name it and say what it leaves out. "Use that instead" is a valid answer.
+
+3. **Ask 3-5 sharpening questions** — no more. Focus on:
    - Who is this for, specifically?
    - What does success look like?
    - What are the real constraints (time, tech, resources)?
@@ -75,7 +77,7 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
 
    Use the `AskUserQuestion` tool to gather this input. Do NOT proceed until you understand who this is for and what success looks like.
 
-3. **Generate 5-8 idea variations** using these lenses:
+4. **Generate 5-8 idea variations** using these lenses:
    - **Inversion:** "What if we did the opposite?"
    - **Constraint removal:** "What if budget/time/tech weren't factors?"
    - **Audience shift:** "What if this were for [different user]?"
