@@ -85,6 +85,24 @@ For detailed profiling and optimization, see `performance-optimization`. Does th
 - Any missing pagination on list endpoints?
 - Any large objects created in hot paths?
 
+## Five Role Lenses
+
+Use the five axes on every review. For a multi-file pull request or a high-stakes change, also inspect the diff through five role lenses. When the review is delegated, run the lenses in parallel, then merge the reports:
+
+- `architect` — module boundaries, coupling, existing patterns, and whether complexity was reduced or only relocated
+- `security` — input validation, authorization, secrets, and untrusted data paths
+- `api` — contracts, schemas, backwards compatibility, and error semantics
+- `developer` — correctness, edge cases, readability, and performance
+- `test` — behavior coverage, edge cases, and regression guards
+
+After the lens reports come back:
+
+1. **Deduplicate** overlapping findings. Tag each merged finding with every role that reported it (`[roles]`).
+2. **Separate pre-existing debt from regressions** the diff introduces. Report them separately.
+3. **Re-verify** doubtful or low-confidence findings against the callers, guards, and tests that reach the code. Drop any finding that does not hold up.
+
+A single-file or small diff still gets the full five-axis pass. Use the lenses when one pass is likely to miss a contract, security, or coverage issue.
+
 ## Structural Remedies
 
 When you flag a structural problem, propose the move — not just the problem. A review that only says "this is complex" leaves the author guessing. Reach for a named restructuring:
@@ -165,7 +183,7 @@ Answer the last question by experiment, not by reading. Invert one condition the
 
 ### Step 3: Review the Implementation
 
-Walk through the code with the five axes in mind:
+Walk through the code with the five axes in mind. For a multi-file or high-stakes change, also apply the five role lenses and merge the reports as described above.
 
 ```
 For each file changed:
@@ -178,19 +196,39 @@ For each file changed:
 
 ### Step 4: Categorize Findings
 
-Before reporting a finding, check it against the callers, guards and tests that reach the changed code, and drop it if they rule it out. Label defects that already exist in the base separately from regressions this change introduces. Zero findings is a valid result; do not invent one.
+Before reporting a finding, check it against the callers, guards and tests that reach the changed code, and drop it if they rule it out. Treat doubtful or low-confidence findings as hypotheses and re-verify them the same way. Label defects that already exist in the base separately from regressions this change introduces. When the five lenses ran, deduplicate overlapping findings and tag each merged finding with every reporting role. Zero findings is a valid result; do not invent one.
 
-Label every comment with its severity so the author knows what's required vs optional:
+Label every comment with its severity so the author knows what's required vs optional. Required, Optional, and FYI remain valid labels for the same severities:
 
-| Prefix | Meaning | Author Action |
-|--------|---------|---------------|
-| *(no prefix)* | Required change | Must address before merge |
-| **Critical:** | Blocks merge | Security vulnerability, data loss, broken functionality |
-| **Nit:** | Minor, optional | Author may ignore — formatting, style preferences |
+| Severity | Meaning | Author Action |
+|----------|---------|---------------|
+| **Blocker / Critical** | Blocks merge | Security vulnerability, data loss, broken functionality |
+| **Major** (Required, or no prefix) | Real design, maintainability, or behavior risk | Should be addressed; does not by itself block merge |
+| **Minor / Nit** | Minor, optional | Author may ignore — formatting, style preferences |
 | **Optional:** / **Consider:** | Suggestion | Worth considering but not required |
-| **FYI** | Informational only | No action needed — context for future reference |
+| **Info** / **FYI** | Informational only | No action needed — context for future reference |
 
 This prevents authors from treating all feedback as mandatory and wasting time on optional suggestions.
+
+**Verdict.** Use the highest severity that survived verification:
+
+| Highest surviving finding | Verdict |
+|---------------------------|---------|
+| Blocker or Critical | `REQUEST_CHANGES` |
+| Major, and no Blocker or Critical | `COMMENT` |
+| Minor, Nit, Optional, Info, or zero findings | `APPROVE` |
+
+Approve when the change definitely improves overall code health and only Minor, Nit, Optional, or Info findings remain.
+
+**Finding format.** Use verified line numbers only. Never invent a line.
+
+```
+[severity][roles] file:line — issue → suggestion
+```
+
+Example: `[Critical][security, api] src/routes/users.ts:88 — query concatenates the search term → bind it as a parameter`
+
+Include `[roles]` when the five lenses ran. Otherwise the severity and location are enough. For every Blocker, Critical, or Major finding, add a concrete failure scenario and a copy-pasteable diff. Do not flag an issue without a real consequence.
 
 **Lead with what matters.** Order findings by leverage: correctness and security first, then structural regressions and missed simplifications, then everything else. Don't bury a real issue under cosmetic nits — a few high-conviction comments beat a long list. If you have one structural problem and ten nits, the structural problem *is* the review.
 
@@ -231,7 +269,7 @@ This catches issues that a single model might miss — different models have dif
 ```
 Review this code change for correctness, security, and adherence to
 our project conventions. The spec says [X]. The change should [Y].
-Flag any issues as Critical, Required, Optional, or Nit.
+Flag any issues as Blocker/Critical, Major, Minor/Nit, or Info, and end with REQUEST_CHANGES, COMMENT, or APPROVE.
 ```
 
 ## Dead Code Hygiene
@@ -347,11 +385,15 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 - [ ] Tests pass
 - [ ] Build succeeds
 - [ ] Manual verification done (if applicable)
+- [ ] When role lenses ran, findings were deduplicated and tagged with every reporting role
+- [ ] Pre-existing debt is separated from regressions introduced by the diff
 
 ### Verdict
-- [ ] **Approve** — Ready to merge
-- [ ] **Request changes** — Issues must be addressed
+- [ ] **Approve** — Ready to merge; only Minor, Nit, Optional, or Info findings, or none
+- [ ] **Comment** — Major findings, and no Blocker or Critical
+- [ ] **Request changes** — A Blocker or Critical issue must be addressed
 ```
+
 ## See Also
 
 - For choosing parseable, non-interactive static-analysis commands, see `references/shared/agent-first-clis.md`
@@ -367,6 +409,7 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 | "We'll clean it up later" | Later never comes. The review is the quality gate — use it. Require cleanup before merge, not after. |
 | "AI-generated code is probably fine" | AI code needs more scrutiny, not less. It's confident and plausible, even when wrong. |
 | "The tests pass, so it's good" | Tests are necessary but not sufficient. They don't catch architecture problems, security issues, or readability concerns. |
+| "A Major finding means request changes" | Major findings get `COMMENT` when nothing Blocker or Critical remains. `REQUEST_CHANGES` is reserved for Blocker and Critical issues. |
 | "The refactor makes it cleaner" | Relocating complexity isn't reducing it. If the reader still holds the same number of concepts, the structure didn't improve — look for the version where branches disappear. |
 | "It's only a small addition to this file" | Small diffs still push files past a healthy size and bolt branches onto unrelated flows. Judge the resulting structure, not the diff size. |
 | "It's just a version bump" | A bump is a behavior change you didn't write. Read the changelog; semver doesn't guarantee no breakage. |
@@ -381,6 +424,9 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 - Large PRs that are "too big to review properly" (split them)
 - No regression tests with bug fix PRs
 - Review comments without severity labels — makes it unclear what's required vs optional
+- A review with no verdict, or `REQUEST_CHANGES` for a Major finding when no Blocker or Critical remains
+- Invented line numbers, or a Blocker, Critical, or Major finding with no failure scenario
+- The same issue reported once per role lens, or pre-existing debt presented as a regression
 - Accepting "I'll fix it later" — it never happens
 - A refactor that moves code around without reducing the number of concepts a reader must hold
 - A change that grows an already-large file instead of decomposing it
@@ -393,8 +439,9 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 
 After review is complete:
 
-- [ ] All Critical issues are resolved
-- [ ] All Required (no-prefix) changes are resolved or explicitly deferred with justification
+- [ ] All Blocker and Critical issues are resolved
+- [ ] All Major (Required) changes are resolved or explicitly deferred with justification
+- [ ] The verdict matches the highest surviving severity: `REQUEST_CHANGES`, `COMMENT`, or `APPROVE`
 - [ ] Tests pass
 - [ ] Build succeeds
 - [ ] The verification story is documented (what changed, how it was verified)
