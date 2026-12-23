@@ -881,4 +881,7 @@ if (require.main === module) {
   try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
 
-module.exports = { materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome, extractExecutorModel };
+module.exports = {
+  materializeWorkspace, parseGrading, clearGradingSlot, persistGradingOutcome, extractExecutorModel,
+  loadSkills, buildCorpus, rankSkills, tokenize, termFreq, vec,
+};
