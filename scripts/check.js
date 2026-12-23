@@ -110,7 +110,7 @@ function discoverEntries() {
       display: `bash ${rel}`,
       matchText: `hooks hook ${rel}`,
       command: 'bash',
-      args: [file],
+      args: [rel],
       file,
     });
   }
