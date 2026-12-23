@@ -745,8 +745,45 @@ sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
 rt_hook_event "$PROJ" "" "" 2>/dev/null
 assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
 
+# -- Test 25: code before the start marker stays editable --
+printf '\nTest 25: An edit to the code before a start marker is kept, not doubled\n'
+PROJ="$TMPDIR/rt25"; mkdir -p "$PROJ"
+JS="$PROJ/xor.js"
+cat > "$JS" <<'EOF'
+function xor(out, buf, key) { /* simplify-ignore-start: perf-critical */
+  out[0] = buf[0] ^ key[0];
+  /* simplify-ignore-end */
+}
+  log();/* simplify-ignore-start */ raw(); /* simplify-ignore-end */
+  flush(); // simplify-ignore-start
+  raw();
+  // simplify-ignore-end
+EOF
+cp "$JS" "$PROJ/xor.orig"
+rt_hook_event "$PROJ" "Read" "$JS"
+assert_eq "code before the markers is visible" "3" \
+  "$(grep -cE '^(function xor\(out, buf, key\) \{ /\*|  log\(\);/\*|  flush\(\); //) BLOCK_' "$JS" || true)"
+assert_eq "the blocks are hidden" "0" "$(grep -cE 'raw|\^' "$JS" || true)"
+# Edit twice: a line that is doubled once grows again with the next edit.
+for name in xorBytes xorBlock; do
+  sed -E "s/^function [A-Za-z]+/function $name/; s/^  (log|flush)\([^)]*\)/  \1($name)/" "$JS" > "$PROJ/t"
+  cat "$PROJ/t" > "$JS"
+  rt_hook_event "$PROJ" "Edit" "$JS" 2>/dev/null
+done
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+sed 's/xor(/xorBlock(/; s/log()/log(xorBlock)/; s/flush()/flush(xorBlock)/' "$PROJ/xor.orig" > "$PROJ/expected"
+assert_eq "both edits kept and all blocks restored exactly" "$(cat "$PROJ/expected")" "$(cat "$JS")"
+
+# A block that is never closed is written back with the code before it.
+JS="$PROJ/unclosed.js"
+printf '// simplify-ignore-start\nraw();\n// simplify-ignore-end\nfoo(); // simplify-ignore-start\nbar();\n' > "$JS"
+cp "$JS" "$PROJ/unclosed.orig"
+rt_hook_event "$PROJ" "Read" "$JS" 2>/dev/null
+rt_hook_event "$PROJ" "" ""
+assert_eq "code before an unclosed marker is not lost" "$(cat "$PROJ/unclosed.orig")" "$(cat "$JS")"
+
 else
-  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-25 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────
