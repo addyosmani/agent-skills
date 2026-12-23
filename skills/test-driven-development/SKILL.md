@@ -214,14 +214,14 @@ In production code, DRY (Don't Repeat Yourself) is usually right. In tests, **DA
 
 ```typescript
 // DAMP: Each test is self-contained and readable
-it('rejects tasks with empty titles', () => {
+it('rejects tasks with empty titles', async () => {
   const input = { title: '', assignee: 'user-1' };
-  expect(() => createTask(input)).toThrow('Title is required');
+  await expect(createTask(input)).rejects.toThrow('Title is required');
 });
 
-it('trims whitespace from titles', () => {
+it('trims whitespace from titles', async () => {
   const input = { title: '  Buy groceries  ', assignee: 'user-1' };
-  const task = createTask(input);
+  const task = await createTask(input);
   expect(task.title).toBe('Buy groceries');
 });
 
@@ -250,9 +250,9 @@ For crash or rollback behavior, exercise the real boundary: an injected exceptio
 ### Use the Arrange-Act-Assert Pattern
 
 ```typescript
-it('marks overdue tasks when deadline has passed', () => {
+it('marks overdue tasks when deadline has passed', async () => {
   // Arrange: Set up the test scenario
-  const task = createTask({
+  const task = await createTask({
     title: 'Test',
     deadline: new Date('2025-01-01'),
   });
@@ -274,10 +274,10 @@ it('trims whitespace from titles', () => { ... });
 it('enforces maximum title length', () => { ... });
 
 // Bad: Everything in one test
-it('validates titles correctly', () => {
-  expect(() => createTask({ title: '' })).toThrow();
-  expect(createTask({ title: '  hello  ' }).title).toBe('hello');
-  expect(() => createTask({ title: 'a'.repeat(256) })).toThrow();
+it('validates titles correctly', async () => {
+  await expect(createTask({ title: '' })).rejects.toThrow();
+  expect((await createTask({ title: '  hello  ' })).title).toBe('hello');
+  await expect(createTask({ title: 'a'.repeat(256) })).rejects.toThrow();
 });
 ```
 
