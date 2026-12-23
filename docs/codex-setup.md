@@ -43,6 +43,13 @@ Since version 0.176.0, Codex CLI [leaves skill descriptions out of that list](ht
    Before you answer a request about code (writing, fixing, explaining a failure, reviewing, testing, speeding up, committing, shipping), pick the skill whose description matches the request, open its `SKILL.md`, and follow it. This includes short requests with the code or diff pasted in the message, even when the answer looks obvious.
    ```
 
+If you have many other skills installed, Codex shortens the longest descriptions to fit its limit, and the trigger phrases at the end go first. Raise the limit in the same file:
+
+```toml
+[skills]
+max_context_tokens = 8000
+```
+
 Start a new session afterwards. On Codex CLI 0.180.0 (`gpt-6-luna`, medium reasoning), six short requests with code pasted opened the matching skill in 0 of 18 runs by default and 18 of 18 with both steps. Neither is enough alone: on three of those requests, each step by itself reached 2 of 9. The descriptions add about 2,500 tokens to each session.
 
 Naming the skill in your message works without any of this.
