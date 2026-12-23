@@ -196,6 +196,24 @@ jobs:
       - name: Test accessibility audit (stubbed scanners, no network)
         run: PATH="${BASH_PATH_PREFIX}$PATH" node --test scripts/audit-a11y-test.js
 
+  test-check-runner:
+    name: Local check runner (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Test local check runner
+        run: node --test scripts/check-test.js
+
   validate:
     name: Validate plugin structure
     needs: [validate-skills, validate-commands, validate-platforms]
