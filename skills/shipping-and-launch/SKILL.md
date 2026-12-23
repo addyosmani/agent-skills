@@ -287,6 +287,7 @@ Every deployment needs a rollback plan before it happens:
 ## See Also
 
 - For the project-wide Definition of Done that every change must clear before this checklist, see `references/shared/definition-of-done.md`
+- For tagging each completion claim by its evidence, see `references/shared/evidence-ledger.md`
 - For security pre-launch checks, see `references/shared/security-checklist.md`
 - For performance pre-launch checklist, see `references/shared/performance-checklist.md`
 - For accessibility verification before launch, see `references/shared/accessibility-checklist.md`
@@ -315,6 +316,8 @@ Every deployment needs a rollback plan before it happens:
 - Error budget exhausted but feature work continues unchanged
 
 ## Verification
+
+Report each result with an evidence tag: **VERIFIED** (receipt present), **INFERRED** (reasoning stated), or **ASSERTED** (no evidence). Do not proceed with a launch while a checklist gate is ASSERTED. See `references/shared/evidence-ledger.md` for the tags and the ledger format.
 
 Before deploying:
 
