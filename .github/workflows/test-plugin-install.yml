@@ -58,6 +58,9 @@ jobs:
       - name: Test staged-secret scan reference
         run: node --test scripts/staged-secret-scan-test.js
 
+      - name: Test routing explainer
+        run: node --test scripts/explain-routing-test.js
+
       - name: Test session-start hook payload
         run: bash hooks/session-start-test.sh
 
@@ -137,6 +140,7 @@ jobs:
           scripts/floor-guard-reference-test.js
           scripts/quality-gate-test.js
           scripts/staged-secret-scan-test.js
+          scripts/explain-routing-test.js
 
       - name: Validate all skills
         run: node scripts/validate-skills.js
