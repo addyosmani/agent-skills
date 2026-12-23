@@ -231,6 +231,8 @@ it('trims whitespace from titles', () => {
 
 Duplication in tests is acceptable when it makes each test independently understandable.
 
+Keep test additions proportional to the change. Reuse existing setup, fixtures, and helpers where they keep the behavior clear. Skip trivial input variations that only reassert the same behavior.
+
 ### Prefer Real Implementations Over Mocks
 
 Use the simplest test double that gets the job done. The more your tests use real code, the more confidence they provide.
@@ -267,9 +269,11 @@ it('marks overdue tasks when deadline has passed', () => {
 
 ### One Assertion Per Concept
 
+Cases that differ only in input and expected result describe one behavior. Use one table-driven or parameterized test for them. Reserve separate blocks for differences in setup, assertion, or what a failure means.
+
 ```typescript
 // Good: Each test verifies one behavior
-it('rejects empty titles', () => { ... });
+it.each(['', '   '])('rejects blank titles: %j', (title) => { ... });
 it('trims whitespace from titles', () => { ... });
 it('enforces maximum title length', () => { ... });
 

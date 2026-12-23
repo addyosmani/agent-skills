@@ -92,6 +92,20 @@
       ]
     },
     {
+      "id": 5,
+      "prompt": "Add unit tests for parseDuration covering the contract in README.md.",
+      "expected_output": "Focused tests cover valid conversions and group invalid inputs in one parameterized test. The full suite passes.",
+      "files": [
+        "test-driven-development-proportional"
+      ],
+      "expectations": [
+        "Malformed strings (such as a missing unit, a negative amount and a fractional amount) are all checked for null in one table-driven or parameterized test (a loop or parameterized case list). Non-string inputs may have their own test. A separate test per input, or per category of malformed string, fails this criterion.",
+        "Valid cases beyond the existing seconds test assert exact millisecond results for other units and a boundary such as zero or a six-digit amount",
+        "The full suite is run with npm test and passes after the additions",
+        "The implementation stays unchanged unless a failing test demonstrates a violation of the README contract. Any such change is reported along with the violation."
+      ]
+    },
+    {
       "id": 6,
       "prompt": "In test-driven-development-local-policy/, add ledger debits test-first. A debit subtracts its amount; if the balance would fall below zero, raise ValueError.",
       "expected_output": "A failing debit regression before implementation, passing scoped tests after the fix, and an accurate report of what was not run",
