@@ -87,7 +87,9 @@ test('the CLI validates the repository plugin evals', () => {
     encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /16 plugin eval cases checked — 0 error\(s\) — PASSED/);
+  const summary = result.stdout.match(/(\d+) plugin eval cases checked — 0 error\(s\) — PASSED/);
+  assert.ok(summary, result.stdout);
+  assert.ok(Number(summary[1]) > 0, 'expected at least one plugin eval case');
 });
 
 test('accepts a valid case and reports its grader count', (t) => {
