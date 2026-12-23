@@ -170,6 +170,8 @@ req.headers['idempotency-key']         // ✓ client generates once, reuses on r
 
 The key comes from the client or the initiating event — never from the layer doing the retrying.
 
+**Scope the key to its caller.** Clients choose their own keys, so two accounts can send the same one. If `key` alone is unique, the second account is handed the first one's stored response, and its own charge never runs. Store the authenticated account beside the key and put the unique constraint on both.
+
 **Claim atomically. A check followed by an act is a race:**
 
 ```typescript
@@ -179,11 +181,11 @@ if (!(await db.exists(key))) {
   await db.insert(key);
 }
 
-// ✓ let the unique constraint pick the winner
+// ✓ let the unique constraint on (accountId, key) pick the winner
 try {
-  await db.insert({ key, state: 'in_progress', requestHash });
+  await db.insert({ accountId, key, state: 'in_progress', requestHash });
 } catch (e) {
-  if (isUniqueViolation(e)) return replayOrReject(key);
+  if (isUniqueViolation(e)) return replayOrReject(accountId, key);
   throw e;
 }
 let result;
@@ -192,10 +194,10 @@ try {
 } catch (e) {
   // Declined: a final answer, so record it and let retries replay it.
   // Anything else (timeout, dropped connection) is unknown: leave it in_progress to be resolved.
-  if (isDeclined(e)) await db.update({ key, state: 'failed', response: declinedResponse(e) });
+  if (isDeclined(e)) await db.update({ accountId, key, state: 'failed', response: declinedResponse(e) });
   throw e;
 }
-await db.update({ key, state: 'succeeded', response: result });
+await db.update({ accountId, key, state: 'succeeded', response: result });
 ```
 
 The unique constraint *is* the mechanism. A store that cannot enforce uniqueness in one operation cannot back this.
@@ -357,6 +359,7 @@ function getTask(id: TaskId): Promise<Task> { ... }
 - A `SELECT` for an idempotency key followed by an `INSERT` — that's a race, not a guard
 - An idempotency key derived from a UUID, timestamp, or anything else regenerated per attempt
 - The same key accepted with a different request body, silently returning the first response
+- A key looked up without the account that sent it, so one caller can be served another's response
 - A key retention window shorter than the longest path that can re-deliver the request
 
 ## Verification
@@ -371,7 +374,7 @@ After designing an API:
 - [ ] Naming follows consistent conventions across all endpoints
 - [ ] API documentation or types are committed alongside the implementation
 - [ ] State-changing endpoints either honour an idempotency key or are documented as unsafe to retry
-- [ ] The key is claimed in one atomic operation, guarded by a unique constraint
+- [ ] The key is claimed in one atomic operation, guarded by a unique constraint on the caller and the key
 - [ ] A reused key with a different payload fails loudly rather than replaying the wrong response
 - [ ] The in-flight-duplicate response is a deliberate choice (409, wait, or 202) rather than whatever falls out
 - [ ] Key retention outlives the longest retry path, including dead-letter replay
