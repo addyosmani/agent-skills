@@ -285,3 +285,124 @@ test('a nested description does not supply a missing command description', () =>
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /missing or malformed description/);
 });
+
+test('single-quoted TOML description is not overridden by double-quoted description inside multiline prompt', () => {
+  const root = makeSandbox();
+  const toml = [
+    'description = \'Review "quoted" changes\'',
+    'prompt = """',
+    'Example:',
+    'description = "from prompt"',
+    '"""',
+    '',
+  ].join('\n');
+  writeClaudeCommand(root, 'review', 'description: Review "quoted" changes');
+  writeFile(root, path.join('.gemini', 'commands', 'review.toml'), toml);
+  writeFile(root, path.join('commands', 'review.toml'), toml);
+
+  const result = run(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
+test('description text inside a multiline TOML prompt cannot hide drift or supply a missing description', () => {
+  const root = makeSandbox();
+  writeClaudeCommand(root, 'review', 'description: Review a change');
+  writeFile(
+    root,
+    path.join('.gemini', 'commands', 'review.toml'),
+    'prompt = """\ndescription = "Review a change"\n"""\ndescription = "Inspect a change"\n',
+  );
+  writeFile(
+    root,
+    path.join('commands', 'review.toml'),
+    "prompt = '''\ndescription = \"Review a change\"\n'''\n",
+  );
+
+  const result = run(root);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /^\s*commands\/+review — missing or malformed description/m);
+
+  // Fix missing description in commands/ so the drift check runs on .gemini/commands/review.toml
+  writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+  const drift = run(root);
+  assert.equal(drift.status, 1, drift.stdout + drift.stderr);
+  assert.match(drift.stdout, /\.gemini:\s+Inspect a change/);
+});
+
+test('TOML table-scoped description cannot supply a missing top-level description or hide top-level drift', () => {
+  const root = makeSandbox();
+  writeClaudeCommand(root, 'review', 'description: Review a change');
+  writeFile(
+    root,
+    path.join('.gemini', 'commands', 'review.toml'),
+    'prompt = "Run"\n\n[metadata]\ndescription = "Review a change"\n',
+  );
+  writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+
+  const missing = run(root);
+  assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+  assert.match(missing.stdout, /\.gemini\/commands\/review — missing or malformed description/);
+
+  // Matching top-level description passes even when a dotted key, multiline array with comments, or later table defines description
+  writeFile(
+    root,
+    path.join('.gemini', 'commands', 'review.toml'),
+    'items = [\n  1, # ] ignored\n  2\n]\nmetadata.description = "Nested"\ndescription = "Review a change"\nprompt = "Run"\n\n[other]\ndescription = "Internal metadata"\n',
+  );
+  assert.equal(run(root).status, 0);
+});
+
+test('reads multiline basic and literal TOML descriptions with TOML trimming and escapes', () => {
+  const root = makeSandbox();
+  const cases = [
+    ['basic', 'description: Review "quoted" changes', 'description = """\nReview "quoted" changes"""'],
+    ['trim', 'description: Review "quoted" changes', 'description = """\nReview \\\n  "quoted" changes"""'],
+    ['endquote', 'description: Say "hi"', 'description = """Say "hi""""'],
+    ['literal', 'description: Keep C:\\temp and "quotes"', "description = '''\nKeep C:\\temp and \"quotes\"'''"],
+    ['quoted-key', 'description: Review a change', '"description" = "Review a change"'],
+    ['comment', 'description: Review a change', 'description = "Review a change" # inline note'],
+  ];
+  for (const [stem, yaml, toml] of cases) {
+    writeClaudeCommand(root, stem, yaml);
+    writeTomlCommand(root, path.join('.gemini', 'commands'), stem, toml);
+    writeTomlCommand(root, 'commands', stem, toml);
+  }
+
+  const result = run(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /6 commands checked — 0 error\(s\) — PASSED/);
+});
+
+test('rejects malformed TOML description values with trailing tokens, embedded newlines, invalid escapes, or duplicates', () => {
+  const root = makeSandbox();
+  writeClaudeCommand(root, 'review', 'description: Review a change');
+  writeFile(
+    root,
+    path.join('.gemini', 'commands', 'review.toml'),
+    'description = "Review a change" trailing\nprompt = "Run"\n',
+  );
+  writeFile(
+    root,
+    path.join('commands', 'review.toml'),
+    "description = 'Review\na change'\nprompt = \"Run\"\n",
+  );
+
+  const result = run(root);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /^\s*\.gemini\/commands\/review — missing or malformed description/m);
+  assert.match(result.stdout, /^\s*commands\/+review — missing or malformed description/m);
+
+  for (const invalidToml of [
+    'description = "Review a change"\ndescription = "Review a change"\nprompt = "Run"\n',
+    'description = "C:\\work"\nprompt = "Run"\n',
+    'description = """\\uD800"""\nprompt = "Run"\n',
+    'description = "Review a change"\rjunk\nprompt = "Run"\n',
+    'description = "Review\x01a change"\nprompt = "Run"\n',
+  ]) {
+    writeFile(root, path.join('.gemini', 'commands', 'review.toml'), invalidToml);
+    writeTomlCommand(root, 'commands', 'review', 'description = "Review a change"');
+    const bad = run(root);
+    assert.equal(bad.status, 1, invalidToml);
+    assert.match(bad.stdout, /^\s*\.gemini\/commands\/review — missing or malformed description/m, invalidToml);
+  }
+});
