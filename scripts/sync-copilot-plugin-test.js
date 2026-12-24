@@ -97,3 +97,28 @@ test('--check fails on a stale, missing, or unused copy without writing', () => 
   assert.equal(readFile(root, 'com.github.copilot/commands/spec.md'), 'Edited by hand.\n');
   assert.equal(exists(root, 'com.github.copilot/commands/build.md'), false);
 });
+
+test('copies each agent as .agent.md with ../ link targets moved one level up', () => {
+  const root = makeSandbox();
+  writeFile(root, 'agents/code-reviewer.md', 'See [docs/agents.md](../docs/agents.md) and [site](https://example.com/../x).\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(
+    readFile(root, 'com.github.copilot/agents/code-reviewer.agent.md'),
+    'See [docs/agents.md](../../docs/agents.md) and [site](https://example.com/../x).\n',
+  );
+  assert.equal(exists(root, 'com.github.copilot/agents/code-reviewer.md'), false);
+});
+
+test('--check fails on a stale agent copy', () => {
+  const root = makeSandbox();
+  writeFile(root, 'agents/test-engineer.md', 'See [docs](../docs/agents.md).\n');
+  writeFile(root, 'com.github.copilot/agents/test-engineer.agent.md', 'See [docs](../docs/agents.md).\n');
+
+  const result = run(root, '--check');
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /stale\s+com\.github\.copilot\/agents\/test-engineer\.agent\.md/);
+});

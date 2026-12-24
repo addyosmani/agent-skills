@@ -3,12 +3,15 @@
  * Writes the Copilot Agent Plugins components from their sources:
  *   .claude/commands/*.md -> com.github.copilot/commands/ (plan.md as planning.md,
  *   because Copilot's built-in /plan hides a plugin command of that name)
+ *   agents/*.md           -> com.github.copilot/agents/*.agent.md (Copilot loads
+ *   agents only from *.agent.md files; relative `](../` link targets gain one
+ *   `../`, since the copy sits one directory deeper)
  *
- * In Agent Plugins mode Copilot reads commands only from com.github.copilot/,
+ * In Agent Plugins mode Copilot reads commands and agents only from com.github.copilot/,
  * so the copies are what ships. They are real files: symlinks are out because
  * Git for Windows checks them out as text.
  *
- * The *.md files in com.github.copilot/commands/ belong to this script: a run
+ * The *.md files in com.github.copilot/{commands,agents}/ belong to this script: a run
  * rewrites them, and `--check` exits 1 if they differ from what a run would write.
  */
 
@@ -24,7 +27,14 @@ const COMPONENTS = [
   {
     source: path.join(ROOT, '.claude', 'commands'),
     target: path.join(COPILOT_DIR, 'commands'),
-    renames: { 'plan.md': 'planning.md' },
+    rename: (name) => (name === 'plan.md' ? 'planning.md' : name),
+    transform: (content) => content,
+  },
+  {
+    source: path.join(ROOT, 'agents'),
+    target: path.join(COPILOT_DIR, 'agents'),
+    rename: (name) => name.replace(/\.md$/, '.agent.md'),
+    transform: (content) => Buffer.from(content.toString('utf8').replace(/\]\(\.\.\//g, '](../../')),
   },
 ];
 
@@ -36,10 +46,10 @@ function markdownNames(dir) {
 // Every copy Copilot needs, keyed by its path: { file -> content }.
 function expectedCopies() {
   const copies = new Map();
-  for (const { source, target, renames } of COMPONENTS) {
+  for (const { source, target, rename, transform } of COMPONENTS) {
     for (const name of markdownNames(source)) {
-      const content = fs.readFileSync(path.join(source, name));
-      copies.set(path.join(target, renames[name] || name), content);
+      const content = transform(fs.readFileSync(path.join(source, name)));
+      copies.set(path.join(target, rename(name)), content);
     }
   }
   return copies;
