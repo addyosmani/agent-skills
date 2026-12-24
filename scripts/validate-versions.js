@@ -23,10 +23,6 @@ function formatVersion(version) {
   return version === undefined || version === null ? "<missing>" : JSON.stringify(version);
 }
 
-function sameVersion(actual, expected) {
-  return actual === expected;
-}
-
 const rootManifest = readManifest("plugin.json");
 const expectedVersion = rootManifest.version;
 if (expectedVersion === undefined || expectedVersion === null || expectedVersion === "") {
@@ -50,7 +46,7 @@ for (const manifestPath of manifestPaths) {
     // lets a stale or missing version hide in every later entry.
     manifest.plugins.forEach((plugin, index) => {
       const version = plugin?.version;
-      if (!sameVersion(version, expectedVersion)) {
+      if (version !== expectedVersion) {
         const name = typeof plugin?.name === "string" && plugin.name.trim()
           ? ` (${plugin.name})`
           : "";
@@ -59,7 +55,7 @@ for (const manifestPath of manifestPaths) {
         );
       }
     });
-  } else if (!sameVersion(manifest.version, expectedVersion)) {
+  } else if (manifest.version !== expectedVersion) {
     throw new Error(
       `${manifestPath} has version ${formatVersion(manifest.version)}; expected ${expectedVersion}`,
     );
