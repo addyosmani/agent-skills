@@ -57,12 +57,214 @@ function descriptionFromMd(filePath) {
   return parseFrontmatter(content)?.description ?? null;
 }
 
+function skipInlineWs(src, i) {
+  while (i < src.length && (src[i] === ' ' || src[i] === '\t')) i++;
+  return i;
+}
+
+function skipToNextLine(src, i) {
+  while (i < src.length && src[i] !== '\n') i++;
+  return i < src.length ? i + 1 : i;
+}
+
+function isDisallowedTomlControl(code) {
+  return (code >= 0x00 && code <= 0x08) || (code >= 0x0a && code <= 0x1f) || code === 0x7f;
+}
+
+function readTomlBasicEscape(src, i) {
+  const esc = src[i + 1];
+  if (esc === undefined) return null;
+  if ('"\\btnfr'.includes(esc)) {
+    return { value: decodeBackslashEscapes(src.slice(i, i + 2)), next: i + 2 };
+  }
+  if (esc === 'u' || esc === 'U') {
+    const len = esc === 'u' ? 4 : 8;
+    const hex = src.slice(i + 2, i + 2 + len);
+    if (hex.length !== len || !/^[0-9A-Fa-f]+$/.test(hex)) return null;
+    const codePoint = parseInt(hex, 16);
+    if (codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return null;
+    return { value: decodeBackslashEscapes(src.slice(i, i + 2 + len)), next: i + 2 + len };
+  }
+  return null;
+}
+
+function readTomlString(src, i) {
+  const quote = src[i];
+  if (quote !== '"' && quote !== "'") return null;
+  const multiline = src.startsWith(quote.repeat(3), i);
+  if (multiline) {
+    i += 3;
+    if (src[i] === '\r' && src[i + 1] === '\n') i += 2;
+    else if (src[i] === '\n') i += 1;
+
+    let out = '';
+    while (i < src.length) {
+      if (quote === '"' && src[i] === '\\') {
+        let j = skipInlineWs(src, i + 1);
+        if (src[j] === '\n' || (src[j] === '\r' && src[j + 1] === '\n')) {
+          i = j;
+          while (i < src.length) {
+            if (src[i] === ' ' || src[i] === '\t' || src[i] === '\n') i++;
+            else if (src[i] === '\r' && src[i + 1] === '\n') i += 2;
+            else break;
+          }
+          continue;
+        }
+        const decoded = readTomlBasicEscape(src, i);
+        if (!decoded) return null;
+        out += decoded.value;
+        i = decoded.next;
+        continue;
+      }
+      if (src.startsWith(quote.repeat(3), i)) {
+        let count = 3;
+        while (src[i + count] === quote) count++;
+        if (count > 5) return null;
+        out += quote.repeat(count - 3);
+        return { value: out, next: i + count };
+      }
+      if (src[i] === '\r' && src[i + 1] === '\n') {
+        out += '\n';
+        i += 2;
+      } else if (src[i] === '\n') {
+        out += '\n';
+        i += 1;
+      } else {
+        const code = src.charCodeAt(i);
+        if (isDisallowedTomlControl(code)) return null;
+        out += src[i++];
+      }
+    }
+    return null;
+  }
+
+  i += 1;
+  let out = '';
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '\r' || ch === '\n') return null;
+    if (quote === '"' && ch === '\\') {
+      const decoded = readTomlBasicEscape(src, i);
+      if (!decoded) return null;
+      out += decoded.value;
+      i = decoded.next;
+      continue;
+    }
+    if (ch === quote) {
+      return { value: out, next: i + 1 };
+    }
+    if (isDisallowedTomlControl(src.charCodeAt(i))) return null;
+    out += ch;
+    i += 1;
+  }
+  return null;
+}
+
+function readTomlKeySegment(src, i) {
+  if (src[i] === '"' || src[i] === "'") {
+    if (src.startsWith(src[i].repeat(3), i)) return null;
+    const str = readTomlString(src, i);
+    return str ? { key: str.value, next: str.next } : null;
+  }
+  const start = i;
+  while (i < src.length && /[A-Za-z0-9_-]/.test(src[i])) i++;
+  return i > start ? { key: src.slice(start, i), next: i } : null;
+}
+
+function readTomlKeyPath(src, i) {
+  const segments = [];
+  while (true) {
+    i = skipInlineWs(src, i);
+    const seg = readTomlKeySegment(src, i);
+    if (!seg) return null;
+    segments.push(seg.key);
+    i = skipInlineWs(src, seg.next);
+    if (src[i] !== '.') return { segments, next: i };
+    i += 1;
+  }
+}
+
+function skipTomlValue(src, i) {
+  let depth = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '"' || ch === "'") {
+      const str = readTomlString(src, i);
+      if (!str) return src.length;
+      i = str.next;
+      continue;
+    }
+    if (ch === '#') {
+      i = skipToNextLine(src, i);
+      if (depth === 0) return i;
+      continue;
+    }
+    if (ch === '[' || ch === '{') {
+      depth++;
+      i++;
+      continue;
+    }
+    if (ch === ']' || ch === '}') {
+      if (depth > 0) depth--;
+      i++;
+      continue;
+    }
+    if (ch === '\n') {
+      i++;
+      if (depth === 0) return i;
+      continue;
+    }
+    i++;
+  }
+  return i;
+}
+
 function descriptionFromToml(filePath) {
-  const content     = fs.readFileSync(filePath, 'utf8');
-  const doubleMatch = content.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
-  if (doubleMatch) return decodeBackslashEscapes(doubleMatch[1]);
-  const singleMatch = content.match(/^description\s*=\s*'([^']*)'/m);
-  return singleMatch ? singleMatch[1] : null;
+  let src = fs.readFileSync(filePath, 'utf8');
+  if (src.startsWith('\uFEFF')) src = src.slice(1);
+
+  let found = null;
+  let i = 0;
+  while (i < src.length) {
+    i = skipInlineWs(src, i);
+    if (i >= src.length) break;
+    if (src[i] === '\r' || src[i] === '\n') {
+      i = skipToNextLine(src, i);
+      continue;
+    }
+    if (src[i] === '#') {
+      i = skipToNextLine(src, i);
+      continue;
+    }
+    // Root table ends at the first [table] or [[array-of-tables]] header.
+    if (src[i] === '[') break;
+
+    const keyPath = readTomlKeyPath(src, i);
+    if (!keyPath || src[keyPath.next] !== '=') {
+      i = skipToNextLine(src, i);
+      continue;
+    }
+    i = skipInlineWs(src, keyPath.next + 1);
+
+    if (keyPath.segments.length === 1 && keyPath.segments[0] === 'description') {
+      if (found !== null) return null;
+      const str = readTomlString(src, i);
+      if (!str) return null;
+      const tail = skipInlineWs(src, str.next);
+      const validLineEnd = tail >= src.length
+        || src[tail] === '\n'
+        || (src[tail] === '\r' && src[tail + 1] === '\n')
+        || src[tail] === '#';
+      if (!validLineEnd) {
+        return null;
+      }
+      found = str.value;
+      i = skipToNextLine(src, tail);
+    } else {
+      i = skipTomlValue(src, i);
+    }
+  }
+  return found;
 }
 
 // ─── Loader ───────────────────────────────────────────────────────────────────
