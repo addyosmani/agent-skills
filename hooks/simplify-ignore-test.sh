@@ -745,8 +745,81 @@ sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
 rt_hook_event "$PROJ" "" "" 2>/dev/null
 assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
 
+# -- Test 25: Deeper-indented placeholders restore cleanly without mutating line 1 --
+printf '\nTest 25: Deeper-indented placeholders preserve block bytes and hash across edits\n'
+PROJ="$TMPDIR/rt25"; mkdir -p "$PROJ"
+JS="$PROJ/wrap.js"
+cat > "$JS" <<'EOF'
+function run(x) {
+  /* simplify-ignore-start: perf */
+  const y = x * 2;
+  /* simplify-ignore-end */
+  return y;
+}
+EOF
+rt_hook_event "$PROJ" "Read" "$JS"
+orig_hash=$(sed -n 's/.*BLOCK_\([0-9a-f]*\).*/\1/p' "$JS" | head -1)
+# Simulate wrapping the body in `if (x) { ... }`, indenting the placeholder 2 -> 4 spaces
+cat > "$JS" <<EOF
+function run(x) {
+  if (x) {
+    /* BLOCK_${orig_hash}: perf */
+    return y;
+  }
+  return 0;
+}
+EOF
+edit1_err=$(rt_hook_event "$PROJ" "Edit" "$JS" 2>&1)
+after_hash=$(sed -n 's/.*BLOCK_\([0-9a-f]*\).*/\1/p' "$JS" | head -1)
+assert_eq "deeper-indented Edit keeps original block hash" "$orig_hash" "$after_hash"
+assert_eq "deeper-indented Edit emits no warning" "" "$edit1_err"
+# Second edit keeps the file valid and Stop restores all 3 protected lines verbatim
+sed 's/return 0;/return -1;/' "$JS" > "$PROJ/t" && cat "$PROJ/t" > "$JS"
+rt_hook_event "$PROJ" "Edit" "$JS" 2>/dev/null
+stop_err=$(rt_hook_event "$PROJ" "" "" 2>&1)
+cat > "$PROJ/expected.js" <<'EOF'
+function run(x) {
+  if (x) {
+  /* simplify-ignore-start: perf */
+  const y = x * 2;
+  /* simplify-ignore-end */
+    return y;
+  }
+  return -1;
+}
+EOF
+assert_eq "deeper-indented block restores all lines byte-identically" "$(cat "$PROJ/expected.js")" "$(cat "$JS")"
+assert_eq "deeper-indented Stop emits no warning" "" "$stop_err"
+
+# Deeper indentation from column 0 on a # comment block
+PY="$PROJ/col0.py"
+cat > "$PY" <<'EOF'
+# simplify-ignore-start: keep-loop
+for i in range(3):
+    work(i)
+# simplify-ignore-end
+EOF
+cp "$PY" "$PROJ/col0.orig"
+rt_hook_event "$PROJ" "Read" "$PY"
+sed 's/^# BLOCK_/  # BLOCK_/' "$PY" > "$PROJ/t" && cat "$PROJ/t" > "$PY"
+stop_err=$(rt_hook_event "$PROJ" "" "" 2>&1)
+assert_eq "column-0 # block indented deeper restores exact bytes" "$(cat "$PROJ/col0.orig")" "$(cat "$PY")"
+assert_eq "column-0 # block indented deeper emits no warning" "" "$stop_err"
+
+# False-positive guard: inline code added before a placeholder stays intact
+INLINE="$PROJ/inline.js"
+cat > "$INLINE" <<'EOF'
+/* simplify-ignore-start: perf */
+const y = 1;
+/* simplify-ignore-end */
+EOF
+rt_hook_event "$PROJ" "Read" "$INLINE"
+sed 's|^/\* BLOCK_|  const tag = 1; /* BLOCK_|' "$INLINE" > "$PROJ/t" && cat "$PROJ/t" > "$INLINE"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "inline code before placeholder is preserved" "1" "$(grep -c '^  const tag = 1; /\* simplify-ignore-start: perf \*/$' "$INLINE" || true)"
+
 else
-  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-25 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────

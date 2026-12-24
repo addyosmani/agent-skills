@@ -167,7 +167,7 @@ ${line}"
 expand_file() {
   local src="$1" dest="$2" fid="$3"
   local line bf h bp bs br placeholder block_content esc_placeholder esc_fuzzy bh first_line
-  local bp_marker line_indent trimmed_placeholder esc_reindented cur_bp after_hash mod_reason
+  local bp_indent bp_marker line_indent trimmed_placeholder esc_reindented matched_reindent cur_bp after_hash mod_reason
   rm -f "$dest"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in *BLOCK_*)
@@ -187,24 +187,41 @@ expand_file() {
             placeholder="${bp}BLOCK_${h}${bs}"
           fi
           block_content=$(cat "$bf"; printf x); block_content="${block_content%x}"
-          # Escape glob metacharacters (* ? [ \) in the pattern
-          esc_placeholder=$(escape_glob "$placeholder")
-          # Bash native substitution (// = global replace): replace placeholder, keep surrounding code
-          line="${line//$esc_placeholder/$block_content}"
-          # Fallback: if model re-indented the placeholder or altered the reason text
-          # (only trigger if BLOCK_hash is still present AND wasn't in the original block content)
-          case "$block_content" in *"BLOCK_${h}"*) ;; *)
-            bp_marker="${bp#"${bp%%[![:space:]]*}"}"
-            line_indent="${line%%[![:space:]]*}"
-            if [ -n "$br" ]; then
-              trimmed_placeholder="${bp_marker}BLOCK_${h}: ${br}${bs}"
-            else
-              trimmed_placeholder="${bp_marker}BLOCK_${h}${bs}"
-            fi
+          bp_indent="${bp%%[![:space:]]*}"
+          bp_marker="${bp#"$bp_indent"}"
+          line_indent="${line%%[![:space:]]*}"
+          if [ -n "$br" ]; then
+            trimmed_placeholder="${bp_marker}BLOCK_${h}: ${br}${bs}"
+          else
+            trimmed_placeholder="${bp_marker}BLOCK_${h}${bs}"
+          fi
+          # Check re-indented placeholders before unanchored replacement: when
+          # a placeholder is indented deeper (e.g. 2->4 or 0->2 spaces), the
+          # original placeholder is a suffix substring and // would leave the
+          # added spaces on line 1 of the restored block.
+          matched_reindent=0
+          if [ "$line_indent" != "$bp_indent" ]; then
             case "$line" in "${line_indent}${trimmed_placeholder}"*)
               esc_reindented=$(escape_glob "${line_indent}${trimmed_placeholder}")
               line="${line/$esc_reindented/$block_content}"
+              matched_reindent=1
             ;; esac
+          fi
+          if [ "$matched_reindent" -eq 0 ]; then
+            # Escape glob metacharacters (* ? [ \) in the pattern
+            esc_placeholder=$(escape_glob "$placeholder")
+            # Bash native substitution (// = global replace): replace placeholder, keep surrounding code
+            line="${line//$esc_placeholder/$block_content}"
+          fi
+          # Fallback: if model altered the reason text
+          # (only trigger if BLOCK_hash is still present AND wasn't in the original block content)
+          case "$block_content" in *"BLOCK_${h}"*) ;; *)
+            if [ "$matched_reindent" -eq 1 ]; then
+              case "$line" in *"BLOCK_${h}"*)
+                esc_placeholder=$(escape_glob "$placeholder")
+                line="${line//$esc_placeholder/$block_content}"
+              ;; esac
+            fi
             case "$line" in *"BLOCK_${h}"*)
               printf 'Warning: placeholder BLOCK_%s was modified by model, using fuzzy match\n' "$h" >&2
               cur_bp="$bp"
