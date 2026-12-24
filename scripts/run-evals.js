@@ -120,6 +120,11 @@ const TOKEN_ALIASES = new Map(
     repos: 'repository',
     dep: 'dependency',
     deps: 'dependency',
+    perf: 'performance',
+    vuln: 'vulnerability',
+    vulns: 'vulnerability',
+    req: 'requirement',
+    reqs: 'requirement',
   }),
 );
 
