@@ -51,7 +51,7 @@ Pull Request Opened
   Ready for review
 ```
 
-**Every required gate must pass before merge.** Include E2E as a required gate when the project's CI policy calls for it. Fix lint and test failures in the required checks.
+**Every required gate must pass before merge.** Include E2E as a required gate when the project's CI policy calls for it. If lint fails, fix lint; don't disable the rule. If a test fails, fix the code; don't skip the test.
 
 ## GitHub Actions Configuration
 
