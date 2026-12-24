@@ -29,6 +29,10 @@
       {
         "prompt": "Before we spec this platform, map the capabilities and their dependency order",
         "top_k": 3
+      },
+      {
+        "prompt": "Write up the reqs before we build",
+        "top_k": 1
       }
     ],
     "negative": [

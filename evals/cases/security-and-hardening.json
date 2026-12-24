@@ -25,6 +25,10 @@
       {
         "prompt": "Add auth and rotate the session cookie",
         "top_k": 3
+      },
+      {
+        "prompt": "Check this endpoint for vulns",
+        "top_k": 1
       }
     ],
     "negative": [
