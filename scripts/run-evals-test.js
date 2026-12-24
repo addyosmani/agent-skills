@@ -829,6 +829,21 @@ test('routes clipped prompt forms to their long-form skill (see #660)', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
+for (const [clipped, long] of [['perf', 'performance'], ['vulns', 'vulnerabilities'], ['reqs', 'requirements']]) {
+  test(`routes the clipped form "${clipped}" to the skill that says "${long}"`, () => {
+    const root = makeSandbox();
+    // As above: the prompt and the description share only the clipped/long pair.
+    writeSkill(root, 'target-skill', `Handles ${long} carefully. Use when the ${long} matter.`);
+    writeSkill(root, 'paint-skill', 'Paints sheds. Use when choosing exterior paint colors.');
+    writeJson(path.join(root, 'evals', 'cases', 'target-skill.json'), completeCase('target-skill', `sort out the ${clipped}`, 1));
+    writeJson(path.join(root, 'evals', 'cases', 'paint-skill.json'), completeCase('paint-skill', 'choose exterior paint colors', 1));
+
+    const result = run(root);
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+}
+
 test('folds -ifications to their -ify verb, not to the unrelated "specific" (see #660)', () => {
   const root = makeSandbox();
   // "specification" is a nominalization of "specify", so it must reach the
