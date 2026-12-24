@@ -34,6 +34,11 @@ jobs:
       - name: Test skill eval runner
         run: node --test scripts/run-evals-test.js
 
+      # Catches invalid regexes, bad match options, min > max, and stale Skill
+      # matchers. The Claude Code CLI validates the rest of the case schema via
+      # `claude plugin eval . --ablation none --max-cost-usd 0 --no-publish
+      # --trust-plugin` (exits 2 even when valid, so a gate must look for
+      # "Couldn't load" in its output).
       - name: Validate plugin eval cases
         run: node scripts/validate-plugin-evals.js
 
