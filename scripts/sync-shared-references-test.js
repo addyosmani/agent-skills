@@ -180,3 +180,49 @@ test('a skill that drops its last shared link loses references/ when nothing els
   assert.equal(exists(root, 'skills/shipping/references/shared'), false);
   assert.equal(readFile(root, 'skills/shipping/references/notes.md'), '# Notes\n');
 });
+
+// skills/ on a contributor's machine holds more than skills: Finder drops a
+// .DS_Store there, and a half-made skill is a directory with no SKILL.md yet.
+test('a stray file or a directory without SKILL.md in skills/ is skipped, in sync and --check', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/definition-of-done.md', '# DoD\n');
+  writeFile(root, 'skills/planning/SKILL.md', LINKED);
+  writeFile(root, 'skills/.DS_Store', 'not a skill');
+  writeFile(root, 'skills/draft/notes.md', LINKED);
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 shared-reference copies written/);
+  assert.equal(readFile(root, COPY), '# DoD\n');
+  assert.equal(exists(root, 'skills/draft/references'), false);
+
+  const check = run(root, '--check');
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+  assert.match(check.stdout, /1 shared-reference copies match/);
+});
+
+// validate-reference-links.js reports the broken link; this script must not
+// crash on it or invent a file.
+test('a link to a shared checklist the repo does not have makes no copy', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/definition-of-done.md', '# DoD\n');
+  writeFile(root, 'skills/planning/SKILL.md', `${LINKED}Also \`references/shared/no-such-checklist.md\`.\n`);
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 shared-reference copies written/);
+  assert.equal(exists(root, 'skills/planning/references/shared/no-such-checklist.md'), false);
+  assert.equal(run(root, '--check').status, 0);
+});
+
+test('a repo with no skills/ directory has nothing to copy', () => {
+  const root = makeSandbox();
+  writeFile(root, 'references/definition-of-done.md', '# DoD\n');
+
+  const result = run(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /0 shared-reference copies written/);
+  assert.equal(run(root, '--check').status, 0);
+});
