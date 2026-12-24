@@ -29,6 +29,10 @@
       {
         "prompt": "Why is this function slow? Here is the code.",
         "top_k": 1
+      },
+      {
+        "prompt": "Optimise the checkout",
+        "top_k": 1
       }
     ],
     "negative": [
