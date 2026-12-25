@@ -158,7 +158,7 @@ See [docs/opencode-setup.md](docs/opencode-setup.md).
 <details>
 <summary><b>GitHub Copilot</b></summary>
 
-Use agent definitions from `agents/` as Copilot personas and skill content in `.github/copilot-instructions.md`. The lifecycle slash commands (`/spec`, `/plan`, `/build`, `/test`, `/review`, `/ship`) are Claude Code commands and do not appear in Copilot; invoke the skills by name (`/spec-driven-development`, …) instead. See [docs/copilot-setup.md](docs/copilot-setup.md).
+Use agent definitions from `agents/` as Copilot personas and skill content in `.github/copilot-instructions.md`. Installed as a plugin in VS Code, the Copilot CLI or the GitHub Copilot App, this repository also provides the lifecycle commands (with `/planning` in place of `/plan`) and the personas; see [docs/copilot-cli-setup.md](docs/copilot-cli-setup.md). Installed with `npx skills add` or by copying the skills, the lifecycle slash commands (`/spec`, `/plan`, `/build`, `/test`, `/review`, `/ship`) do not appear; invoke the skills by name (`/spec-driven-development`, …) instead. See [docs/copilot-setup.md](docs/copilot-setup.md).
 
 Using the standalone `copilot` CLI? Install it as a plugin — see [docs/copilot-cli-setup.md](docs/copilot-cli-setup.md).
 
@@ -357,7 +357,7 @@ The portable core stays in shared directories. Host-specific paths are native di
 | Gemini CLI adapter | `.gemini/commands/` (10 commands) | Gemini-native TOML command wrappers |
 | Antigravity CLI adapter | `commands/` (10 commands), `plugin.json` | Legacy TOML wrappers and the root plugin manifest; see the [known wrapper limitation](docs/antigravity-setup.md#lifecycle-workflows-and-command-compatibility) |
 | Codex adapter | `.codex-plugin/`, `.agents/plugins/` | Codex plugin metadata and marketplace registration; Codex consumes `skills/` directly |
-| GitHub Copilot CLI adapter | `plugin.json` | Root plugin metadata; Copilot CLI discovers `skills/` by convention and does not register the lifecycle wrappers |
+| GitHub Copilot adapter (VS Code, CLI, App) | `plugin.json`, `com.github.copilot/` (10 commands, 5 personas) | Root plugin metadata; Copilot discovers `skills/` by convention. The commands and personas are generated copies of `.claude/commands/` and `agents/` (`plan` ships as `planning`); see [Copilot CLI setup](docs/copilot-cli-setup.md#what-you-get-and-what-you-dont) |
 | Contributor tooling | `scripts/`, `evals/` (26 case files), `.github/workflows/` | Validation, routing evals, and CI |
 | Documentation | `docs/` | Universal guidance and per-tool setup guides |
 
