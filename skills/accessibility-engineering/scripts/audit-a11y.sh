@@ -46,7 +46,13 @@ case "$MODE" in
   file)
     AXE_EXIT=-1
     echo "Running pa11y on file $TARGET..." >&2
-    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json > "$TEMP_DIR/pa11y-report.json" 2>/dev/null; then
+    # pa11y prefixes raw paths with file://, so #, ? and % can change which page Chrome opens.
+    FILE_URL=$(node -e '
+      const { pathToFileURL } = require("node:url");
+      const target = process.argv[1];
+      console.log(/^(https?|file):\/\//i.test(target) ? target : pathToFileURL(target).href);
+    ' -- "$TARGET")
+    if npx --yes "pa11y@$PA11Y_VERSION" "$FILE_URL" --reporter json > "$TEMP_DIR/pa11y-report.json" 2>/dev/null; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
