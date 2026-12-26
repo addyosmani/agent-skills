@@ -75,7 +75,7 @@ escape_glob() {
 filter_file() {
   local src="$1" dest="$2" fid="$3"
   : > "$dest"
-  rm -f "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
+  rm -f "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.* "$CACHE/${fid}".uses.*
 
   local count=0 in_block=0 buf="" reason="" prefix="" suffix=""
 
@@ -102,6 +102,7 @@ filter_file() {
           local h; h=$(block_hash "$buf")
           count=$((count + 1))
           printf '%s' "$buf" > "$CACHE/${fid}.block.${h}"
+          printf '%s\n' x >> "$CACHE/${fid}.uses.${h}"
           [ -n "$reason" ] && printf '%s' "$reason" > "$CACHE/${fid}.reason.${h}"
           printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
           printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
@@ -129,6 +130,7 @@ ${line}"
         local h; h=$(block_hash "$buf")
         count=$((count + 1))
         printf '%s' "$buf" > "$CACHE/${fid}.block.${h}"
+        printf '%s\n' x >> "$CACHE/${fid}.uses.${h}"
         [ -n "$reason" ] && printf '%s' "$reason" > "$CACHE/${fid}.reason.${h}"
         printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
         printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
@@ -262,12 +264,15 @@ expand_file() {
 # Prints the missing placeholders, one per line, and returns 0 if any is gone.
 # A placeholder stands for code the model never saw, so it cannot have removed
 # it on purpose; whichever route removed it, the block must not be lost with it.
+# Identical blocks share a hash, so compare with how many filter_file wrote.
 missing_placeholders() {
-  local f="$1" fid="$2" bf h bp bs br out=""
+  local f="$1" fid="$2" bf h bp bs br want have out=""
   for bf in "$CACHE/${fid}".block.*; do
     [ -f "$bf" ] || continue
     h="${bf##*.}"
-    grep -qF "BLOCK_${h}" "$f" 2>/dev/null && continue
+    want=$(grep -c x "$CACHE/${fid}.uses.${h}" 2>/dev/null) || want=1
+    have=$(grep -oF "BLOCK_${h}" "$f" 2>/dev/null | grep -c .) || have=0
+    [ "$have" -ge "$want" ] && continue
     bp=""; bs=""; br=""
     [ -f "$CACHE/${fid}.prefix.${h}" ] && bp=$(cat "$CACHE/${fid}.prefix.${h}")
     [ -f "$CACHE/${fid}.suffix.${h}" ] && bs=$(cat "$CACHE/${fid}.suffix.${h}")
@@ -359,13 +364,13 @@ if [ -z "$TOOL_NAME" ]; then
         printf 'Warning: a BLOCK_ placeholder is missing from %s, restored from backup. Rewrite kept at %s\n' \
           "$orig" "$rewritten" >&2
       fi
-      rm -f "$bak" "$pathfile" "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
+      rm -f "$bak" "$pathfile" "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.* "$CACHE/${fid}".uses.*
       rmdir "$CACHE/${fid}.lock" 2>/dev/null || true
     else
       # File was moved/deleted — save backup as .recovered, don't destroy it
       mkdir -p "$(dirname "${orig}.recovered")"
       mv "$bak" "${orig}.recovered"
-      rm -f "$pathfile" "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
+      rm -f "$pathfile" "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.* "$CACHE/${fid}".uses.*
       rmdir "$CACHE/${fid}.lock" 2>/dev/null || true
       printf 'Warning: %s was moved/deleted. Recovered original to %s.recovered\n' "$orig" "$orig" >&2
     fi

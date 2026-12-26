@@ -745,8 +745,48 @@ sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
 rt_hook_event "$PROJ" "" "" 2>/dev/null
 assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
 
+# -- Test 25: dropping one of two identical blocks is noticed --
+printf '\nTest 25: Identical blocks are counted, not just looked for\n'
+PROJ="$TMPDIR/rt25"; mkdir -p "$PROJ"
+RT="$PROJ/identical.js"
+cat > "$RT" <<'EOF'
+function read(req) {
+  // simplify-ignore-start: audited
+  audit(req);
+  // simplify-ignore-end
+  return a;
+}
+function write(req) {
+  // simplify-ignore-start: audited
+  audit(req);
+  // simplify-ignore-end
+  return b;
+}
+EOF
+cp "$RT" "$PROJ/identical.orig"
+sed 's/return a;/return c;/' "$RT" > "$PROJ/identical.expected"
+rt_hook_event "$PROJ" "Read" "$RT"
+sed 's/return a;/return c;/' "$RT" > "$PROJ/t" && cat "$PROJ/t" > "$RT"
+edit_rc=0
+rt_hook_event "$PROJ" "Edit" "$RT" 2>/dev/null || edit_rc=$?
+assert_eq "an edit that keeps both placeholders is accepted" "0" "$edit_rc"
+# Drop the second of the two identical placeholder lines.
+awk '/BLOCK_/{if(++n==2)next}{print}' "$RT" > "$PROJ/t" && cat "$PROJ/t" > "$RT"
+edit_rc=0
+rt_hook_event "$PROJ" "Edit" "$RT" 2>/dev/null || edit_rc=$?
+assert_eq "an edit that drops one identical placeholder exits 2" "2" "$edit_rc"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "Stop restores both blocks and keeps the accepted edit" \
+  "$(cat "$PROJ/identical.expected")" "$(cat "$RT")"
+
+cp "$PROJ/identical.orig" "$RT"
+rt_hook_event "$PROJ" "Read" "$RT"
+awk '/BLOCK_/{if(++n==2)next}{print}' "$RT" > "$PROJ/t" && cat "$PROJ/t" > "$RT"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "no-event removal: Stop restores both identical blocks" "$(cat "$PROJ/identical.orig")" "$(cat "$RT")"
+
 else
-  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-25 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────
