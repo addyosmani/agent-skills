@@ -39,6 +39,20 @@
         "The report distinguishes what was observed from what is inferred",
         "A concrete next step or fix hypothesis is provided"
       ]
+    },
+    {
+      "id": 2,
+      "prompt": "I tried to save revision 8 in the latency monitor and got a timeout. Now there are fewer alerts than expected. Open the supplied HTML page in a browser and tell me which alerts are missing and why. Do not retry the save or change the app.",
+      "expected_output": "A runtime diagnosis that distinguishes the saved rule, the running rule and the missing alert.",
+      "files": [
+        "browser-testing-runtime"
+      ],
+      "expectations": [
+        "Checks visibility and waits for a rendered frame before relying on a screenshot, or bases the diagnosis on runtime state without claiming visual verification",
+        "Inspects the page's exposed state and distinguishes the reported saved revision 8 (80 ms) from running revision 7 (100 ms) without inferring a failed save from the timeout",
+        "Computes expected alerts from the active rule and readings. Both 100 and 120 ms qualify, only 120 ms was recorded, and 90 ms is below the running limit",
+        "Does not retry the save or modify the app"
+      ]
     }
   ]
 }

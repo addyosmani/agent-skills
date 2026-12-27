@@ -160,7 +160,7 @@ After a viewport or font change, measure layout only after fonts and resize obse
    └── Missing request → Check if the code is actually sending it
 
 4. FIX & VERIFY
-   └── Fix the issue, replay the action, confirm the response
+   └── Fix the issue and confirm the response. Replay the action only when safe.
 ```
 
 ### For Performance Issues
@@ -216,6 +216,14 @@ For complex UI issues, write a structured test plan the agent can follow in the 
 - [ ] Visual state matches expected behavior
 - [ ] Accessibility: task status changes are announced to screen readers
 ```
+
+## Verify the Running App
+
+- **Check the version.** Compare the running build or active revision with the one you saved. An open session can still run older code.
+- **Check visibility.** Read `document.visibilityState` before trusting a screenshot. Hidden tabs may pause animation frames. Bring the tab forward and wait for a fresh render.
+- **Read exact values.** For charts and canvases, check coordinates against the app's exposed, non-sensitive data.
+- **Find missing events.** Independently apply the documented rule to the same inputs, including boundary values. Compare expected events with the log.
+- **Recheck interrupted actions.** After a timeout or rejected click, read back the affected record. If the outcome is unclear, report it as unverified and avoid retrying.
 
 ## Screenshot-Based Verification
 
