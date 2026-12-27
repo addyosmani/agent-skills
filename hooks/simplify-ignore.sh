@@ -297,18 +297,22 @@ has_placeholders() {
 
 # -- file_is_whole: was the real file put back on disk while it was filtered? --
 # True when no placeholder of $2 is in file $1 and every cached block is there
-# verbatim (blocks are content-hashed, so filtering a probe copy compares them
-# exactly). A git checkout, restore, stash or reset, or an editor undo, does
+# verbatim, as often as before (blocks are content-hashed, so filtering a probe
+# copy compares them exactly). A git checkout, restore, stash or reset, or an editor undo, does
 # this; the model cannot, because it never saw the block text.
 file_is_whole() {
-  local f="$1" fid="$2" probe bf whole=0
+  local f="$1" fid="$2" probe bf h want have whole=0
   probe="${fid}.probe.$$"
   has_placeholders "$f" "$fid" && return 1
   grep -q 'simplify-ignore-start' -- "$f" 2>/dev/null || return 1
   if filter_file "$f" "$CACHE/${probe}.tmp" "$probe" 2>/dev/null; then
     whole=1
     for bf in "$CACHE/${fid}".block.*; do
-      [ -f "$bf" ] && [ -f "$CACHE/${probe}.block.${bf##*.}" ] || { whole=0; break; }
+      h="${bf##*.}"
+      [ -f "$bf" ] && [ -f "$CACHE/${probe}.block.${h}" ] || { whole=0; break; }
+      want=$(grep -c x "$CACHE/${fid}.uses.${h}" 2>/dev/null) || want=1
+      have=$(grep -c x "$CACHE/${probe}.uses.${h}" 2>/dev/null) || have=1
+      [ "$have" -ge "$want" ] || { whole=0; break; }
     done
   fi
   rm -f "$CACHE/${probe}".*

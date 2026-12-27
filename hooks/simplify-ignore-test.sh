@@ -785,6 +785,18 @@ awk '/BLOCK_/{if(++n==2)next}{print}' "$RT" > "$PROJ/t" && cat "$PROJ/t" > "$RT"
 rt_hook_event "$PROJ" "" "" 2>/dev/null
 assert_eq "no-event removal: Stop restores both identical blocks" "$(cat "$PROJ/identical.orig")" "$(cat "$RT")"
 
+# An outside write that leaves one whole copy is not the whole file back.
+rt_hook_event "$PROJ" "Read" "$RT"
+sed '/^function write/,$d' "$PROJ/identical.orig" > "$RT"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "one whole copy of two: Stop restores both identical blocks" "$(cat "$PROJ/identical.orig")" "$(cat "$RT")"
+
+# Both copies back is the whole file, so an outside change to it stays.
+rt_hook_event "$PROJ" "Read" "$RT"
+cp "$PROJ/identical.expected" "$RT"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "both whole copies back: Stop keeps the file on disk" "$(cat "$PROJ/identical.expected")" "$(cat "$RT")"
+
 else
   printf '\nTests 14-25 skipped: jq not available (hook no-ops without it)\n'
 fi
