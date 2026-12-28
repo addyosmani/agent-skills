@@ -104,9 +104,10 @@ function stem(t) {
 
 // Clipped forms users type that never share a stem with the long form used
 // in descriptions ("docs" vs "documentation", "auth" vs "authentication").
-// Applied before stemming; each value is the canonical long form, so both
-// registers stem identically. Explicit and easy to extend (see #660) —
-// prefer adding an entry here over padding descriptions with clipped forms,
+// Applied before stemming; values are canonical forms, including singular
+// short acronyms ("PRs"/"PR"), so both registers stem identically. Explicit and
+// easy to extend (see #660) — prefer adding an entry here over padding
+// descriptions with clipped forms,
 // which would only teach skills to game the lexical proxy.
 const TOKEN_ALIASES = new Map(
   Object.entries({
@@ -120,6 +121,9 @@ const TOKEN_ALIASES = new Map(
     repos: 'repository',
     dep: 'dependency',
     deps: 'dependency',
+    prs: 'pr',
+    uis: 'ui',
+    dbs: 'db',
   }),
 );
 
