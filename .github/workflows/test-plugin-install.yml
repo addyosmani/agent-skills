@@ -49,6 +49,12 @@ jobs:
       - name: Test shared-reference sync
         run: node --test scripts/sync-shared-references-test.js
 
+      - name: Check Copilot plugin copies of commands and agents
+        run: node scripts/sync-copilot-plugin.js --check
+
+      - name: Test Copilot plugin sync
+        run: node --test scripts/sync-copilot-plugin-test.js
+
       - name: Test floor-guard reference
         run: node --test scripts/floor-guard-reference-test.js
 
@@ -132,6 +138,7 @@ jobs:
           scripts/run-evals-test.js
           scripts/validate-reference-links-test.js
           scripts/sync-shared-references-test.js
+          scripts/sync-copilot-plugin-test.js
           scripts/validate-commands-test.js
           scripts/validate-artifact-paths-test.js
           scripts/floor-guard-reference-test.js
@@ -149,6 +156,9 @@ jobs:
 
       - name: Check shared-reference copies in skills
         run: node scripts/sync-shared-references.js --check
+
+      - name: Check Copilot plugin copies of commands and agents
+        run: node scripts/sync-copilot-plugin.js --check
 
       - name: Validate commands across all tool directories
         run: node scripts/validate-commands.js
