@@ -77,7 +77,10 @@ filter_file() {
   : > "$dest"
   rm -f "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
 
-  local count=0 in_block=0 buf="" reason="" prefix="" suffix=""
+  # In a CRLF file the CR that ends a block belongs to the placeholder line, not
+  # to the block. Otherwise a formatter or editor that writes the file back as
+  # CRLF adds a second one, and expanding the block yields \r\r\n.
+  local count=0 in_block=0 buf="" reason="" prefix="" suffix="" cr=$'\r' eol
 
   while IFS= read -r line || [ -n "$line" ]; do
     # Check for start marker (no fork — uses bash case)
@@ -99,6 +102,7 @@ filter_file() {
           in_block=0
           # Write single-line block immediately and skip to next line
           # to avoid the end-marker check below firing again
+          eol=""; case "$buf" in *"$cr") eol="$cr"; buf="${buf%"$cr"}" ;; esac
           local h; h=$(block_hash "$buf")
           count=$((count + 1))
           printf '%s' "$buf" > "$CACHE/${fid}.block.${h}"
@@ -106,9 +110,9 @@ filter_file() {
           printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
           printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
           if [ -n "$reason" ]; then
-            printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
+            printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}${eol}" >> "$dest"
           else
-            printf '%s\n' "${prefix}BLOCK_${h}${suffix}" >> "$dest"
+            printf '%s\n' "${prefix}BLOCK_${h}${suffix}${eol}" >> "$dest"
           fi
           buf=""; reason=""; prefix=""; suffix=""
           continue
@@ -126,6 +130,7 @@ ${line}"
     # Check for end marker
     case "$line" in *simplify-ignore-end*)
       if [ $in_block -eq 1 ]; then
+        eol=""; case "$buf" in *"$cr") eol="$cr"; buf="${buf%"$cr"}" ;; esac
         local h; h=$(block_hash "$buf")
         count=$((count + 1))
         printf '%s' "$buf" > "$CACHE/${fid}.block.${h}"
@@ -133,9 +138,9 @@ ${line}"
         printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
         printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
         if [ -n "$reason" ]; then
-          printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
+          printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}${eol}" >> "$dest"
         else
-          printf '%s\n' "${prefix}BLOCK_${h}${suffix}" >> "$dest"
+          printf '%s\n' "${prefix}BLOCK_${h}${suffix}${eol}" >> "$dest"
         fi
         in_block=0; buf=""; reason=""; prefix=""; suffix=""
         continue
@@ -167,7 +172,7 @@ ${line}"
 expand_file() {
   local src="$1" dest="$2" fid="$3"
   local line bf h bp bs br placeholder block_content esc_placeholder esc_fuzzy bh first_line
-  local bp_marker line_indent trimmed_placeholder esc_reindented cur_bp after_hash mod_reason
+  local bp_marker line_indent trimmed_placeholder esc_reindented cur_bp after_hash mod_reason cr=$'\r'
   rm -f "$dest"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in *BLOCK_*)
@@ -216,7 +221,7 @@ expand_file() {
                 if [ -n "$bs" ]; then
                   mod_reason="${after_hash%%"$bs"*}"
                 else
-                  mod_reason="$after_hash"
+                  mod_reason="${after_hash%"$cr"}"  # the CR of a CRLF line stays
                 fi
                 esc_fuzzy=$(escape_glob "${cur_bp}BLOCK_${h}:${mod_reason}${bs}")
                 line="${line/$esc_fuzzy/$block_content}"

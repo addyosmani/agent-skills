@@ -745,8 +745,49 @@ sed 's/hand-tuned/spacing/' "$TEX" > "$PROJ/t" && cat "$PROJ/t" > "$TEX"
 rt_hook_event "$PROJ" "" "" 2>/dev/null
 assert_eq "edited reason on a % comment restores exactly" "$(cat "$PROJ/paper.orig")" "$(cat "$TEX")"
 
+# -- Test 25: CRLF files keep one line ending per line --
+# A formatter or editor that writes the whole file back as CRLF also ends the
+# placeholder line in CRLF. A block that kept its own final CR would then come
+# back with two, and gain another each time.
+printf '\nTest 25: CRLF blocks restore exactly after the file is rewritten as CRLF\n'
+PROJ="$TMPDIR/rt25"; mkdir -p "$PROJ"
+CR=$(printf '\r')
+to_crlf() { sed "s/${CR}\$//; s/\$/${CR}/" "$1" > "$PROJ/t" && cat "$PROJ/t" > "$1"; }
+same_file() { if cmp -s "$1" "$2"; then echo identical; else echo differs; fi; }
+CRLF="$PROJ/crlf.py"
+cat > "$CRLF" <<'EOF'
+top = 1
+# simplify-ignore-start: perf
+hidden = 2
+# simplify-ignore-end
+/* simplify-ignore-start */ one_line(); /* simplify-ignore-end */
+bottom = 3
+EOF
+to_crlf "$CRLF"
+cp "$CRLF" "$PROJ/crlf.orig"
+rt_hook_event "$PROJ" "Read" "$CRLF"
+assert_eq "placeholder lines keep the CRLF ending" "4" "$(grep -c "${CR}\$" "$CRLF" || true)"
+rt_hook_event "$PROJ" "" ""
+assert_eq "untouched CRLF file restored byte-identically" "identical" "$(same_file "$CRLF" "$PROJ/crlf.orig")"
+
+rt_hook_event "$PROJ" "Read" "$CRLF"
+cp "$CRLF" "$PROJ/crlf.filtered"
+to_crlf "$CRLF"
+rt_hook_event "$PROJ" "Edit" "$CRLF"
+assert_eq "placeholders unchanged after a CRLF rewrite" "identical" "$(same_file "$CRLF" "$PROJ/crlf.filtered")"
+to_crlf "$CRLF"
+rt_hook_event "$PROJ" "" ""
+assert_eq "CRLF rewrite restored byte-identically" "identical" "$(same_file "$CRLF" "$PROJ/crlf.orig")"
+
+# The fallback for an edited reason must not swallow the line's CR either
+cp "$PROJ/crlf.orig" "$CRLF"
+rt_hook_event "$PROJ" "Read" "$CRLF"
+sed 's/: perf/: changed/' "$CRLF" > "$PROJ/t" && cat "$PROJ/t" > "$CRLF"
+rt_hook_event "$PROJ" "" "" 2>/dev/null
+assert_eq "edited reason on a CRLF line restores byte-identically" "identical" "$(same_file "$CRLF" "$PROJ/crlf.orig")"
+
 else
-  printf '\nTests 14-24 skipped: jq not available (hook no-ops without it)\n'
+  printf '\nTests 14-25 skipped: jq not available (hook no-ops without it)\n'
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────────
