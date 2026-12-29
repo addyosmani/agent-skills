@@ -2,7 +2,7 @@
 /**
  * Writes the Copilot Agent Plugins components from their sources:
  *   .claude/commands/*.md -> com.github.copilot/commands/ (plan.md as planning.md,
- *   because Copilot's built-in /plan hides a plugin command of that name)
+ *   review.md as code-review.md, avoiding Copilot's built-in command names)
  *   agents/*.md           -> com.github.copilot/agents/*.agent.md (Copilot loads
  *   agents only from *.agent.md files; relative `](../` link targets gain one
  *   `../`, since the copy sits one directory deeper)
@@ -27,7 +27,11 @@ const COMPONENTS = [
   {
     source: path.join(ROOT, '.claude', 'commands'),
     target: path.join(COPILOT_DIR, 'commands'),
-    rename: (name) => (name === 'plan.md' ? 'planning.md' : name),
+    rename: (name) => {
+      if (name === 'plan.md') return 'planning.md';
+      if (name === 'review.md') return 'code-review.md';
+      return name;
+    },
     transform: (content) => content,
   },
   {

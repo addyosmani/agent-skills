@@ -47,10 +47,11 @@ afterEach(() => {
   }
 });
 
-test('copies each Claude command unchanged and writes plan.md as planning.md', () => {
+test('copies each Claude command unchanged with plan.md as planning.md and review.md as code-review.md', () => {
   const root = makeSandbox();
   writeFile(root, '.claude/commands/spec.md', '---\ndescription: Spec\n---\n\nSee [docs](../docs/x.md).\n');
   writeFile(root, '.claude/commands/plan.md', '---\ndescription: Plan\n---\n\nPlan it.\n');
+  writeFile(root, '.claude/commands/review.md', '---\ndescription: Review\n---\n\nReview the changes.\n');
 
   const result = run(root);
 
@@ -58,6 +59,8 @@ test('copies each Claude command unchanged and writes plan.md as planning.md', (
   assert.equal(readFile(root, 'com.github.copilot/commands/spec.md'), '---\ndescription: Spec\n---\n\nSee [docs](../docs/x.md).\n');
   assert.equal(readFile(root, 'com.github.copilot/commands/planning.md'), '---\ndescription: Plan\n---\n\nPlan it.\n');
   assert.equal(exists(root, 'com.github.copilot/commands/plan.md'), false);
+  assert.equal(readFile(root, 'com.github.copilot/commands/code-review.md'), '---\ndescription: Review\n---\n\nReview the changes.\n');
+  assert.equal(exists(root, 'com.github.copilot/commands/review.md'), false);
 });
 
 test('sync removes a command copy that has no source', () => {
