@@ -174,6 +174,21 @@ for (const [name, expectedExit, mutate] of cases) {
   });
 }
 
+test('floor guard: a removed exception row is silent', () => {
+  const root = makeRepo();
+  editConstraints(root, '| W1 | no-explicit-any | @owner | 2026-11-01 |\n', '');
+  const result = runGuard(root);
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test('floor guard: a missing merge base exits 2, never 0', () => {
+  const root = makeRepo();
+  const result = spawnSync(process.execPath, [guard, '--base', 'no-such-ref'], {
+    cwd: root, encoding: 'utf8',
+  });
+  assert.equal(result.status, 2, result.stderr);
+});
+
 // A test file is known by its name or by its folder, and projects use many of both.
 const TEST_FILES = [
   ['src/__tests__/api.js', 'expect(api()).toBe(1);'],
@@ -231,21 +246,6 @@ for (const name of [
     assert.equal(deleted.status, 0, deleted.stderr);
   });
 }
-
-test('floor guard: a removed exception row is silent', () => {
-  const root = makeRepo();
-  editConstraints(root, '| W1 | no-explicit-any | @owner | 2026-11-01 |\n', '');
-  const result = runGuard(root);
-  assert.equal(result.status, 0, result.stderr);
-});
-
-test('floor guard: a missing merge base exits 2, never 0', () => {
-  const root = makeRepo();
-  const result = spawnSync(process.execPath, [guard, '--base', 'no-such-ref'], {
-    cwd: root, encoding: 'utf8',
-  });
-  assert.equal(result.status, 2, result.stderr);
-});
 
 test('floor guard: a threshold with no readable direction is reported when it changes', () => {
   const root = makeRepo();
