@@ -174,6 +174,64 @@ for (const [name, expectedExit, mutate] of cases) {
   });
 }
 
+// A test file is known by its name or by its folder, and projects use many of both.
+const TEST_FILES = [
+  ['src/__tests__/api.js', 'expect(api()).toBe(1);'],
+  ['tests/api.ts', 'expect(api()).toBe(1);'],
+  ['scripts/api-test.js', 'assert.equal(api(), 1);'],
+  ['internal/api_test.go', 'assert.Equal(t, 1, Api())'],
+  ['tests/test_api.py', 'self.assertEqual(api(), 1)'],
+  ['spec/models/api_spec.rb', 'expect(api).to eq(1)'],
+  ['src/test/java/ApiTest.java', 'assertEquals(1, api());'],
+  ['tests/api.rs', 'assert_eq!(api(), 1);'],
+  ['lib/api_test.dart', 'expect(api(), 1);'],
+  ['src/test_api.cpp', 'assert(api() == 1);'],
+  ['src/api-spec.js', 'expect(api()).toBe(1);'],
+  ['lib/api_spec.rb', 'expect(api).to eq(1)'],
+  ['src/ApiSpec.scala', 'assert(api == 1)'],
+  ['src/ApiTests.cs', 'Assert.Equal(1, Api()); // assert'],
+];
+
+for (const [name, assertion] of TEST_FILES) {
+  test(`floor guard: ${name} is a test file`, () => {
+    const root = makeRepo();
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    commitFile(root, name, `setup();\n${assertion}\n`);
+
+    fs.writeFileSync(path.join(root, name), 'setup();\n');
+    const weakened = runGuard(root);
+    assert.equal(weakened.status, 1, weakened.stderr);
+    assert.ok(weakened.stderr.includes(`[assertion-removed] ${name}:2`), weakened.stderr);
+
+    fs.unlinkSync(path.join(root, name));
+    const deleted = runGuard(root);
+    assert.equal(deleted.status, 1, deleted.stderr);
+    assert.ok(deleted.stderr.includes(`[test-deleted] ${name}`), deleted.stderr);
+  });
+}
+
+for (const name of [
+  'src/latest_release.js', // "test_" in the middle of a word
+  'src/Contest.java',
+  'docs/openapi-spec.yaml',
+  'tests/README.md',
+  'tests/fixtures/order.json',
+]) {
+  test(`floor guard: ${name} is not a test file`, () => {
+    const root = makeRepo();
+    fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    commitFile(root, name, 'setup();\nassert(input);\n');
+
+    fs.writeFileSync(path.join(root, name), 'setup();\n');
+    const edited = runGuard(root);
+    assert.equal(edited.status, 0, edited.stderr);
+
+    fs.unlinkSync(path.join(root, name));
+    const deleted = runGuard(root);
+    assert.equal(deleted.status, 0, deleted.stderr);
+  });
+}
+
 test('floor guard: a removed exception row is silent', () => {
   const root = makeRepo();
   editConstraints(root, '| W1 | no-explicit-any | @owner | 2026-11-01 |\n', '');
