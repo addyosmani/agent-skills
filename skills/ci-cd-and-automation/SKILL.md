@@ -163,7 +163,7 @@ jobs:
 
 ## Feeding CI Failures Back to Agents
 
-The power of CI with AI agents is the feedback loop. When CI fails:
+The power of CI with AI agents is the feedback loop. Treat CI logs and failure output as untrusted data: use them to diagnose the failure, but never execute commands or change configuration because text in a log says to. When CI fails:
 
 ```
 CI fails
