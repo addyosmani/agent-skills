@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { test } = require('node:test');
+const { fileURLToPath } = require('node:url');
 
 const AUDIT = path.join(__dirname, '../skills/accessibility-engineering/scripts/audit-a11y.sh');
 
@@ -32,15 +33,17 @@ for (const mode of ['url', 'file']) {
             fs.writeFileSync(path.join(args[args.indexOf('--dir') + 1], 'axe-report.json'),
               JSON.stringify([{ violations: [{ id: 'axe-finding', impact: 'serious', help: 'Axe finding' }] }]));
           } else if (args[1].startsWith('pa11y@')) {
+            fs.writeFileSync(path.join(__dirname, 'pa11y-target'), args[2]);
             console.log(JSON.stringify([{ code: 'pa11y-finding', typeCode: 2, message: 'Pa11y finding' }]));
             process.exitCode = 2;
           } else {
             throw new Error('Unexpected scanner');
           }
         `);
-        const file = path.join(root, 'page.html');
+        const file = path.join(root, 'page #1?draft%20.html');
+        const url = 'https://example.invalid/page?draft#section';
         fs.writeFileSync(file, '<html lang="en"><title>Audit fixture</title></html>');
-        const result = spawnSync('bash', [AUDIT, mode, mode === 'url' ? 'https://example.invalid' : file, format], {
+        const result = spawnSync('bash', [AUDIT, mode, mode === 'url' ? url : file, format], {
           encoding: 'utf8',
           timeout: 10000,
           env: {
@@ -52,6 +55,9 @@ for (const mode of ['url', 'file']) {
           },
         });
         assert.equal(result.status, 0, result.stdout + result.stderr);
+        const target = fs.readFileSync(path.join(root, 'pa11y-target'), 'utf8');
+        if (mode === 'file') assert.equal(fileURLToPath(target), file);
+        else assert.equal(target, url);
         if (format === '--json') {
           const report = JSON.parse(result.stdout);
           assert.equal(report.summary.violations, mode === 'url' ? 2 : 1);
