@@ -90,7 +90,14 @@ const findings = [];
 const flag = (rule, where) => findings.push({ rule, where });
 const at = (l) => `${l.file}:${l.line}`; // added line, numbered in the new file
 const atBase = (l) => `${l.oldPath}:${l.line} (removed)`; // removed line, named and numbered as in the base
-const isTest = (f) => /\.(test|spec)\.|_test\.|test_/.test(f);
+// A test file, by its name (app.test.js, app-test.js, app_test.go, test_app.py, AppTest.java) or
+// by its folder. In a folder only source files count, so tests/README.md and fixtures do not.
+const CODE = '\\.(?:[cm]?[jt]sx?|py|rb|go|rs|java|kt|scala|php|cs|swift|dart|exs?|c|cc|cpp|sh|bats)$';
+const TEST_FILE = new RegExp([
+  '\\.(?:test|spec)\\.', '_test\\.', '(?:^|/)test_', '-test' + CODE, '[-_]spec' + CODE,
+  '(?:Test|Tests|Spec)' + CODE, '(?:^|/)(?:tests?|__tests__|spec)/.*' + CODE,
+].join('|'));
+const isTest = (f) => TEST_FILE.test(f);
 const isConstraints = (f) => /CONSTRAINTS\.md$/.test(f);
 
 // 1. Silenced checker — extend this list for your ecosystem.
@@ -111,7 +118,7 @@ for (const l of added) {
 // 2b. A test file deleted, or an assertion removed from a test file that still exists.
 for (const f of deleted) if (isTest(f)) flag('test-deleted', `${f} (file deleted)`);
 for (const l of removed) {
-  if (isTest(l.file) && !deleted.includes(l.file) && /\b(expect|assert|should)\b/.test(l.text)) {
+  if (isTest(l.file) && !deleted.includes(l.file) && /\b(expect|assert\w*|should)\b/.test(l.text)) {
     flag('assertion-removed', atBase(l));
   }
 }
