@@ -189,13 +189,13 @@ If the "simplified" version is harder to understand or review, revert. Not every
 ### TypeScript / JavaScript
 
 ```typescript
-// SIMPLIFY: Unnecessary async wrapper
+// SIMPLIFY: Redundant return await
 // Before
 async function getUser(id: string): Promise<User> {
   return await userService.findById(id);
 }
-// After
-function getUser(id: string): Promise<User> {
+// After (keep `async`: without it, a synchronous throw in findById escapes instead of rejecting)
+async function getUser(id: string): Promise<User> {
   return userService.findById(id);
 }
 
