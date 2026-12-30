@@ -204,7 +204,14 @@ deploy-preview:
   steps:
     - uses: actions/checkout@v6
     - name: Deploy preview
-      run: npx vercel --token=${{ secrets.VERCEL_TOKEN }}
+      env:
+        VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        # Name the project: a fresh checkout has no .vercel folder, and the CLI
+        # can't ask on a runner. `npx vercel link` writes both IDs to
+        # .vercel/project.json on your machine.
+        VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      run: npx vercel --token "$VERCEL_TOKEN"
 ```
 
 ### Feature Flags
