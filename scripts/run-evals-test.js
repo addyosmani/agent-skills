@@ -844,6 +844,30 @@ test('routes clipped prompt forms to their long-form skill (see #660)', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
+for (const [singular, plural] of [['PR', 'PRs'], ['UI', 'UIs'], ['DB', 'DBs']]) {
+  test(`routes plural acronym ${plural} to its singular skill (see #939)`, () => {
+    const root = makeSandbox();
+    try {
+      // The acronym is the only shared vocabulary; the unrelated skill sorts
+      // first so a zero-score tie cannot hide a missing alias.
+      writeSkill(root, 'alpha-skill', 'Paints sheds.');
+      writeSkill(root, 'zeta-skill', `Handles ${singular}.`);
+      const alpha = completeCase('alpha-skill', 'paint sheds');
+      alpha.trigger.negative = [1, 2].map(() => ({ prompt: singular }));
+      const zeta = completeCase('zeta-skill', plural);
+      zeta.trigger.negative = [1, 2].map(() => ({ prompt: 'paint sheds' }));
+      writeJson(path.join(root, 'evals', 'cases', 'alpha-skill.json'), alpha);
+      writeJson(path.join(root, 'evals', 'cases', 'zeta-skill.json'), zeta);
+
+      const result = run(root, ['--min-rank1', '100']);
+
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
 test('folds -ifications to their -ify verb, not to the unrelated "specific" (see #660)', () => {
   const root = makeSandbox();
   // "specification" is a nominalization of "specify", so it must reach the

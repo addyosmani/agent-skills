@@ -19,6 +19,10 @@
         "top_k": 3
       },
       {
+        "prompt": "Clean up our stale PRs",
+        "top_k": 1
+      },
+      {
         "prompt": "Write me a commit message for this diff.",
         "top_k": 1
       },
