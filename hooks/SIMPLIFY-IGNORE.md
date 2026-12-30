@@ -78,6 +78,7 @@ echo '{}' | bash hooks/simplify-ignore.sh
 
 Backups are stored in `.claude/.simplify-ignore-cache/` within your project directory.
 If a change is reverted while the hook is active, the superseded session backup is retained there as `<id>.superseded.<pid>`; review it and remove it when it is no longer needed.
+If a `.recovered` file already exists, later recoveries use a unique suffix. The Stop warning shows the path to review.
 
 ## Known limitations
 

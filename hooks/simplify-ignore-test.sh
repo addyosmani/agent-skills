@@ -291,8 +291,8 @@ EOF
   assert_eq "no placeholder left after Stop" "0" "$(grep -c 'BLOCK_' "$TARGET")"
 fi
 
-# ── Test 12: Stop fallback keeps the rewrite in the cache ───────────────
-printf '\nTest 12: Wholesale rewrite is kept in the cache before the backup restore\n'
+# ── Test 12: Stop fallback keeps each recovery file ─────────────────────
+printf '\nTest 12: Stop keeps successive rewrites and moved files\n'
 
 if ! command -v jq >/dev/null 2>&1; then
   printf '  SKIP: full lifecycle needs jq (the hook exits at its jq guard)\n'
@@ -329,6 +329,30 @@ EOF
     "$(printf '%s' "$stop_out" | grep -c -F "$TARGET")"
   assert_eq "warning names the cached rewrite" "1" \
     "$(printf '%s' "$stop_out" | grep -c -F "$RECOVERED")"
+
+  hook_event "$read_event"
+  printf 'const rewritten = 8;\n' > "$TARGET"
+  stop_out=$(hook_event '{}' 2>&1)
+  next_recovery=${stop_out##*Rewrite kept at }
+
+  assert_eq "a later rewrite preserves the first recovery" \
+    "const rewritten = 7;" "$(cat "$RECOVERED")"
+  assert_eq "the later rewrite is saved at the reported path" \
+    "const rewritten = 8;" "$(cat "$next_recovery" 2>/dev/null || true)"
+
+  for value in 42 43; do
+    printf '// simplify-ignore-start\nconst keep = %s;\n// simplify-ignore-end\n' "$value" > "$TARGET"
+    cp "$TARGET" "$PROJ/expected-$value.js"
+    hook_event "$read_event"
+    mv "$TARGET" "$PROJ/moved-$value.js"
+    stop_out=$(hook_event '{}' 2>&1)
+    recovered=${stop_out##*Recovered original to }
+    assert_eq "the move saves version $value at the reported path" "0" \
+      "$(cmp -s "$PROJ/expected-$value.js" "$recovered" && echo 0 || echo 1)"
+  done
+
+  assert_eq "the second move preserves the first recovered file" "0" \
+    "$(cmp -s "$PROJ/expected-42.js" "$TARGET.recovered" && echo 0 || echo 1)"
 fi
 
 # ── Test 13: Read → direct write with no event → Stop ───────────────────
