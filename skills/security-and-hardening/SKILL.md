@@ -88,6 +88,7 @@ Patterns: [Injection](references/hardening-patterns.md#injection), [XSS](referen
 
 - Hash passwords with bcrypt (≥12 rounds), scrypt, or argon2. The session secret comes from the environment, never from code.
 - Session cookies are `httpOnly`, `secure`, and `sameSite: 'lax'` or `'strict'` (the CSRF defense; `'none'` sends the cookie on cross-site requests), with a bounded `maxAge`.
+- Issue a new session ID at login and on any privilege change. An ID that survives login may have been planted by someone else (session fixation).
 
 Pattern: [Authentication](references/hardening-patterns.md#broken-authentication).
 

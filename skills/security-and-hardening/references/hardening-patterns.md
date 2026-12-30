@@ -45,6 +45,15 @@ app.use(session({
     maxAge: 24 * 60 * 60 * 1000,  // 24 hours
   },
 }));
+
+// In the login handler, once the password is verified: start a new session ID.
+// Keeping the ID the browser arrived with lets whoever planted it share the
+// logged-in session (session fixation).
+req.session.regenerate((err) => {
+  if (err) return next(err);
+  req.session.userId = user.id;
+  res.status(204).end();
+});
 ```
 
 ### Cross-Site Scripting (XSS)
