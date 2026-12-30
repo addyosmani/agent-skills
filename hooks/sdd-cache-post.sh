@@ -63,6 +63,22 @@ if [ -z "$CONTENT" ]; then
 fi
 dbg "extracted content bytes=${#CONTENT}"
 
+RESPONSE_CODE=$(printf '%s' "$INPUT" | jq -r '
+  if (.tool_response | type) == "object" and (.tool_response.code | type) == "number" then
+    .tool_response.code
+  else
+    empty
+  end
+' 2>/dev/null || true)
+
+case "$RESPONSE_CODE" in
+  ""|2[0-9][0-9]) ;;
+  *)
+    dbg "tool_response.code=$RESPONSE_CODE is not 2xx, not caching"
+    exit 0
+    ;;
+esac
+
 # Must match the pre hook: sha256(URL), first 32 hex chars.
 hash_key() {
   if command -v shasum >/dev/null 2>&1; then
@@ -117,6 +133,24 @@ FINAL_HEADERS=$(printf '%s' "$HEAD_OUT" | awk '
   { last = $0 }
   END { print last }
 ')
+
+# Only cache 2xx origin responses. Without -L, a 301/302 redirect or 4xx/5xx
+# error page exits 0 and may still carry an ETag or Last-Modified; caching
+# the followed WebFetch body under a redirect's ETag would serve stale content
+# on subsequent 304s.
+HEAD_STATUS=$(printf '%s' "$FINAL_HEADERS" | awk '
+  NR == 1 && $1 ~ /^HTTP\/[0-9]/ && $2 ~ /^[0-9][0-9][0-9]$/ { print $2 }
+  { exit }
+')
+
+case "$HEAD_STATUS" in
+  2[0-9][0-9]) ;;
+  *)
+    dbg "HEAD status=${HEAD_STATUS:-none} is not 2xx, removing any stale entry and exit"
+    rm -f "$CACHE_FILE"
+    exit 0
+    ;;
+esac
 
 extract_header() {
   local name="$1"

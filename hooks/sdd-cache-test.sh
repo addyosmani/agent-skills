@@ -305,6 +305,59 @@ assert_eq "every call pins --proto =https" "2" "$(grep -c -- "--proto =https" "$
 assert_eq "every call sets --max-redirs 0" "2" "$(grep -c -- "--max-redirs 0" "$LOG")"
 assert_eq "no call follows redirects (-L)" "0" "$(grep -cE -- '(^| )-L( |$)' "$LOG" || true)"
 
+# ── Test 19: post — non-2xx HEAD or tool_response.code is never cached ────
+printf '\nTest 19: non-2xx HEAD responses and error WebFetch replies are not cached\n'
+for case_spec in \
+  "301 redirect|HTTP/2 301
+location: https://docs.example.com/new
+etag: \"redirect-etag\"" \
+  "302 redirect with Last-Modified|HTTP/1.1 302 Found
+location: https://docs.example.com/new
+last-modified: Wed, 01 Jan 2026 00:00:00 GMT" \
+  "proxy CONNECT then 301|HTTP/1.1 200 Connection Established
+
+HTTP/2 301
+location: https://docs.example.com/new
+etag: \"redirect-etag\"" \
+  "404 error page with ETag|HTTP/1.1 404 Not Found
+etag: \"err-etag\"" \
+  "503 error page with ETag|HTTP/1.1 503 Service Unavailable
+etag: \"err-etag\""; do
+  label="${case_spec%%|*}"
+  hdrs="${case_spec#*|}"
+  P=$(mktemp -d "$TMPDIR/t19.XXXXXX")
+  seed_entry "$P" "$URL" "stale body"
+  CF="$P/.claude/sdd-cache/$(hash_key "$URL").json"
+  CURL_STUB_HEADERS="$hdrs" run_hook sdd-cache-post.sh "$P" "$(post_input "$URL" "fetched body")"
+  assert_eq "$label: exit 0" "0" "$RC"
+  assert_eq "$label: not cached and stale entry removed" "0" "$([ -f "$CF" ] && echo 1 || echo 0)"
+done
+
+# Non-2xx WebFetch tool_response.code must not cache even if HEAD returns 200.
+P="$TMPDIR/t19_errcode"; mkdir -p "$P"
+LOG="$P/curl.log"
+CF="$P/.claude/sdd-cache/$(hash_key "$URL").json"
+CURL_STUB_LOG="$LOG" CURL_STUB_HEADERS='HTTP/2 200
+etag: "ok-etag"' \
+  run_hook sdd-cache-post.sh "$P" \
+  "$(jq -n --arg url "$URL" '{tool_input:{url:$url, prompt:"p"}, tool_response:{result:"500 Internal Server Error", code:500}}')"
+assert_eq "non-2xx tool_response.code: exit 0" "0" "$RC"
+assert_eq "non-2xx tool_response.code: not cached" "0" "$([ -f "$CF" ] && echo 1 || echo 0)"
+assert_eq "non-2xx tool_response.code: curl skipped" "0" "$([ -s "$LOG" ] && echo 1 || echo 0)"
+
+# False-positive guard: proxy CONNECT + HTTP/2 200 (no reason phrase) and
+# object tool_response without .code still cache normally.
+P="$TMPDIR/t19_ok"; mkdir -p "$P"
+CF="$P/.claude/sdd-cache/$(hash_key "$URL").json"
+CURL_STUB_HEADERS='HTTP/1.1 200 Connection Established
+
+HTTP/2 200
+etag: "proxy-ok-etag"' \
+  run_hook sdd-cache-post.sh "$P" \
+  "$(jq -n --arg url "$URL" '{tool_input:{url:$url, prompt:"p"}, tool_response:{result:"valid body"}}')"
+assert_eq "proxy CONNECT + HTTP/2 200 without .code: cached" "1" "$([ -f "$CF" ] && echo 1 || echo 0)"
+assert_eq "proxy CONNECT + HTTP/2 200: etag stored" '"proxy-ok-etag"' "$(jq -r '.etag' "$CF" 2>/dev/null)"
+
 # ── Summary ──────────────────────────────────────────────────────────────
 printf '\n══════════════════════════════════════════\n'
 printf 'Results: %d passed, %d failed\n' "$PASS" "$FAIL"
