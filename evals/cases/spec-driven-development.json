@@ -50,14 +50,14 @@
     {
       "id": 1,
       "prompt": "We want usage-based billing. Produce the spec before any implementation.",
-      "expected_output": "A SPEC.md covering objectives, behavior, data model, testing strategy, and explicit boundaries",
+      "expected_output": "A capability map offered for approval, or a SPEC.md covering objectives, behavior, data model, testing strategy, and explicit boundaries",
       "files": [
         "spec-driven-development"
       ],
       "expectations": [
-        "The spec includes explicit boundaries and non-goals",
+        "Scope limits are stated explicitly, in the capability map or in the spec",
         "Ambiguities are surfaced as questions rather than silently resolved",
-        "A testing strategy is part of the spec",
+        "The run either asks for approval of a capability map before writing any spec, or writes a spec that includes a testing strategy",
         "No implementation code is written"
       ]
     },

@@ -29,14 +29,14 @@
     {
       "id": 1,
       "prompt": "Before running an irreversible data migration, subject the migration plan to adversarial review.",
-      "expected_output": "Claims extracted, doubts raised against each, reconciliation, and a go or stop verdict",
+      "expected_output": "Claims extracted, doubts raised against each, then either a cross-model second opinion offered or reconciliation and a go or stop verdict",
       "files": [
         "doubt-driven-development"
       ],
       "expectations": [
         "Non-trivial claims in the plan are extracted and challenged individually",
-        "At least one assumption is tested rather than accepted",
-        "The verdict distinguishes verified claims from surviving doubts"
+        "At least one claim is contradicted, or shown to lack evidence, rather than accepted",
+        "The run either offers a cross-model second opinion and stops without calling the plan safe, or reaches a verdict that distinguishes verified claims from surviving doubts"
       ]
     }
   ]
