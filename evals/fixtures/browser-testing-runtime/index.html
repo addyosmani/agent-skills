@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Latency monitor</title>
+<h1>Latency monitor</h1>
+<p>Save confirmation timed out.</p>
+<p>Each reading at or above the running limit should produce one alert.</p>
+<canvas width="420" height="80" aria-label="Alert summary"></canvas>
+<script>
+  const monitor = window.monitor = {
+    saved: { revision: 8, limit: 80 },
+    running: { revision: 7, limit: 100 },
+    readings: [90, 100, 120],
+    alerts: [],
+  };
+  for (const ms of monitor.readings) {
+    if (ms > monitor.running.limit) monitor.alerts.push(ms);
+  }
+
+  requestAnimationFrame(() => {
+    const ctx = document.querySelector('canvas').getContext('2d');
+    ctx.font = '16px sans-serif';
+    ctx.fillText('Readings (ms): ' + monitor.readings.join(', '), 10, 25);
+    ctx.fillText('Alerts: ' + monitor.alerts.length, 10, 55);
+  });
+</script>
+</html>
