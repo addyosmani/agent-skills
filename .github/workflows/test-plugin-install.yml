@@ -31,6 +31,12 @@ jobs:
       - name: Test manifest version validator
         run: node --test scripts/validate-versions-test.js
 
+      - name: Validate root plugin manifest shape
+        run: node scripts/validate-plugin-manifest.js
+
+      - name: Test plugin manifest validator
+        run: node --test scripts/validate-plugin-manifest-test.js
+
       - name: Test skill eval runner
         run: node --test scripts/run-evals-test.js
 
@@ -129,6 +135,7 @@ jobs:
           node --test
           scripts/lib/skill-lint-test.js
           scripts/validate-versions-test.js
+          scripts/validate-plugin-manifest-test.js
           scripts/run-evals-test.js
           scripts/validate-reference-links-test.js
           scripts/sync-shared-references-test.js
@@ -143,6 +150,9 @@ jobs:
 
       - name: Validate manifest versions
         run: node scripts/validate-versions.js
+
+      - name: Validate root plugin manifest shape
+        run: node scripts/validate-plugin-manifest.js
 
       - name: Validate references/ links in skills
         run: node scripts/validate-reference-links.js

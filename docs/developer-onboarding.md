@@ -61,6 +61,9 @@ node scripts/validate-reference-links.js
 # Every plugin manifest carries the same version
 node scripts/validate-versions.js
 
+# The root plugin.json matches the Agent Plugins schema
+node scripts/validate-plugin-manifest.js
+
 # Command parity and description sync across the three command directories
 node scripts/validate-commands.js
 
