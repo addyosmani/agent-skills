@@ -802,6 +802,21 @@ test('rejects an invalid rank-1 floor', () => {
   assert.match(result.stderr, /--min-rank1 must be a number from 0 to 100/);
 });
 
+for (const [british, american] of [['optimise', 'optimize'], ['optimisation', 'optimization']]) {
+  test(`routes the British spelling "${british}" to the skill that says "${american}"`, () => {
+    const root = makeSandbox();
+    // The prompt and the description share only the British/American pair.
+    writeSkill(root, 'target-skill', `Handles each ${american} carefully. Use when you ${american} things.`);
+    writeSkill(root, 'paint-skill', 'Paints sheds. Use when choosing exterior paint colors.');
+    writeJson(path.join(root, 'evals', 'cases', 'target-skill.json'), completeCase('target-skill', `${british} the checkout`, 1));
+    writeJson(path.join(root, 'evals', 'cases', 'paint-skill.json'), completeCase('paint-skill', 'choose exterior paint colors', 1));
+
+    const result = run(root);
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  });
+}
+
 test('routes clipped prompt forms to their long-form skill (see #660)', () => {
   const root = makeSandbox();
   // Note: the skill name must not contain the clipped form itself — name

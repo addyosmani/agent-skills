@@ -110,6 +110,12 @@ function stem(t) {
 // which would only teach skills to game the lexical proxy.
 const TOKEN_ALIASES = new Map(
   Object.entries({
+    // British spellings: descriptions use the American form.
+    optimise: 'optimize',
+    optimised: 'optimize',
+    optimising: 'optimize',
+    optimisation: 'optimization',
+    optimisations: 'optimization',
     doc: 'document',
     docs: 'document',
     config: 'configuration',
