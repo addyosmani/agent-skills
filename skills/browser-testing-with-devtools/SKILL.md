@@ -160,7 +160,7 @@ After a viewport or font change, measure layout only after fonts and resize obse
    └── Missing request → Check if the code is actually sending it
 
 4. FIX & VERIFY
-   └── Fix the issue, replay the action, confirm the response
+   └── Fix the issue and confirm the response. Replay the action only when safe.
 ```
 
 ### For Performance Issues
