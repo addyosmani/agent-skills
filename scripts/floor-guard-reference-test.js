@@ -341,6 +341,37 @@ test('floor guard: run from a subfolder, an untracked file inside it is named fr
   assert.match(result.stderr, /\[silenced-checker\] sub\/new\.js:/);
 });
 
+// `.only` is a skip for every other test in the file, and the run stays green.
+for (const [name, line, expectedExit] of [
+  ['it.only', "it.only('adds', () => {});", 1],
+  ['describe.only', "describe.only('cart', () => {});", 1],
+  ['test.describe.only', "test.describe.only('cart', () => {});", 1],
+  ['it.only.each', "it.only.each([1, 2])('adds %i', () => {});", 1],
+  ['test.concurrent.only', "test.concurrent.only('adds', () => {});", 1],
+  ['fit', "fit('adds', () => {});", 1],
+  ['fdescribe in RSpec', "fdescribe 'cart' do", 1],
+  ['a model that is fitted', 'model.fit(X, y)', 0],
+  ['a method named fit', "image.fit('cover');", 0],
+  ['a function named fit', 'fit(canvas, 100);', 0],
+  ['a query for one column', "db.users.only('id');", 0],
+]) {
+  test(`floor guard: ${name} is ${expectedExit ? 'a violation' : 'not a focused test'}`, () => {
+    const root = makeRepo();
+    fs.appendFileSync(path.join(root, 'app.test.js'), `${line}\n`);
+    const result = runGuard(root);
+    assert.equal(result.status, expectedExit, result.stderr);
+    if (expectedExit) assert.match(result.stderr, /\[test-made-easier\] app\.test\.js:3/);
+  });
+}
+
+test('floor guard: taking .only away again is silent', () => {
+  const root = makeRepo();
+  commitFile(root, 'cart.test.js', "it.only('adds', () => {});\n");
+  fs.writeFileSync(path.join(root, 'cart.test.js'), "it('adds', () => {});\n");
+  const result = runGuard(root);
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('floor guard: outside a git work tree exits 2, never 0', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-floor-guard-no-repo-'));
   sandboxes.push(dir);
