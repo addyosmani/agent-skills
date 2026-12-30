@@ -77,17 +77,28 @@ filter_file() {
   : > "$dest"
   rm -f "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
 
-  local count=0 in_block=0 buf="" reason="" prefix="" suffix=""
+  local count=0 in_block=0 buf="" reason="" prefix="" suffix="" code="" opener="" gap=""
 
   while IFS= read -r line || [ -n "$line" ]; do
     # Check for start marker (no fork — uses bash case)
     if [ $in_block -eq 0 ]; then
       case "$line" in *simplify-ignore-start*)
         in_block=1
-        buf="$line"
         # Extract comment prefix/suffix to preserve language-appropriate syntax
         prefix="${line%%simplify-ignore-start*}"
         suffix=""
+        # Code before the comment stays visible, so the model may change it. Keep
+        # it out of the block and its prefix, or expansion would add the old code
+        # next to the new. The comment opens at the last word of the prefix, after
+        # any code glued to it (`foo();//`); indentation alone is not code.
+        gap="${prefix##*[![:space:]]}"
+        opener="${prefix:0:${#prefix}-${#gap}}"
+        opener="${opener##*[[:space:]]}"
+        case "$opener" in *[[:alnum:]\;\)\}]?*) opener="${opener##*[[:alnum:]\;\)\}]}" ;; esac
+        code="${prefix:0:${#prefix}-${#gap}-${#opener}}"
+        case "$code" in *[![:space:]]*) ;; *) code="" ;; esac
+        prefix="${prefix:${#code}}"
+        buf="${line:${#code}}"
         case "$line" in *'*/'*) suffix=" */" ;; *'-->'*) suffix=" -->" ;; esac
         # A JSX comment is {/* ... */}: without the closing brace the placeholder
         # is a syntax error, and a model that repairs it leaves a stray } behind.
@@ -106,9 +117,9 @@ filter_file() {
           printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
           printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
           if [ -n "$reason" ]; then
-            printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
+            printf '%s\n' "${code}${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
           else
-            printf '%s\n' "${prefix}BLOCK_${h}${suffix}" >> "$dest"
+            printf '%s\n' "${code}${prefix}BLOCK_${h}${suffix}" >> "$dest"
           fi
           buf=""; reason=""; prefix=""; suffix=""
           continue
@@ -133,9 +144,9 @@ ${line}"
         printf '%s' "$prefix" > "$CACHE/${fid}.prefix.${h}"
         printf '%s' "$suffix" > "$CACHE/${fid}.suffix.${h}"
         if [ -n "$reason" ]; then
-          printf '%s\n' "${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
+          printf '%s\n' "${code}${prefix}BLOCK_${h}: ${reason}${suffix}" >> "$dest"
         else
-          printf '%s\n' "${prefix}BLOCK_${h}${suffix}" >> "$dest"
+          printf '%s\n' "${code}${prefix}BLOCK_${h}${suffix}" >> "$dest"
         fi
         in_block=0; buf=""; reason=""; prefix=""; suffix=""
         continue
@@ -148,7 +159,7 @@ ${line}"
   # Unclosed block → flush as-is
   if [ $in_block -eq 1 ] && [ -n "$buf" ]; then
     printf 'Warning: unclosed simplify-ignore-start in %s (block not hidden)\n' "$src" >&2
-    printf '%s\n' "$buf" >> "$dest"
+    printf '%s\n' "${code}${buf}" >> "$dest"
   fi
 
   # Preserve trailing newline status of source. $(...) drops the newline the
