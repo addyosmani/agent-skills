@@ -90,6 +90,27 @@ for (const tool of ['semgrep', 'axe']) {
   }
 }
 
+// A second report on the command line would otherwise go unread while the
+// first one decides the exit code.
+test('an extra argument is refused, even after a clean report', () => {
+  const file = path.join(scratch, 'report.json');
+  fs.writeFileSync(file, JSON.stringify(axe()));
+  const result = spawnSync(process.execPath, [gate, 'axe', file, file], { encoding: 'utf8' });
+  assert.equal(result.status, 2, result.stdout);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /usage: node quality-gate\.mjs <semgrep\|axe> <report\.json>/);
+});
+
+test('a wrong invocation prints the usage line; an unreadable report does not', () => {
+  for (const args of [[], ['axe'], ['other', 'report.json']]) {
+    const result = spawnSync(process.execPath, [gate, ...args], { cwd: scratch, encoding: 'utf8' });
+    assert.match(result.stderr, /usage:/, JSON.stringify(args));
+  }
+  const result = spawnSync(process.execPath, [gate, 'axe', 'missing.json'], { cwd: scratch, encoding: 'utf8' });
+  assert.doesNotMatch(result.stderr, /usage:/);
+  assert.match(result.stderr, /check the scanner output/);
+});
+
 test('missing file, missing arguments and unsupported tool fail', () => {
   for (const args of [[], ['axe'], ['other', 'report.json'], ['axe', 'missing.json']]) {
     const result = spawnSync(process.execPath, [gate, ...args], { cwd: scratch, encoding: 'utf8' });
