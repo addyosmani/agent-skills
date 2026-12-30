@@ -265,7 +265,7 @@ When you defer a fix, document the reason and set a review date.
 ## Rate Limiting
 
 ```typescript
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 // General API rate limit
 app.use('/api/', rateLimit({
@@ -287,14 +287,17 @@ app.use('/api/auth/', rateLimit({
 ```typescript
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
+import { ipKeyGenerator } from 'express-rate-limit';
 
 const authLimiter = new Ratelimit({
   redis: Redis.fromEnv(),                       // UPSTASH_REDIS_REST_URL + _TOKEN
   limiter: Ratelimit.slidingWindow(10, '15 m'), // 10 attempts per 15 minutes, across all instances
 });
-const { success } = await authLimiter.limit(`login:${req.ip}`);
+const { success } = await authLimiter.limit(`login:${ipKeyGenerator(req.ip ?? '')}`);
 if (!success) return res.status(429).end();
 ```
+
+**Count an IPv6 client by its subnet.** One IPv6 connection usually comes with a /64 or more, so a limiter keyed on the raw address hands the same client a fresh counter for every address it picks. `express-rate-limit` groups by /56 by default (v8+); with any other limiter, pass the address through `ipKeyGenerator` first, as above. IPv4 addresses come back unchanged.
 
 **Key on the client, not the proxy.** Both limiters above key on `req.ip`. Behind a load balancer or reverse proxy, Express reports the proxy's address there until it is told about the proxy, so every user shares one counter: ten failed logins from anyone return 429 to everyone. Set `trust proxy` to the number of proxies in front of the app:
 
