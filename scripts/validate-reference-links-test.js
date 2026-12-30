@@ -633,3 +633,38 @@ test('leaves shared/ paths alone that do not name a shared checklist', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
 });
+
+// skills/ on a contributor's machine holds more than skills: Finder drops a
+// .DS_Store there, and a half-made skill is a directory with no SKILL.md yet.
+test('a stray file or a directory without SKILL.md in skills/ is neither checked nor counted', () => {
+  const root = makeSandbox();
+  writeFile(root, 'skills/planning/SKILL.md', 'No links here.\n');
+  writeFile(root, 'skills/.DS_Store', 'not a skill');
+  writeFile(root, 'skills/draft/references/notes.md', 'See `../../references/definition-of-done.md`.\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
+  assert.doesNotMatch(result.stdout, /draft/);
+});
+
+const PATH_HINT = /Link a shared checklist as/;
+const ANCHOR_HINT = /Anchors are matched against GitHub's heading slugs/;
+
+test('a failed run explains only the kind of error it found', () => {
+  const brokenPath = makeSandbox();
+  writeFile(brokenPath, 'skills/planning/SKILL.md', 'See `references/missing.md`.\n');
+  const pathResult = run(brokenPath);
+  assert.equal(pathResult.status, 1, pathResult.stdout + pathResult.stderr);
+  assert.match(pathResult.stdout, PATH_HINT);
+  assert.doesNotMatch(pathResult.stdout, ANCHOR_HINT);
+
+  const brokenAnchor = makeSandbox();
+  writeFile(brokenAnchor, 'skills/planning/references/notes.md', '# Notes\n');
+  writeFile(brokenAnchor, 'skills/planning/SKILL.md', 'See `references/notes.md#renamed-heading`.\n');
+  const anchorResult = run(brokenAnchor);
+  assert.equal(anchorResult.status, 1, anchorResult.stdout + anchorResult.stderr);
+  assert.match(anchorResult.stdout, ANCHOR_HINT);
+  assert.doesNotMatch(anchorResult.stdout, PATH_HINT);
+});
