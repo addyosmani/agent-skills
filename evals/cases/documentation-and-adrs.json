@@ -25,6 +25,10 @@
       {
         "prompt": "Set something up so our module docs cannot silently go out of date again",
         "top_k": 3
+      },
+      {
+        "prompt": "Add a --quiet flag to the command-line tool",
+        "top_k": 3
       }
     ],
     "negative": [
