@@ -224,6 +224,10 @@ Never let the second caller through because the first "seems stuck". A stalled a
 
 **Set retention from the longest retry chain**, not from disk cost. Keys must outlive every path that can re-deliver the same intent, including a dead-letter queue replayed a week later and any provider dispute window. A 24-hour key TTL behind a 7-day DLQ is a duplicate waiting to happen.
 
+**Test pickup before retrying.** If a `202` promises a durable export, save the job and its input before returning the status URL. One row keyed by owner and idempotency key can double as the queue entry.
+
+Pause the workers, submit once, then restart the server after it replies. Let a fresh worker pick up the job. Check the original status URL for the finished export **before** repeating the POST. A retry can recreate a lost job and hide the failure.
+
 ## REST API Patterns
 
 ### Resource Design
@@ -374,4 +378,5 @@ After designing an API:
 - [ ] The key is claimed in one atomic operation, guarded by a unique constraint
 - [ ] A reused key with a different payload fails loudly rather than replaying the wrong response
 - [ ] The in-flight-duplicate response is a deliberate choice (409, wait, or 202) rather than whatever falls out
+- [ ] An accepted background job survives a server restart without a client retry
 - [ ] Key retention outlives the longest retry path, including dead-letter replay
