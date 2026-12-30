@@ -105,6 +105,12 @@ function sync(copies) {
   console.log(`${copies.size} shared-reference copies written.`);
 }
 
-const copies = expectedCopies();
-if (process.argv.includes('--check')) check(copies);
-else sync(copies);
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  sync(expectedCopies());
+} else if (args.length === 1 && args[0] === '--check') {
+  check(expectedCopies());
+} else {
+  console.error('Usage: node scripts/sync-shared-references.js [--check]');
+  process.exitCode = 1;
+}
