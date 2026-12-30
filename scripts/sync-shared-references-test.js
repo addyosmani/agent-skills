@@ -98,6 +98,21 @@ test('makes no copy for a link inside a fence or a file only the skill has', () 
 const COPY = 'skills/planning/references/shared/definition-of-done.md';
 const LINKED = 'See `references/shared/definition-of-done.md`.\n';
 
+for (const args of [['--chek'], ['check'], ['--check', '--extra']]) {
+  test(`rejects ${args.join(' ')} without rewriting shared checklists`, () => {
+    const root = makeSandbox();
+    writeFile(root, 'references/definition-of-done.md', '# DoD\n');
+    writeFile(root, 'skills/planning/SKILL.md', LINKED);
+    writeFile(root, COPY, 'local edit\n');
+
+    const result = run(root, ...args);
+
+    assert.equal(readFile(root, COPY), 'local edit\n');
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stderr, /Usage: .*sync-shared-references\.js \[--check\]/);
+  });
+}
+
 // Each case leaves the copies out of date in one way; --check must report it
 // and change nothing, and a sync must bring the copy to `after`.
 const DRIFT = [
