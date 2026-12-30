@@ -331,6 +331,14 @@ set_aside_backup() {
     "$f" "$kept" >&2
 }
 
+reserve_recovery_file() {
+  if [[ ! -e "$1" && ! -L "$1" ]] && (set -o noclobber; : > "$1") 2>/dev/null; then
+    printf '%s\n' "$1"
+  else
+    mktemp "$1.XXXXXX"
+  fi
+}
+
 # ── Stop: expand each cached file in place, backup only as fallback ──────────
 if [ -z "$TOOL_NAME" ]; then
   [ -d "$CACHE" ] || exit 0
@@ -360,9 +368,11 @@ if [ -z "$TOOL_NAME" ]; then
         # of that protected block. Keep the rewrite in the cache (with any
         # surviving placeholders expanded) before the backup overwrites it, so
         # the work is recoverable rather than lost.
-        rewritten="$CACHE/${fid}.recovered"
+        rewritten=$(reserve_recovery_file "$CACHE/${fid}.recovered")
         if has_placeholders "$orig" "$fid"; then
-          expand_file "$orig" "$rewritten" "$fid" 2>/dev/null
+          EXPANDED="$CACHE/${fid}.$$.expanded"
+          expand_file "$orig" "$EXPANDED" "$fid" 2>/dev/null
+          mv "$EXPANDED" "$rewritten"
         else
           cat "$orig" > "$rewritten"
         fi
@@ -375,10 +385,11 @@ if [ -z "$TOOL_NAME" ]; then
     else
       # File was moved/deleted — save backup as .recovered, don't destroy it
       mkdir -p "$(dirname "${orig}.recovered")"
-      mv "$bak" "${orig}.recovered"
+      recovered=$(reserve_recovery_file "${orig}.recovered")
+      mv "$bak" "$recovered"
       rm -f "$pathfile" "$CACHE/${fid}".block.* "$CACHE/${fid}".reason.* "$CACHE/${fid}".prefix.* "$CACHE/${fid}".suffix.*
       rmdir "$CACHE/${fid}.lock" 2>/dev/null || true
-      printf 'Warning: %s was moved/deleted. Recovered original to %s.recovered\n' "$orig" "$orig" >&2
+      printf 'Warning: %s was moved/deleted. Recovered original to %s\n' "$orig" "$recovered" >&2
     fi
   done
   # Clean orphan locks (created but crash before backup)
