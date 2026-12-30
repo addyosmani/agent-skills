@@ -19,6 +19,7 @@ function makeSandbox() {
   fs.copyFileSync(VALIDATOR, path.join(scriptsDir, 'validate-reference-links.js'));
   fs.mkdirSync(path.join(scriptsDir, 'lib'));
   fs.copyFileSync(path.join(__dirname, 'lib', 'skill-lint.js'), path.join(scriptsDir, 'lib', 'skill-lint.js'));
+  fs.copyFileSync(path.join(__dirname, 'lib', 'markdown-anchors.js'), path.join(scriptsDir, 'lib', 'markdown-anchors.js'));
   sandboxes.push(root);
   return root;
 }
@@ -525,6 +526,17 @@ test('a heading-like line inside a fenced block is not an anchor', () => {
 
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /#chrome-devtools — no heading/);
+});
+
+test('accepts explicit HTML anchors as well as headings', () => {
+  const root = makeSandbox();
+  hardeningSkill(root, 'references/patterns.md#custom-target');
+  writeFile(root, 'skills/hardening/references/patterns.md', '# Patterns\n\n<a id="custom-target"></a>\n');
+
+  const result = run(root);
+
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /1 skills checked — 0 error\(s\) — PASSED/);
 });
 
 test('anchors resolve from a reference file to a shared checklist', () => {

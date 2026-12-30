@@ -58,6 +58,9 @@ node scripts/validate-skills.js
 # Links from skills to references/ resolve, including #anchor fragments
 node scripts/validate-reference-links.js
 
+# Relative links and #anchors across repository Markdown resolve
+node scripts/validate-markdown-links.js
+
 # Every plugin manifest carries the same version
 node scripts/validate-versions.js
 

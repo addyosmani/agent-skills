@@ -28,9 +28,10 @@
  * spelling fails too, whether or not the copy exists: sync-shared-references.js
  * does not count it, so it would neither write nor keep the copy.
  *
- * A `#fragment` after such a link must match a heading in the target file,
- * slugged the way GitHub renders anchors. The file existing is not enough:
- * renaming a heading breaks every link to it while the path still resolves.
+ * A `#fragment` after such a link must match a heading (or explicit HTML
+ * anchor) in the target file, slugged the way GitHub renders anchors. The file
+ * existing is not enough: renaming a heading breaks every link to it while the
+ * path still resolves.
  *
  * Scope is deliberately narrow: only `references/*.md` links and paths
  * to a shared copy, only SKILL.md and `skills/<name>/references/*.md` files.
@@ -51,6 +52,7 @@
 const fs = require('fs');
 const path = require('path');
 const { stripFencedCodeBlocks } = require('./lib/skill-lint');
+const { headingAnchors } = require('./lib/markdown-anchors');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKILLS_DIR = path.join(ROOT, 'skills');
@@ -64,40 +66,6 @@ const REFERENCE_LINK_RE = /(?<![A-Za-z0-9._/-])((?:\.\.\/)*references\/(?:shared
 
 // Matches any relative path to a markdown file in a directory named shared/.
 const SHARED_PATH_RE = /(?<![A-Za-z0-9._/-])(?:[A-Za-z0-9._-]+\/+)*shared\/+([A-Za-z0-9._-]+\.md)/g;
-
-// GitHub's heading anchor: the rendered text, lowercased, with everything but
-// letters, numbers, `_`, `-` and spaces dropped, then spaces turned to hyphens.
-function slugify(heading) {
-  // One left-to-right pass, so markup inside a code span is left alone: GitHub
-  // renders `<dialog>` in a code span as the text <dialog>, which slugs to `dialog`.
-  const text = heading.replace(
-    /(`+)([\s\S]*?)\1|!?\[([^\]]*)\]\([^)]*\)|<[^>]+>/g,
-    (match, ticks, code, linkText) => {
-      if (ticks) return code;                      // code spans keep their text as written
-      if (linkText !== undefined) return linkText; // links and images keep their text
-      return '';                                   // inline HTML renders no text
-    }
-  );
-  return text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}_\- ]/gu, '').replace(/ /g, '-');
-}
-
-// The anchors a file's ATX headings produce, outside fenced blocks. A repeated
-// slug gets `-1`, `-2`, ... as on GitHub.
-function headingAnchors(file) {
-  const anchors = new Set();
-  const seen = new Map();
-  for (const line of stripFencedCodeBlocks(fs.readFileSync(file, 'utf8')).split('\n')) {
-    const match = line.match(/^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/);
-    if (!match) continue;
-    const slug = slugify(match[1]);
-    let count = seen.get(slug) || 0;
-    let anchor = count === 0 ? slug : `${slug}-${count}`;
-    while (anchors.has(anchor)) anchor = `${slug}-${++count}`;
-    anchors.add(anchor);
-    seen.set(slug, count + 1);
-  }
-  return anchors;
-}
 
 // A link is resolved from the directory of the file that contains it.
 function findViolations(file, skillDir) {
