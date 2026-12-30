@@ -1,0 +1,7 @@
+{
+  "name": "duration-parser",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  }
+}
