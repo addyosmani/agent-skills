@@ -208,6 +208,8 @@ Check the author's verification story:
 
 Before you run tests or probes yourself, confirm the checkout is clean and on the reviewed ref (`git status --short` is empty and `git rev-parse HEAD` matches the PR head), and name that ref in the review. A working copy can hold uncommitted edits from another session, so evidence from it may describe code that is not in the change.
 
+Tag each claim in the story with `references/shared/evidence-ledger.md`: **VERIFIED** (receipt present), **INFERRED** (reasoning stated), or **ASSERTED** (no evidence). Treat an untagged "tests pass" as ASSERTED and ask for the command and output, CI run, or screenshot before you accept it. If the receipt cannot be produced, record the gap in the review.
+
 ## Multi-Model Review Pattern
 
 Use different models for different review perspectives:
@@ -355,6 +357,7 @@ For triaging `npm audit` findings and supply-chain risk (typosquatting, compromi
 ## See Also
 
 - For choosing parseable, non-interactive static-analysis commands, see `references/shared/agent-first-clis.md`
+- For tagging each completion claim by its evidence, see `references/shared/evidence-ledger.md`
 - For detailed security review guidance, see `references/shared/security-checklist.md`
 - For performance review checks, see `references/shared/performance-checklist.md`
 
