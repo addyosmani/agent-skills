@@ -212,18 +212,27 @@ app.post('/api/tasks', async (req, res) => {
 ### File Upload Safety
 
 ```typescript
+import { fileTypeFromBuffer } from 'file-type';
+
 // Restrict file types and sizes
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 
-function validateUpload(file: UploadedFile) {
-  if (!ALLOWED_TYPES.includes(file.mimetype)) {
-    throw new ValidationError('File type not allowed');
-  }
+// The client sends `file.name` and `file.mimetype`, so neither proves what the
+// file is. Detect the type from the content. This needs uploads in memory: with
+// `useTempFiles: true`, `file.data` is empty, so use
+// `fileTypeFromFile(file.tempFilePath)` instead.
+async function validateUpload(file: UploadedFile) {
   if (file.size > MAX_SIZE) {
     throw new ValidationError('File too large (max 5MB)');
   }
-  // Don't trust the file extension — check magic bytes if critical
+  const type = await fileTypeFromBuffer(file.data);
+  if (!type || !ALLOWED_TYPES.includes(type.mime)) {
+    throw new ValidationError('File type not allowed');
+  }
+  // HTML can follow the magic bytes of an image. Store and serve the file as this
+  // type, not as the claimed one, and with `X-Content-Type-Options: nosniff`.
+  return type;
 }
 ```
 

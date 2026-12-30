@@ -102,7 +102,7 @@ Patterns: [Misconfiguration](references/hardening-patterns.md#security-misconfig
 ### Input validation and uploads
 
 - Validate at the boundary with a schema: allowlisted shape, lengths, enums, formats. Reject with 422 and structured details; downstream code uses only the parsed, typed value.
-- Uploads: allowlist MIME types, cap size, verify content (magic bytes) when it matters. The extension proves nothing.
+- Uploads: cap size, detect the type from the content (magic bytes) and allowlist it. The extension and the `Content-Type` come from the client and prove nothing.
 
 Patterns: [Schema validation](references/hardening-patterns.md#schema-validation-at-boundaries), [File upload](references/hardening-patterns.md#file-upload-safety).
 
