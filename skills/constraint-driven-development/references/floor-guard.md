@@ -104,8 +104,12 @@ const isConstraints = (f) => /CONSTRAINTS\.md$/.test(f);
 const SUPPRESSIONS = /@ts-ignore|@ts-nocheck|eslint-disable|biome-ignore|# *noqa|# *type: *ignore|istanbul ignore|nosemgrep|gitleaks:allow|Stryker disable/;
 // 4. Unfinished work.
 const STUBS = /throw new (Error|NotImplemented).*[Nn]ot implemented|catch\s*\(\w*\)\s*\{\s*\}|catch\s*\{\s*\}|\bTODO\b|\bpass\s*# *stub/;
-// 2. A test made easier (added skips).
-const SKIPS = /\.(skip|todo)\b|\bxit\(|\bxdescribe\(|@pytest\.mark\.skip|t\.Skip\(/;
+// 2. A test made easier (added skips). `.skip` and `.todo` are ordinary names too (`query.skip(n)`,
+// `props.todo.title`), so they count after a test runner's name, or in a call that is empty or starts
+// with a string. In a test file they count after any name (`browserTest.skip(isMac)`), but not in
+// `.skip-link`, `.skip(20)` or `todo.title`.
+const SKIPS = /\b(?:it|t|test|describe|context|suite|pytest|unittest)(?:\.\w+)*\.(?:skip|todo)\b|\.(?:skip|todo)\(\s*(?:\)|\w?['"`])|\b(?:\w?t|test|Assert)\.Skip\(|\bxit\(|\bxdescribe\(|@pytest\.mark\.skip/;
+const TEST_FILE_SKIPS = /\.skip\b(?!-|\(\d+\))|\.todo\b(?![-.])/;
 // The same from the other side: a focused test turns off every other test in its file. `fit` and
 // its like need a test name after them, so that `model.fit(X)` is not one.
 const FOCUS = /\b(?:it|test|describe|context|suite)(?:\.\w+)*\.only\b|(?<![.\w])f(?:it|describe|context)\s*\(?\s*['"`]/;
@@ -114,7 +118,7 @@ for (const l of added) {
   const { file, text } = l;
   if (SUPPRESSIONS.test(text)) flag('silenced-checker', at(l));
   if (STUBS.test(text)) flag('unfinished-work', at(l));
-  if (SKIPS.test(text) || FOCUS.test(text)) flag('test-made-easier', at(l));
+  if (SKIPS.test(text) || FOCUS.test(text) || (isTest(file) && TEST_FILE_SKIPS.test(text))) flag('test-made-easier', at(l));
   if (isConstraints(file) && /^\| *(W|E)\d+ *\|/.test(text)) flag('new-exception', at(l));
 }
 

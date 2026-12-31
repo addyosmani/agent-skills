@@ -341,6 +341,51 @@ test('floor guard: run from a subfolder, an untracked file inside it is named fr
   assert.match(result.stderr, /\[silenced-checker\] sub\/new\.js:/);
 });
 
+// `.skip` and `.todo` are also ordinary names: a query's offset, an iterator, a to-do item, a CSS class.
+// `e2e/app.js`, `conftest.py` and `Smoke.cs` are not known as test files, so only a clear skip counts there.
+for (const [name, file, line, expectedExit] of [
+  ['it.skip.each', 'e2e/app.js', "it.skip.each([1, 2])('adds %i', () => {});", 1],
+  ['test.skip with a condition', 'e2e/app.js', "test.skip(browserName === 'firefox', 'flaky');", 1],
+  ['test.todo', 'e2e/app.js', "test.todo('adds');", 1],
+  ['describe.skip without a call', 'e2e/app.js', 'const describeOnCi = process.env.CI ? describe : describe.skip;', 1],
+  ['context.skip without a call', 'e2e/app.js', 'const contextOnCi = process.env.CI ? context : context.skip;', 1],
+  ['suite.skip', 'e2e/app.js', 'suite.skip(name, () => {});', 1],
+  ['a skip on a custom runner', 'e2e/app.js', "itOnLinux.skip('adds', () => {});", 1],
+  ['this.skip in Mocha', 'e2e/app.js', 'this.skip();', 1],
+  ['t.skip in node:test', 'e2e/app.js', 't.skip(reason);', 1],
+  ['xit', 'e2e/app.js', 'xit(name, () => {});', 1],
+  ['xdescribe', 'e2e/app.js', 'xdescribe(name, () => {});', 1],
+  ['pytest.mark.skip without a call', 'conftest.py', 'slow = pytest.mark.skip', 1],
+  ['@pytest.mark.skipif', 'conftest.py', '@pytest.mark.skipif(sys.platform == "win32", reason="posix")', 1],
+  ['unittest.skip', 'conftest.py', '@unittest.skip(REASON)', 1],
+  ['a skip whose reason is an f-string', 'conftest.py', 'self.skip(f"needs {tool}")', 1],
+  ['Assert.Skip in xUnit', 'Smoke.cs', 'Assert.Skip(reason);', 1],
+  ['t.Skip in Go', 'app_test.go', 't.Skip(reason)', 1],
+  ['mt.Skip in Go', 'app_test.go', 'mt.Skip(reason)', 1],
+  ['test.Skip in Go', 'app_test.go', 'test.Skip(reason)', 1],
+  ['a condition on a custom runner in a test file', 'app.test.js', "browserTest.skip(isMac, 'flaky');", 1],
+  ['a skip attribute in a test file', 'test_app.py', "f.skip = 'needs a network'", 1],
+  ['mark.skip in a test file', 'test_app.py', '@mark.skip(reason="flaky")', 1],
+  ['a todo on a custom runner in a test file', 'app.test.js', 'itOnLinux.todo(name);', 1],
+  ['a skip in a query', 'app.js', 'const users = await User.find().skip((page - 1) * 20).limit(20);', 0],
+  ['a skip in an iterator', 'main.rs', 'for arg in std::env::args().skip(n) {', 0],
+  ['a Skip in LINQ', 'App.cs', 'return list.Skip(offset).Take(20);', 0],
+  ['a skip option', 'app.js', 'const users = await load({ skip: args.skip });', 0],
+  ['a to-do item', 'app.js', 'return <li>{props.todo.title}</li>;', 0],
+  ['a skip in a query in a test file', 'app.test.js', 'const users = await User.find().skip(20);', 0],
+  ['a skip link in a test file', 'app.test.js', "await page.click('.skip-link');", 0],
+  ['a to-do model in a test file', 'app.test.js', 'await prisma.todo.deleteMany();', 0],
+]) {
+  test(`floor guard: ${name} is ${expectedExit ? 'a violation' : 'not a skipped test'}`, () => {
+    const root = makeRepo();
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.appendFileSync(path.join(root, file), `${line}\n`);
+    const result = runGuard(root);
+    assert.equal(result.status, expectedExit, result.stderr);
+    if (expectedExit) assert.ok(result.stderr.includes(`[test-made-easier] ${file}:`), result.stderr);
+  });
+}
+
 // `.only` is a skip for every other test in the file, and the run stays green.
 for (const [name, line, expectedExit] of [
   ['it.only', "it.only('adds', () => {});", 1],
