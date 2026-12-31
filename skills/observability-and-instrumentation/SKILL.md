@@ -136,7 +136,11 @@ Track averages never, percentiles always: an average hides the 1% of users havin
 Use OpenTelemetry — it's the vendor-neutral standard, and auto-instrumentation covers HTTP, gRPC, and common DB clients with near-zero code:
 
 ```typescript
-// tracing.ts — must be imported before anything else
+// tracing.ts — must be loaded before anything else
+//   CommonJS:   node --require ./tracing.js app.js
+//   ES modules: node --experimental-loader=@opentelemetry/instrumentation/hook.mjs --import ./tracing.js app.js
+// Without that loader hook, an ES module app never instruments some libraries it imports.
+// The gRPC client is one: it sends no span and no trace header, so the trace ends there.
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { getNodeAutoInstrumentations } from '@opentelemetry/auto-instrumentations-node';
 
