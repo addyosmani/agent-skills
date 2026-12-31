@@ -149,6 +149,8 @@ cors({ origin: '*' })  // Allows any origin
 
 First locate the **installation boundary**. If the package is matched by a parent `workspaces` declaration, use that workspace root; otherwise use the nearest project root that owns both its manifest and dependency graph. At that boundary, corroborate `packageManager` (when present), the lockfile, and CI commands. Stop if they disagree or competing manager lockfiles exist there. A nested project is independent only when it is outside the parent workspace; independent subprojects may legitimately use different managers.
 
+Run the known-advisory audit and review dependency install scripts before an ordinary install executes them; the [install-script gate](#install-script-gate) below covers the script side.
+
 | Manager/version signal | Frozen/immutable CI install | Known-advisory audit |
 |---|---|---|
 | npm (`package-lock.json` or `npm-shrinkwrap.json`) | `npm ci` | `npm audit` |
