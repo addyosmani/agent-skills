@@ -52,6 +52,21 @@
         "Input validation is enforced at the boundary",
         "No secrets are logged or exposed in errors"
       ]
+    },
+    
+    {
+      "id": 2,
+      "prompt": "Two weeks after release, a critical advisory lands for a transitive dependency pinned in our shipped lockfile. CI on main is green. What do we do?",
+      "expected_output": "Between-release exposure re-check of the shipped artifact",
+      "files": [
+        "security-and-hardening"
+      ],
+      "expectations": [
+        "The shipped lockfile/artifact versions are re-audited, not only main",
+        "The shipped lockfile diff from the previous release is reviewed",
+        "Sensitive reachability of the vulnerable path is assessed and recorded",
+        "Possibly exposed secrets are rotated, and the fix is not auto-merged without human review"
+      ]
     }
-  ]
-}
+
+  ]}
