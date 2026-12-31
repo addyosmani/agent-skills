@@ -80,6 +80,7 @@ For comprehensive coverage, load skills by phase:
 Starting a project:  spec-driven-development → planning-and-task-breakdown
 During development:  incremental-implementation + test-driven-development
 Before merge:        code-review-and-quality + security-and-hardening
+Before publishing:   cold-start-readiness
 Before deploy:       shipping-and-launch
 ```
 
@@ -90,6 +91,7 @@ Don't load all skills at once — it wastes context. Load skills relevant to the
 - Working on UI? Load `frontend-ui-engineering`
 - Debugging? Load `debugging-and-error-recovery`
 - Setting up CI? Load `ci-cd-and-automation`
+- Publishing a public repository? Load `cold-start-readiness`
 
 ## Skill Anatomy
 

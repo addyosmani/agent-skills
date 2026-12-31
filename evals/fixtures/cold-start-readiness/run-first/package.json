@@ -1,0 +1,16 @@
+{
+  "name": "@northstar/ledgerlens",
+  "version": "0.4.0",
+  "description": "Find duplicate settlement rows in JSONL ledgers.",
+  "bin": {
+    "ledgerlens": "bin/ledgerlens.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "audit": "node bin/ledgerlens.js audit",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

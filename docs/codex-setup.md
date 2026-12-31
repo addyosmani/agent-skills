@@ -22,7 +22,7 @@ codex plugin add agent-skills@agent-skills
 
 ## Usage
 
-After install, name a skill in your message: `$spec-driven-development` in Codex CLI or the IDE extension, `@spec-driven-development` in the ChatGPT app. You can also describe the task and let Codex pick the skill, which in the CLI takes [two extra steps](#let-codex-pick-the-skill). All 26 skills under `skills/` are available.
+After install, name a skill in your message: `$spec-driven-development` in Codex CLI or the IDE extension, `@spec-driven-development` in the ChatGPT app. You can also describe the task and let Codex pick the skill, which in the CLI takes [two extra steps](#let-codex-pick-the-skill). All 27 skills under `skills/` are available.
 
 [Codex uses progressive disclosure](https://developers.openai.com/codex/skills): it starts from a list of skills, chooses them on demand, then loads the full `SKILL.md` only when selected. Do not also paste `using-agent-skills/SKILL.md` into `AGENTS.md`, a system prompt, or other always-on context: that stacks the pack's meta-router on Codex's native router and adds unnecessary routing work. The meta-skill can remain installed with the pack; the warning is specifically against preloading its full instructions.
 
