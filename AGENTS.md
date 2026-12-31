@@ -31,6 +31,7 @@ The agent should automatically map user intent to skills:
 - API or interface design → `api-and-interface-design`
 - UI work → `frontend-ui-engineering`
 - Accessibility audit / a11y review → `accessibility-engineering`
+- Public repository readiness audit / pre-publish evidence check → `cold-start-readiness`
 
 ### Lifecycle Mapping (Implicit Commands)
 
@@ -43,7 +44,7 @@ Instead, the agent must internally follow this lifecycle:
 - BUILD → `incremental-implementation` + `test-driven-development`
 - VERIFY → `debugging-and-error-recovery`
 - REVIEW → `code-review-and-quality`
-- SHIP → `shipping-and-launch`
+- SHIP → `cold-start-readiness`, `shipping-and-launch`
 
 ### Execution Model
 

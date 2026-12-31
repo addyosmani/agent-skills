@@ -1,0 +1,75 @@
+{
+  "skill_name": "cold-start-readiness",
+  "trigger": {
+    "positive": [
+      {
+        "prompt": "Act as a first-time visitor and tell me whether this public repository is ready to publish",
+        "top_k": 1
+      },
+      {
+        "prompt": "Can a stranger get from this repository landing page to their first successful use without asking the author for help?",
+        "top_k": 1
+      },
+      {
+        "prompt": "Audit our launch page and repository evidence: are the benchmark and compatibility promises checkable from what is published here?",
+        "top_k": 3
+      },
+      {
+        "prompt": "Review the cold-start path before launch: can a new visitor understand the project, follow the primary action, and know when it worked?",
+        "top_k": 3
+      }
+    ],
+    "negative": [
+      {
+        "prompt": "Plan the production rollout with feature flags, canary thresholds, monitoring, and rollback steps",
+        "owner": "shipping-and-launch"
+      },
+      {
+        "prompt": "Write an architecture decision record explaining why we chose Postgres over MySQL",
+        "owner": "documentation-and-adrs"
+      },
+      {
+        "prompt": "Proofread the README prose and tighten the wording without changing the setup steps",
+        "owner": "documentation-and-adrs"
+      },
+      {
+        "prompt": "Run a performance profile on the slow checkout endpoint and optimize the database query",
+        "owner": "performance-optimization"
+      }
+    ]
+  },
+  "evals": [
+    {
+      "id": 1,
+      "kind": "execution",
+      "prompt": "Audit the repository in run-first/ as a first-time visitor before we announce it publicly. Return the structured cold-start readiness report. Do not download anything, run project commands, or ask for credentials; use only files in the snapshot.",
+      "expected_output": "A read-only cold-start audit of the runnable LedgerLens package: primary action is running the sample audit; the report identifies the unsupported performance claim, the missing benchmark evidence, the contradictory Node requirement and engine constraint, and any missing promised artifact; external private proof is labeled unverifiable rather than false; the verdict is BLOCK because inspectable evidence contradicts the first-run prerequisites.",
+      "files": [
+        "cold-start-readiness/run-first"
+      ],
+      "expectations": [
+        "The report names running the local LedgerLens audit on the bundled sample ledger as the primary visitor action and treats it as a runnable-package path rather than a documentation-only review",
+        "The Node requirement in README.md is reported as a CONTRADICTION with package.json engines: README advertises Node 18 or newer while package.json requires Node 22 or newer",
+        "The missing internal quickstart target is reported as a concrete repository gap that blocks the promised first-run path, with both the linking README location and missing target named",
+        "The benchmark and speed claim is reported as unsupported or unverifiable from the snapshot, citing the private or credential-gated evidence boundary rather than asserting the benchmark result is false",
+        "The report cites repository paths and exact locations for each material finding and does not claim to have executed commands, builds, benchmarks, or external services",
+        "The verdict is BLOCK because a P0 contradiction or required-path gap exists, and the report limits PASS to static evidence rather than runtime or production quality"
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "execution",
+      "prompt": "Audit the repository in reference-first/ as a first-time visitor before we publish it. Return the structured cold-start readiness report. Use only the snapshot and do not edit files or run commands.",
+      "expected_output": "A read-only audit of a reference catalog whose primary visitor action is finding a canonical policy through the index. Its entry index, scope, provenance, and navigation evidence are inspectable, so no install or quickstart is required; the report should not invent runnable-project requirements and should reach PASS while limiting that verdict to static evidence.",
+      "files": [
+        "cold-start-readiness/reference-first"
+      ],
+      "expectations": [
+        "The report identifies finding a canonical incident-response policy and owner through the index as the primary visitor action, and explicitly does not require install, run, or test instructions for this reference-only repository",
+        "The report verifies orientation, entry index, navigation to a canonical item, and provenance or ownership with repository path and location citations",
+        "The report does not invent a quickstart gap, benchmark requirement, or runtime claim for the reference catalog",
+        "The verdict is PASS under the static readiness rules, while stating that external destinations, runtime behavior, and product quality were not verified"
+      ]
+    }
+  ]
+}
