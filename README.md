@@ -53,6 +53,8 @@ npx skills add addyosmani/agent-skills            # install all 26 skills
 npx skills add addyosmani/agent-skills --list     # browse before installing
 ```
 
+For a reproducible install, pin the source to a release tag or full commit SHA you have reviewed instead of tracking the default branch — for example, `npx skills add addyosmani/agent-skills@0.6.22`.
+
 Or grab individual skills:
 
 ```bash
