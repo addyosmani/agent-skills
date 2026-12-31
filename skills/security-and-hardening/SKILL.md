@@ -214,3 +214,34 @@ After implementing security-relevant code:
 - [ ] LLM/model output validated and encoded before use (if AI features present)
 - [ ] Personal data is classified, minimized to a stated purpose, and has a retention limit
 - [ ] Deletion and export requests work end-to-end (including backups, caches, and analytics copies)
+
+## Between Releases: Re-check Exposure
+
+A release is a snapshot; exposure keeps moving after it ships. Between releases, re-audit what actually shipped rather than what the repository currently resolves:
+
+1. **Re-audit the shipped lockfile.** Run the native audit against the exact lockfile and artifact versions in production, not only against `main`. Diff the shipped lockfile against the previous release and against the current tree so silent drift, downgrades, and newly disclosed vulnerabilities in pinned versions are visible.
+2. **Triage by sensitive reachability.** For each new advisory, check whether the vulnerable code path is reachable from untrusted input or handles secrets, PII, authentication, or other sensitive data. Reachable and sensitive findings are patched out of cycle; unreachable ones are recorded with the reachability evidence instead of being silently ignored.
+3. **Rotate what may have been exposed.** If a finding could have exposed credentials, tokens, or signing keys, rotate them as part of the fix — patching the code does not un-leak a secret.
+4. **Record the decision.** Log the re-audit date, the shipped versions checked, each finding's reachability call, and any accepted risk with an owner and expiry. Never auto-merge a dependency update or an exposure fix without a human reviewing the lockfile diff and the reachability call.
+
+### Rationalizations
+
+| Rationalization | Reality |
+|---|---|
+| "CI audited it at release time" | Advisories published after the release apply to the shipped versions too. |
+| "It's only a transitive dependency" | Reachability, not depth in the tree, decides exposure. |
+| "The bot's update PR is green, merge it" | Green tests do not review a lockfile diff or a reachability call. |
+
+### Red Flags
+
+- Nobody can say which dependency versions are running in production
+- Audits run only on `main`, never on the shipped lockfile or artifact
+- Advisory findings closed with no reachability evidence recorded
+- Dependency updates auto-merged with no human review of the diff
+
+### Verification
+
+- [ ] The shipped lockfile/artifact was re-audited since the last release, and the diff from the previous release was reviewed
+- [ ] Each new advisory has a recorded sensitive-reachability call, owner, and expiry for any accepted risk
+- [ ] Possibly exposed secrets were rotated, not just patched around
+- [ ] No exposure fix or dependency update was auto-merged without human review
