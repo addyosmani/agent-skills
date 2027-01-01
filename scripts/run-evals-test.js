@@ -1622,6 +1622,35 @@ test('fixture repositories ignore inherited hooks for baseline and later commits
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('fixture repositories leave the repository of a calling git hook alone', () => {
+  const root = makeSandbox();
+  try {
+    // A hook in a linked worktree gets GIT_DIR and GIT_INDEX_FILE, which point
+    // git at the contributor's repository whatever the working directory is.
+    const owned = path.join(root, 'contributor');
+    const gitDir = path.join(owned, '.git');
+    const init = spawnSync('git', ['init', '--quiet', owned], { encoding: 'utf8' });
+    assert.equal(init.status, 0, init.stderr);
+    const before = fs.readFileSync(path.join(gitDir, 'config'), 'utf8');
+    const result = spawnSync(process.execPath, ['-e', `
+      const fs = require('node:fs');
+      const { materializeWorkspace } = require(${JSON.stringify(path.join(root, 'scripts/run-evals.js'))});
+      const workspace = materializeWorkspace({ files: ['project/context.txt'] });
+      process.stdout.write(String(fs.existsSync(workspace + '/.git')));
+      fs.rmSync(workspace, { recursive: true, force: true });
+    `], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, GIT_DIR: gitDir, GIT_INDEX_FILE: path.join(gitDir, 'index') },
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout, 'true', 'the workspace must be a repository of its own');
+    assert.equal(fs.readFileSync(path.join(gitDir, 'config'), 'utf8'), before);
+    const commits = spawnSync('git', ['rev-list', '--all', '--count'], { cwd: owned, encoding: 'utf8' });
+    assert.equal(commits.stdout.trim(), '0', 'no commit may land in the contributor repository');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('rejects duplicate behavioral IDs before they can overwrite a grading slot', () => {
   const root = makeSandbox();
   try {
