@@ -470,6 +470,10 @@ test('indicator characters both parsers reject are flagged', () => {
     '`skill` does X',
     '@team owns this',
     '%directive-like',
+    '] closing',
+    '} closing',
+    '[beta] does X',
+    '{name} is filled in',
   ]) {
     const result = lintSkillContent('alpha', fmLines(`description: ${value}`), KNOWN);
     assert.equal(yamlErrors(result).length, 1, `${value} must be rejected`);
@@ -487,6 +491,29 @@ test('a one-line block scalar header is flagged but a real block scalar is not',
 
   const genuine = lintSkillContent('alpha', fmLines('description: |'), KNOWN);
   assert.deepEqual(yamlErrors(genuine), [], 'a bare block-scalar header must be accepted');
+});
+
+test('a column-zero line that is not a key-value pair is rejected', () => {
+  // Both parsers reject each of these, and parseFrontmatter skips them.
+  for (const [line, lineNo] of [
+    ['description: Designs alphas. Use when you need alpha\nor when you need beta', 4],
+    ['description:Designs alphas. Use when you need alpha', 3],
+  ]) {
+    const errors = yamlErrors(lintSkillContent('alpha', fmLines(...line.split('\n')), KNOWN));
+    assert.equal(errors.length, 1, line);
+    assert.match(errors[0], new RegExp(`^Frontmatter line ${lineNo} is not a 'key: value' pair`));
+  }
+});
+
+test('lists and a collection with a comment after it are accepted', () => {
+  for (const lines of [
+    ['allowed-tools:', '- Read', '- Grep'],
+    ['allowed-tools:', '  - Read'],
+    ['allowed-tools: [Read, Grep] # read-only'],
+  ]) {
+    const result = lintSkillContent('alpha', fmLines('description: Use when you need alpha', ...lines), KNOWN);
+    assert.deepEqual(yamlErrors(result), [], lines.join('\n'));
+  }
 });
 
 test('a duplicate key is not reported, because YAML accepts it', () => {
