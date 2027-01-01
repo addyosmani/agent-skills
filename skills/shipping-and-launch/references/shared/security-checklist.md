@@ -158,6 +158,8 @@ First locate the **installation boundary**. If the package is matched by a paren
 
 For an unlisted manager or version, consult its official documentation; do not substitute another manager's commands or newer defaults.
 
+> **Review before installing:** Inspect a new package's install scripts before running any install command. See the Install-Script Gate section below for the step-by-step gate.
+
 ### Install-Script Gate
 
 Never discover dependency lifecycle scripts by first executing an ordinary install on a client whose defaults have not been verified.
