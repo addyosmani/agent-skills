@@ -76,3 +76,40 @@ for (const mode of ['url', 'file']) {
     });
   }
 }
+
+for (const mode of ['url', 'file']) {
+  test(`a failed pa11y run says why, and a completed one stays quiet (${mode})`, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-a11y-test-'));
+    try {
+      const page = path.join(root, 'page.html');
+      fs.writeFileSync(page, '<html lang="en"><title>Audit fixture</title></html>');
+      // pa11y prints to stderr either way; PA11Y_FAILS decides whether it writes a report.
+      fs.writeFileSync(path.join(root, 'npx'), `#!/bin/bash
+if [[ "$2" == pa11y@* ]]; then
+  echo "Error: Failed to launch the browser process" >&2
+  [ -n "$PA11Y_FAILS" ] && exit 1
+  echo "[]"
+else
+  while [ "$1" != "--dir" ]; do shift; done
+  echo '[{"violations": []}]' > "$2/axe-report.json"
+fi
+`, { mode: 0o755 });
+      const audit = (fails) => spawnSync('bash', [AUDIT, mode, mode === 'url' ? 'https://example.invalid/' : page, '--json'], {
+        encoding: 'utf8',
+        timeout: 10000,
+        env: { ...process.env, PATH: `${root}${path.delimiter}${process.env.PATH}`, PA11Y_FAILS: fails },
+      });
+
+      const failed = audit('1');
+      assert.equal(failed.status, 1, failed.stdout + failed.stderr);
+      assert.equal(failed.stdout, '');
+      assert.match(failed.stderr, /pa11y reported:\nError: Failed to launch the browser process/);
+
+      const completed = audit('');
+      assert.equal(completed.status, 0, completed.stdout + completed.stderr);
+      assert.doesNotMatch(completed.stderr, /Failed to launch/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
