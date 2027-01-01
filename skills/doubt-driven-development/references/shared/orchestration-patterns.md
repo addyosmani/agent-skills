@@ -140,12 +140,11 @@ One subtlety: the `skills` and `mcpServers` frontmatter fields in a persona are 
 
 ### Platform-enforced rules
 
-Two rules in this catalog aren't just convention — Claude Code enforces them:
+One rule in this catalog is platform-enforced on Claude Code:
 
-- **"Subagents cannot spawn other subagents"** (verbatim from the docs). Anti-pattern B (persona-calls-persona) and Anti-pattern D (deep persona trees) cannot exist on Claude Code by construction.
-- **"No nested teams"** — teammates cannot spawn their own teams. Same anti-patterns blocked at the team level.
+- **"No nested teams"** — teammates cannot spawn their own teammates. Anti-patterns that rely on team nesting cannot exist on Claude Code by construction.
 
-This means you can adopt the patterns in this catalog without worrying about contributors accidentally building the anti-patterns. They'll just fail to load.
+The no-persona-invokes-persona rule is a **project convention**, not a platform limit. Claude Code subagents can spawn other subagents up to five levels deep, so this constraint is not enforced for you — it is a deliberate design choice to keep composition the responsibility of slash commands and the user. Anti-pattern B (persona-calls-persona) and Anti-pattern D (deep persona trees) are blocked here by convention, not by construction.
 
 ### Built-in subagents to know about
 
