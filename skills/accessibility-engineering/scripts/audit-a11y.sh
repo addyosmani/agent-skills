@@ -37,7 +37,7 @@ case "$MODE" in
     fi
 
     echo "Running pa11y audit on $TARGET..." >&2
-    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json 2>/dev/null > "$TEMP_DIR/pa11y-report.json"; then
+    if npx --yes "pa11y@$PA11Y_VERSION" "$TARGET" --reporter json > "$TEMP_DIR/pa11y-report.json" 2> "$TEMP_DIR/pa11y-stderr.txt"; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
@@ -52,7 +52,7 @@ case "$MODE" in
       const target = process.argv[1];
       console.log(/^(https?|file):\/\//i.test(target) ? target : pathToFileURL(target).href);
     ' -- "$TARGET")
-    if npx --yes "pa11y@$PA11Y_VERSION" "$FILE_URL" --reporter json > "$TEMP_DIR/pa11y-report.json" 2>/dev/null; then
+    if npx --yes "pa11y@$PA11Y_VERSION" "$FILE_URL" --reporter json > "$TEMP_DIR/pa11y-report.json" 2> "$TEMP_DIR/pa11y-stderr.txt"; then
       PA11Y_EXIT=0
     else
       PA11Y_EXIT=$?
@@ -108,6 +108,10 @@ PA11Y_STATUS=$(report_status pa11y "$TEMP_DIR/pa11y-report.json" "$PA11Y_EXIT")
 if [ "$PA11Y_STATUS" != "completed" ] || { [ "$MODE" = "url" ] && [ "$AXE_STATUS" != "completed" ]; }; then
   echo "$SCRIPT_NAME: incomplete audit; refusing to report a violation total" >&2
   echo "$SCRIPT_NAME: tool status: @axe-core/cli@$AXE_VERSION=$AXE_STATUS (exit $AXE_EXIT), pa11y@$PA11Y_VERSION=$PA11Y_STATUS (exit $PA11Y_EXIT)" >&2
+  if [ "$PA11Y_STATUS" != "completed" ] && [ -s "$TEMP_DIR/pa11y-stderr.txt" ]; then
+    echo "$SCRIPT_NAME: pa11y reported:" >&2
+    cat "$TEMP_DIR/pa11y-stderr.txt" >&2
+  fi
   exit 1
 fi
 
