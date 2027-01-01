@@ -31,6 +31,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+require('./lib/clear-git-env');
 const { parseFrontmatter } = require('./lib/skill-lint');
 const { executionFailure } = require('./lib/execution-status');
 const { stageSkillResources } = require('./lib/skill-resources');

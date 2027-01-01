@@ -14,6 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { after, before, test } = require('node:test');
+require('./lib/clear-git-env');
 
 const REFERENCE = path.join(
   __dirname, '..', 'skills', 'constraint-driven-development', 'references', 'floor-guard.md',
