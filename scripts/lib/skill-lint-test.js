@@ -135,6 +135,17 @@ test('a description whose only triggers are negated is rejected regardless of ho
   assert.match(errors[0], /no 'when to use' trigger/);
 });
 
+test('a negated trigger is recognised with a typographic apostrophe', () => {
+  for (const apostrophe of ["'", '’']) {
+    const content = withAllSections(
+      ['---', 'name: alpha', `description: Designs alphas. Don${apostrophe}t use when building betas.`, '---'].join('\n')
+    );
+    const { errors } = lintSkillContent('alpha', content, KNOWN);
+    assert.equal(errors.length, 1, apostrophe);
+    assert.match(errors[0], /no 'when to use' trigger/);
+  }
+});
+
 test('reports frontmatter name that disagrees with the directory', () => {
   const content = withAllSections(
     ['---', 'name: beta', 'description: Designs alphas. Use when building one.', '---'].join('\n')
