@@ -305,7 +305,10 @@ function parseFrontmatter(content) {
  *   description: "unterminated       an unclosed quote
  *   description: 'don't do X'        a quote that closes before the value ends
  *   description: `skill` does X      a value opening with a YAML indicator
- *                                    (` @ % * ,) or a one-line | / > header
+ *                                    (` @ % * , ] }) or a one-line | / > header
+ *   description: [beta] does X       a bracketed list with text after it
+ *   description:does X               no space after the colon
+ *   or when Y                        a description wrapped without indentation
  *
  * It is not a YAML implementation. This repo has no package.json and therefore
  * no parser to depend on, so the check stays a small set of rules aimed at the
@@ -327,6 +330,15 @@ function frontmatterYamlErrors(content) {
       errors.push(
         `Frontmatter line ${lineNo} indents with a tab — YAML forbids tabs in indentation, ` +
         `so a host that parses this frontmatter rejects the whole file`
+      );
+      return;
+    }
+
+    // At column zero YAML allows only `key: value` and the items of a list.
+    if (/^\S/.test(line) && !/:(\s|$)/.test(line) && !/^-(\s|$)/.test(line)) {
+      errors.push(
+        `Frontmatter line ${lineNo} is not a 'key: value' pair — a host parsing this frontmatter as YAML ` +
+        `rejects the whole file; put a space after the colon, or keep a wrapped value on its key's line`
       );
       return;
     }
@@ -366,19 +378,23 @@ function frontmatterYamlErrors(content) {
     // Deliberately not rejected, because each parses cleanly: `:` or `-` when NOT
     // followed by a space (`:platform`, `-hyphenated`), `#`, `&anchor`, and
     // `[`/`{`, which begin valid flow collections — `[a, b]` and `{a: b}` both
-    // parse, so flagging the opening bracket would reject valid frontmatter.
-    //
-    // An earlier version of this comment claimed a leading `,`, `]` or `}` also
-    // parsed cleanly. Measured against PyYAML and psych, all three are rejected;
-    // `,` is flagged below. `]` and `}` are left out only because no frontmatter
-    // has ever started with them — say so and they can be added.
+    // parse. Text after the closing bracket does not: see the next rule.
     //
     // The backtick is the one that bites this repo: descriptions routinely name
     // other skills, and "`other-skill` designs things" is a natural way to start.
-    if (/^[`@%*,]/.test(value)) {
+    if (/^[`@%*,\]}]/.test(value)) {
       errors.push(
         `Frontmatter line ${lineNo} starts an unquoted value with '${value[0]}' — YAML reserves ` +
         `that character and cannot begin a plain scalar with it, so a host parsing this ` +
+        `frontmatter rejects the whole file; wrap the value in quotes`
+      );
+      return;
+    }
+    // `[beta] does X` is a list followed by text, not a string.
+    if (/^(?:\[[^\[\]]*\]|\{[^{}]*\})\s*[^\s#]/.test(value)) {
+      errors.push(
+        `Frontmatter line ${lineNo} starts an unquoted value with a bracketed part followed by text — ` +
+        `YAML reads the brackets as a collection, which ends there, so a host parsing this ` +
         `frontmatter rejects the whole file; wrap the value in quotes`
       );
       return;
