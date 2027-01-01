@@ -59,9 +59,9 @@ function descriptionFromMd(filePath) {
 
 function descriptionFromToml(filePath) {
   const content     = fs.readFileSync(filePath, 'utf8');
-  const doubleMatch = content.match(/^description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
+  const doubleMatch = content.match(/^[ \t]*description\s*=\s*"((?:[^"\\]|\\.)*)"/m);
   if (doubleMatch) return decodeBackslashEscapes(doubleMatch[1]);
-  const singleMatch = content.match(/^description\s*=\s*'([^']*)'/m);
+  const singleMatch = content.match(/^[ \t]*description\s*=\s*'([^']*)'/m);
   return singleMatch ? singleMatch[1] : null;
 }
 

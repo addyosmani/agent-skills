@@ -285,3 +285,13 @@ test('a nested description does not supply a missing command description', () =>
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stdout, /missing or malformed description/);
 });
+
+test('accepts spaces and tabs before TOML description keys', () => {
+  const root = makeSandbox();
+  writeClaudeCommand(root, 'review', 'description: Review a change');
+  writeTomlCommand(root, path.join('.gemini', 'commands'), 'review', '  description = "Review a change"');
+  writeTomlCommand(root, 'commands', 'review', "\tdescription = 'Review a change'");
+
+  const result = run(root);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
