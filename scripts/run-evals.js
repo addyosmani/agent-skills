@@ -130,6 +130,10 @@ const TOKEN_ALIASES = new Map(
     prs: 'pr',
     uis: 'ui',
     dbs: 'db',
+    perf: 'performance',
+    vuln: 'vulnerability',
+    vulns: 'vulnerability',
+    reqs: 'requirement',
   }),
 );
 
