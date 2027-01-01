@@ -32,6 +32,7 @@ node scripts/run-evals.js --min-rank1 95  # enforce the current routing floor
 node scripts/run-evals.js --behavioral test-driven-development            # spends tokens
 node scripts/run-evals.js --behavioral test-driven-development --dry-run  # prints the plan only
 node scripts/run-evals.js --behavioral test-driven-development --eval 1   # run only case 1
+node scripts/run-evals.js --behavioral test-driven-development --compare  # with and without the skill, 3 runs each
 ```
 
 `--eval <id>` selects one behavioral case by its integer `id` (including `0`)
@@ -67,6 +68,31 @@ error in `.grading.error.txt`. Remaining cases still run, and the command
 exits nonzero. Rerunning a case clears its previous failure artifacts. With
 `--record`, and on `--regrade`, the failure is also kept in the grading
 attempt beside the record, with status `error`, so no grade attempt is lost.
+
+### Compare with and without the skill
+
+A passing case does not show that the skill caused the pass. `--compare` runs
+each selected case with the skill and again without it, on the same fixture,
+prompt, tools and model, and prints how many runs passed each expectation in
+each arm. `--runs <n>` sets the runs per arm (default 3):
+
+```bash
+node scripts/run-evals.js --behavioral test-driven-development --eval 2 --compare --runs 3 --model <model>
+```
+
+An expectation that passes equally often in both arms is one the model already
+meets on that case. It is not proof that the skill text is idle: the case may be
+too easy, or the runs too few. Every run is one executor and one grader call, so
+the example above makes 12 calls.
+
+Each run keeps its own files, such as `<skill>.eval-2.without-1.grading.json`,
+until the next comparison of that case. Failed expectations do not fail the
+command, since measuring them is the point; a run that produces no grade is left
+out of the counts, reported, and makes it exit nonzero.
+
+Add `--record` to keep every run's transcript for later regrading (see below).
+Records from a comparison carry an `arm` field; a `without` record has a null
+`skill_text` and an empty `staged` list. A later comparison never removes them.
 
 ### Record once, regrade a changed rubric
 

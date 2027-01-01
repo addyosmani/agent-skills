@@ -22,6 +22,8 @@
  *     workspace. Execution evals materialize files[] fixtures and grade the
  *     full stream-json trace; dialogue evals need no fixture and grade the
  *     conversational turns. --dry-run prints the plan without executing.
+ *     --compare [--runs N] runs each eval with and without the skill and
+ *     prints how often each expectation passed in either arm.
  *
  * Zero dependencies. Exit code 1 on any error-level failure.
  */
@@ -649,7 +651,20 @@ function gradeTrace(trace, ev, model) {
   return { raw, grading, ...(!grading ? { gradingError } : {}) };
 }
 
-function runBehavioral(skillName, dryRun, { record = false, model, evalId = null } = {}) {
+// Per-expectation pass counts for both arms. Each arm's denominator is its
+// graded runs, so an incomplete run is never counted as a failed expectation.
+function printComparison(ev, gradings, runs) {
+  const { with: withSkill, without } = gradings;
+  const count = (arm, id) => `${arm.filter((g) => g.expectations.find((e) => e.id === id).passed).length}/${arm.length}`;
+  console.log(`\neval ${ev.id}: runs that passed each expectation (with skill | without skill)`);
+  ev.expectations.forEach((text, i) => {
+    console.log(`  ${count(withSkill, i + 1)} | ${count(without, i + 1)}  ${i + 1}. ${text}`);
+  });
+  const missing = runs * 2 - withSkill.length - without.length;
+  if (missing) console.log(`  ⚠  ${missing} of ${runs * 2} runs produced no grade and are not counted`);
+}
+
+function runBehavioral(skillName, dryRun, { record = false, model, evalId = null, compare = false, runs } = {}) {
   if (!skillName || !VALID_SKILL_NAME.test(skillName)) {
     console.error(`Invalid skill name: "${skillName}" — must be kebab-case (e.g. "my-skill")`);
     process.exit(1);
@@ -679,17 +694,36 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
   if (!dryRun) fs.mkdirSync(RESULTS_DIR, { recursive: true });
   let failures = 0;
 
-  for (const ev of selected) {
+  // One job per executor run. A comparison alternates its arms, so drift in the
+  // service during a long session lands on both.
+  const jobs = selected.flatMap((ev) => {
+    const base = path.join(RESULTS_DIR, `${skillName}.eval-${ev.id}`);
+    if (!compare) return [{ ev, base, arm: 'with', label: `eval ${ev.id}` }];
+    return Array.from({ length: runs }, (_, i) => ['with', 'without'].map((arm) => ({
+      ev, arm, base: `${base}.${arm}-${i + 1}`, label: `eval ${ev.id} (${arm} skill, run ${i + 1}/${runs})`,
+    }))).flat();
+  });
+  const gradings = new Map(selected.map((ev) => [ev, { with: [], without: [] }]));
+  if (compare && !dryRun) {
+    // A shorter comparison must not leave an earlier one's extra runs beside it.
+    // Records and their grading attempts are kept: they are never overwritten.
+    const stale = new RegExp(`^${skillName}\\.eval-(${selected.map((ev) => ev.id).join('|')})\\.(with|without)-\\d+\\.(grading|execution)\\.`);
+    for (const file of fs.readdirSync(RESULTS_DIR)) {
+      if (stale.test(file)) fs.rmSync(path.join(RESULTS_DIR, file));
+    }
+  }
+
+  for (const { ev, arm, base, label } of jobs) {
     const kind = ev.kind || 'execution';
     const fixtureRequired = kind !== 'dialogue';
     const fixtures = (ev.files || []).length;
     if (!EVAL_KINDS.has(kind)) {
-      console.error(`eval ${ev.id} has unknown kind "${kind}"; run the deterministic eval gate first`);
+      console.error(`${label} has unknown kind "${kind}"; run the deterministic eval gate first`);
       failures++;
       continue;
     }
     if (fixtureRequired && !fixtures) {
-      console.error(`eval ${ev.id} has no fixtures; run the deterministic eval gate first`);
+      console.error(`${label} has no fixtures; run the deterministic eval gate first`);
       failures++;
       continue;
     }
@@ -697,17 +731,16 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       const artifact = kind === 'dialogue'
         ? 'dialogue transcript; no fixture required'
         : `execution trace in workspace + ${fixtures} fixture(s)`;
-      console.log(`[dry-run] eval ${ev.id}: ${artifact}; claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS} --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md> < prompt-on-stdin`);
+      console.log(`[dry-run] ${label}: ${artifact}; claude -p --setting-sources "" --strict-mcp-config --disable-slash-commands --verbose --output-format stream-json --permission-mode acceptEdits --allowedTools ${EXECUTOR_TOOLS}${arm === 'with' ? ` --add-dir <staged skill resources> --append-system-prompt <${skillName}/SKILL.md>` : ''} < prompt-on-stdin`);
       if (model) console.log(`[dry-run] executor and grader model: ${model}`);
-      if (record) console.log('[dry-run] save generation record before grading, listing the staged skill resources');
+      if (record) console.log(`[dry-run] save generation record before grading, ${arm === 'with' ? 'listing the staged skill resources' : 'marked as run without the skill'}`);
       continue;
     }
-    const base = path.join(RESULTS_DIR, `${skillName}.eval-${ev.id}`);
     clearGradingSlot(base);
     const workspace = kind === 'dialogue'
       ? fs.mkdtempSync(path.join(os.tmpdir(), 'agent-skills-dialogue-eval-'))
       : materializeWorkspace(ev);
-    console.log(`eval ${ev.id}: executing ${kind} eval in ${workspace} ...`);
+    console.log(`${label}: executing ${kind} eval in ${workspace} ...`);
     // stream-json + verbose captures the full transcript. Execution grading
     // uses tool calls as evidence; dialogue grading uses conversational turns.
     // An explicit permission mode + tool allowlist lets the agent actually
@@ -718,7 +751,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
     try {
     resources = stageSkillResources(ROOT, skillName);
     // List what was staged before the executor can touch the copy.
-    const staged = record ? listStaged(resources.root) : null;
+    const staged = record && arm === 'with' ? listStaged(resources.root) : [];
     const skillText = fs.readFileSync(path.join(resources.skillDir, 'SKILL.md'), 'utf8');
     const skillPrompt = [
       `Base directory for this skill: ${resources.skillDir}`,
@@ -735,8 +768,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
         ['-p', ...ISOLATION_FLAGS, '--verbose', '--output-format', 'stream-json',
           '--permission-mode', 'acceptEdits',
           '--allowedTools', EXECUTOR_TOOLS,
-          '--add-dir', resources.root,
-          '--append-system-prompt', skillPrompt,
+          ...(arm === 'with' ? ['--add-dir', resources.root, '--append-system-prompt', skillPrompt] : []),
           ...(model ? ['--model', model] : [])],
         { input: ev.prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, cwd: workspace, timeout: EXECUTOR_TIMEOUT_MS },
       );
@@ -748,12 +780,13 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
     if (failure) {
       fs.writeFileSync(`${base}.execution.raw.txt`, trace);
       fs.writeFileSync(`${base}.execution.error.txt`, `${failure}\n${executorError?.stderr || ''}`);
-      console.log(`  ✗  eval ${ev.id}: execution incomplete: ${failure}; raw execution retained`);
+      console.log(`  ✗  ${label}: execution incomplete: ${failure}; raw execution retained`);
       failures++;
       continue;
     }
     const saved = record ? saveRecord(base, {
-      skill_name: skillName, skill_text: skillText, eval: ev, trace,
+      ...(compare ? { arm } : {}),
+      skill_name: skillName, skill_text: arm === 'with' ? skillText : null, eval: ev, trace,
       run: { timestamp: startedAt, requested_model: model || null,
         executor_model: extractExecutorModel(trace), claude_version: version },
       // Every file staged for the executor (#584), relative to the staged root, with its digest.
@@ -769,7 +802,7 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       fs.writeFileSync(`${base}.execution.raw.txt`, trace);
       fs.writeFileSync(`${base}.grading.raw.txt`, raw);
       fs.writeFileSync(`${base}.grading.error.txt`, graderError);
-      console.log(`  ✗  eval ${ev.id}: ${gradingError}; execution and grading evidence retained`);
+      console.log(`  ✗  ${label}: ${gradingError}; execution and grading evidence retained`);
       failures++;
       continue;
     }
@@ -780,12 +813,14 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
       timestamp: new Date().toISOString(),
     };
     if (!persistGradingOutcome(base, grading, raw, runMeta)) {
-      console.log(`  ✗  eval ${ev.id}: ${gradingError} — raw saved to ${path.relative(ROOT, base)}.grading.raw.txt`);
+      console.log(`  ✗  ${label}: ${gradingError} — raw saved to ${path.relative(ROOT, base)}.grading.raw.txt`);
       failures++;
       continue;
     }
-    console.log(`eval ${ev.id}: ${grading.summary.passed}/${grading.summary.total} expectations passed -> ${path.relative(ROOT, base)}.grading.json`);
-    if (grading.summary.passed < grading.summary.total) failures++;
+    console.log(`${label}: ${grading.summary.passed}/${grading.summary.total} expectations passed -> ${path.relative(ROOT, base)}.grading.json`);
+    gradings.get(ev)[arm].push(grading);
+    // A comparison measures failed expectations; only an ungraded run fails it.
+    if (!compare && grading.summary.passed < grading.summary.total) failures++;
     } finally {
       // Clean up throwaway workspace to prevent leaking fixture data
       // into world-readable temp directories.
@@ -794,6 +829,9 @@ function runBehavioral(skillName, dryRun, { record = false, model, evalId = null
         try { fs.rmSync(directory, { recursive: true, force: true }); } catch { /* best-effort */ }
       }
     }
+  }
+  if (compare && !dryRun) {
+    for (const [ev, arms] of gradings) printComparison(ev, arms, runs);
   }
   process.exit(failures ? 1 : 0);
 }
@@ -804,9 +842,9 @@ function main(args = process.argv.slice(2)) {
   // Every option the runner reads. Booleans take no value; the rest consume
   // the next argument, so a value that happens to look like a flag name is
   // not mistaken for one.
-  const booleanOptions = new Set(['--dry-run', '--record']);
+  const booleanOptions = new Set(['--dry-run', '--record', '--compare']);
   const knownOptions = new Set([
-    ...booleanOptions, '--behavioral', '--eval', '--min-rank1', '--regrade', '--rubric', '--model',
+    ...booleanOptions, '--behavioral', '--eval', '--min-rank1', '--regrade', '--rubric', '--model', '--runs',
   ]);
   const seen = new Set();
   for (let i = 0; i < args.length; i++) {
@@ -840,6 +878,20 @@ function main(args = process.argv.slice(2)) {
       process.exit(1);
     }
     evalId = Number(raw);
+  }
+  const compare = args.includes('--compare');
+  if (compare && bIdx === -1) {
+    console.error('--compare requires --behavioral');
+    process.exit(1);
+  }
+  const runsIdx = args.indexOf('--runs');
+  let runs = 3;
+  if (runsIdx !== -1) {
+    runs = /^[1-9]\d*$/.test(args[runsIdx + 1] ?? '') ? Number(args[runsIdx + 1]) : NaN;
+    if (!compare || !Number.isSafeInteger(runs)) {
+      console.error('--runs must be a positive integer and requires --compare');
+      process.exit(1);
+    }
   }
   const replayIdx = args.indexOf('--regrade');
   const rubricIdx = args.indexOf('--rubric');
@@ -881,7 +933,7 @@ function main(args = process.argv.slice(2)) {
       console.error('--min-rank1 applies only to deterministic evals');
       process.exit(1);
     }
-    runBehavioral(args[bIdx + 1], dryRun, { record, model, evalId });
+    runBehavioral(args[bIdx + 1], dryRun, { record, model, evalId, compare, runs });
   } else {
     runDeterministic(minRank1);
   }

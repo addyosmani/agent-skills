@@ -99,6 +99,7 @@ function runBehavioralWithGrading(root, raw, options = {}) {
       fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-calls.txt'))}, executor ? 'executor\\n' : 'grader\\n');
       fs.appendFileSync(${JSON.stringify(path.join(root, 'claude-args.jsonl'))}, JSON.stringify(args) + '\\n');
       if (executor) { ${options.onExecute || ''} }
+      if (!executor) { ${options.onGrade || ''} }
       if (executor && ${JSON.stringify(Boolean(options.error))}) throw Object.assign(new Error('executor failed'), ${JSON.stringify(options.error || {})});
       return executor ? ${JSON.stringify(options.trace ?? '{"type":"result","subtype":"success","is_error":false,"result":"done"}\n')} : ${JSON.stringify(raw)};
     };
@@ -326,6 +327,11 @@ for (const [args, diagnostic] of [
   [['--behavioral', 'alpha-skill', '--record', 'extra'], /Unexpected argument: extra/],
   [['--behavioral', 'alpha-skill', '--record', '--record'], /Duplicate option: --record/],
   [['--regrade', 'run.json', '--rubric', 'case.json', '--regrade', 'other.json'], /Duplicate option: --regrade/],
+  [['--compare'], /--compare requires --behavioral/],
+  [['--behavioral', 'alpha-skill', '--runs', '3'], /--runs must be a positive integer and requires --compare/],
+  [['--behavioral', 'alpha-skill', '--compare', '--runs'], /--runs must be a positive integer/],
+  [['--behavioral', 'alpha-skill', '--compare', '--runs', '0'], /--runs must be a positive integer/],
+  [['--behavioral', 'alpha-skill', '--compare', '--runs', '1.5'], /--runs must be a positive integer/],
   [['--behavioral', 'alpha-skill', '--min-rank1', '95'], /--min-rank1 applies only to deterministic evals/],
 ]) {
   test(`rejects invalid CLI arguments before running evals: ${JSON.stringify(args)}`, () => {
@@ -367,6 +373,68 @@ test('accepts reordered behavioral flags and a negative integer eval id', () => 
     const result = run(root, ['--dry-run', '--eval', '-1', '--behavioral', 'alpha-skill']);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /\[dry-run\] eval -1/);
+    assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('--compare runs both arms, withholds the skill from one, and reports each arm', () => {
+  const root = makeSandbox();
+  try {
+    const results = path.join(root, 'evals/results');
+    fs.mkdirSync(results, { recursive: true });
+    // Left by an earlier, longer comparison and by an ordinary run.
+    fs.writeFileSync(path.join(results, 'alpha-skill.eval-1.with-9.grading.json'), 'stale');
+    fs.writeFileSync(path.join(results, 'alpha-skill.eval-1.grading.json'), 'ordinary');
+    const failing = JSON.stringify({
+      expectations: [{ id: 1, text: 'check', passed: false, evidence: 'missing' }],
+      summary: { passed: 0, failed: 1, total: 1, pass_rate: 0 },
+    });
+    // The grade follows the arm of the executor run it grades.
+    const result = runBehavioralWithGrading(root, passingGrading, {
+      args: ['--compare', '--runs', '2'],
+      execution: true,
+      onExecute: 'global.baseline = !args.includes("--append-system-prompt");',
+      onGrade: `if (global.baseline) return ${JSON.stringify(failing)};`,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /2\/2 \| 0\/2 {2}1\. The attached project is inspected/);
+    assert.doesNotMatch(result.stdout, /not counted/);
+    const executors = fs.readFileSync(path.join(root, 'claude-args.jsonl'), 'utf8').trim().split('\n')
+      .map(JSON.parse).filter((args) => args.includes('--output-format'));
+    assert.deepEqual(executors.map((args) => args.includes('--append-system-prompt')), [true, false, true, false]);
+    assert.deepEqual(executors.map((args) => args.includes('--add-dir')), [true, false, true, false]);
+    assert.deepEqual(fs.readdirSync(results).sort(), [
+      'alpha-skill.eval-1.grading.json',
+      'alpha-skill.eval-1.with-1.grading.json', 'alpha-skill.eval-1.with-2.grading.json',
+      'alpha-skill.eval-1.without-1.grading.json', 'alpha-skill.eval-1.without-2.grading.json',
+    ]);
+    assert.equal(fs.readFileSync(path.join(results, 'alpha-skill.eval-1.grading.json'), 'utf8'), 'ordinary');
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('--compare leaves an incomplete run out of the counts and exits nonzero', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, {
+      args: ['--compare', '--runs', '1'],
+      onExecute: 'if (!args.includes("--append-system-prompt")) throw new Error("no baseline");',
+    });
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /1\/1 \| 0\/0 /);
+    assert.match(result.stdout, /1 of 2 runs produced no grade and are not counted/);
+    assert.ok(fs.existsSync(path.join(root, 'evals/results/alpha-skill.eval-1.without-1.execution.error.txt')));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('--compare defaults to three runs per arm and its dry run shows both arms', () => {
+  const root = makeSandbox();
+  try {
+    const result = runBehavioralWithGrading(root, passingGrading, { args: ['--compare', '--dry-run'] });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const plan = result.stdout.trim().split('\n');
+    assert.equal(plan.length, 6);
+    assert.equal(plan.filter((line) => line.includes('--append-system-prompt')).length, 3);
+    assert.equal(fs.existsSync(path.join(root, 'claude-calls.txt')), false);
     assert.equal(fs.existsSync(path.join(root, 'evals/results')), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
@@ -1486,6 +1554,49 @@ test('a regrade keeps its attempt and exits cleanly when the grader fails', t =>
   const failed = attempts.find(a => a.historical);
   assert.equal(failed.status, 'error');
   assert.match(failed.error, /grader unavailable/);
+});
+
+test('--compare --record keeps both arms, survives another comparison, and regrades each', t => {
+  const s = recordedSandbox(t, 'execution');
+  const args = ['--behavioral', 'alpha-skill', '--compare', '--runs', '1', '--record'];
+  assert.equal(s.run(args).status, 0);
+  const first = s.records();
+  assert.equal(first.length, 2);
+  const before = first.map((file) => fs.readFileSync(file, 'utf8'));
+  assert.equal(s.run(args).status, 0);
+  assert.equal(s.records().length, 4);
+  assert.deepEqual(first.map((file) => fs.readFileSync(file, 'utf8')), before);
+  const evidence = Object.fromEntries(first.map((file) => {
+    const e = JSON.parse(fs.readFileSync(file, 'utf8')).evidence;
+    return [e.arm, e];
+  }));
+  assert.match(evidence.with.skill_text, /# alpha-skill/);
+  assert.ok(evidence.with.staged.length);
+  assert.equal(evidence.without.skill_text, null);
+  assert.deepEqual(evidence.without.staged, []);
+  for (const file of first) {
+    const replay = s.run(['--regrade', file, '--rubric', s.caseFile]);
+    assert.equal(replay.status, 0, replay.stdout + replay.stderr);
+    assert.match(replay.stdout, /\((with|without) skill\); no executor run/);
+  }
+});
+
+test('rejects a record whose arm contradicts its skill evidence, even with a valid digest', t => {
+  const s = recordedSandbox(t);
+  assert.equal(s.run(['--behavioral', 'alpha-skill', '--compare', '--runs', '1', '--record']).status, 0);
+  const calls = s.calls().length;
+  for (const file of s.records()) {
+    const { evidence } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    for (const arm of [evidence.arm === 'with' ? 'without' : 'with', 'other']) {
+      const altered = { ...evidence, arm };
+      const sha256 = require('node:crypto').createHash('sha256').update(JSON.stringify(altered)).digest('hex');
+      fs.writeFileSync(file, JSON.stringify({ version: 1, sha256, evidence: altered }));
+      const replay = s.run(['--regrade', file, '--rubric', s.caseFile]);
+      assert.equal(replay.status, 1);
+      assert.match(replay.stderr, /Invalid behavioral record evidence/);
+    }
+  }
+  assert.equal(s.calls().length, calls);
 });
 
 test('record dry-run and replay dry-run make no Claude calls or output changes', t => {

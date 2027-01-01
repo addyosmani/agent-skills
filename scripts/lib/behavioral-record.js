@@ -53,6 +53,14 @@ function validStaged(staged, skillName, skillText) {
     staged.find((f) => f.path === `${prefix}SKILL.md`)?.sha256 === sha256(skillText);
 }
 
+// A comparison's no-skill run records that nothing was supplied. Every other
+// record, including those from before comparisons, must carry the staged skill.
+function validSkillEvidence({ arm, skill_name, skill_text, staged }) {
+  if (arm === 'without') return skill_text === null && Array.isArray(staged) && !staged.length;
+  return (arm === undefined || arm === 'with') && typeof skill_text === 'string' &&
+    validStaged(staged, skill_name, skill_text);
+}
+
 function saveRecord(base, evidence) {
   const file = `${base}.${randomUUID()}.record.json`;
   const record = { version: 1, sha256: digest(evidence), evidence };
@@ -82,9 +90,8 @@ function loadReplay(file, rubricFile) {
   const evidence = record.evidence;
   if (!evidence || digest(evidence) !== record.sha256) throw new Error('Record integrity check failed');
   validateEval(evidence.eval);
-  if (typeof evidence.trace !== 'string' || typeof evidence.skill_text !== 'string' ||
-      typeof evidence.skill_name !== 'string' || !evidence.run ||
-      !validStaged(evidence.staged, evidence.skill_name, evidence.skill_text)) {
+  if (typeof evidence.trace !== 'string' || typeof evidence.skill_name !== 'string' ||
+      !evidence.run || !validSkillEvidence(evidence)) {
     throw new Error('Invalid behavioral record evidence');
   }
   const rubric = JSON.parse(fs.readFileSync(rubricFile, 'utf8'));
@@ -129,7 +136,7 @@ function gradeRecorded(file, record, ev, model, historical, grade) {
 
 function runRegrade(file, rubricFile, { dryRun, model }, grade) {
   const { record, ev } = loadReplay(file, rubricFile);
-  console.log(`Historical regrade: ${record.evidence.skill_name} eval ${ev.id}; no executor run.`);
+  console.log(`Historical regrade: ${record.evidence.skill_name} eval ${ev.id}${record.evidence.arm ? ` (${record.evidence.arm} skill)` : ''}; no executor run.`);
   console.log(`Grading the saved trace; the original run staged ${record.evidence.staged.length} file(s), listed in the record. This is not a fresh skill test.`);
   if (dryRun) return 0;
   const { grading, gradingError } = gradeRecorded(file, record, ev, model, true, grade);
