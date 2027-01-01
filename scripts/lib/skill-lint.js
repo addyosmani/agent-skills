@@ -307,6 +307,11 @@ function parseFrontmatter(content) {
  *   description: `skill` does X      a value opening with a YAML indicator
  *                                    (` @ % * ,) or a one-line | / > header
  *
+ *
+ * One valid shape is rejected as well: a plain value continued on an indented
+ * line. parseFrontmatter reads only the first line, so the length limit, the
+ * trigger check and the routing evals would all judge a cut-off description.
+ *
  * It is not a YAML implementation. This repo has no package.json and therefore
  * no parser to depend on, so the check stays a small set of rules aimed at the
  * classes actually observed to break a host. No current frontmatter uses block
@@ -335,6 +340,17 @@ function frontmatterYamlErrors(content) {
     if (colonIdx === -1) return;
     const value = line.slice(colonIdx + 1).trim();
     if (!value) return;
+
+    // A plain value only: quotes that close on a later line are reported below,
+    // and a block scalar or a collection may span lines.
+    const next = lines.slice(i + 1).find((l) => l.trim());
+    if (/^\S/.test(line) && /^[^"'|>[{#&]/.test(value) && /^\s+[^\s#]/.test(next ?? '')) {
+      errors.push(
+        `Frontmatter line ${lineNo} has a value that continues on the next line — ` +
+        `the checks here read one line, so the rest would go unchecked; write the value on one line`
+      );
+      return;
+    }
 
     const quote = value[0] === '"' || value[0] === "'" ? value[0] : null;
     if (quote) {

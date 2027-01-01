@@ -500,6 +500,27 @@ test('a duplicate key is not reported, because YAML accepts it', () => {
   assert.deepEqual(yamlErrors(result), []);
 });
 
+test('a plain value continued on an indented line is rejected', () => {
+  // Valid YAML, but only the first line was read: this description is over the
+  // 1024-character limit and passed.
+  const content = fmLines('description: Designs alphas. Use when you need alpha', `  ${'and more '.repeat(200)}`);
+  const errors = yamlErrors(lintSkillContent('alpha', content, KNOWN));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /^Frontmatter line 3 has a value that continues on the next line/);
+});
+
+test('indented lines under an empty key or a block scalar are not continuations', () => {
+  for (const lines of [
+    ['metadata:', '  owner: team'],
+    ['metadata: # details', '  owner: team'],
+    ['compatibility: |', '  first', '  second'],
+    ['license: MIT', '  # a comment', 'metadata:', '  owner: team'],
+  ]) {
+    const result = lintSkillContent('alpha', fmLines('description: Use when you need alpha', ...lines), KNOWN);
+    assert.deepEqual(yamlErrors(result), [], lines.join('\n'));
+  }
+});
+
 test('the error names the line so the fix is obvious', () => {
   const result = lintSkillContent(
     'alpha',
