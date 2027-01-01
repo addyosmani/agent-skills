@@ -61,7 +61,7 @@ const KEBAB_CASE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // Reject negated forms ("Do not use when …", "Don't use when …") — those
 // describe exclusions, not trigger conditions.
 const DESCRIPTION_TRIGGER        = /\buse (this )?when\b|\buse (before|after|during)\b/i;
-const DESCRIPTION_TRIGGER_NEGATE = /\b(do not|don't|never) use (this )?(when|before|after|during)\b/i;
+const DESCRIPTION_TRIGGER_NEGATE = /\b(do not|don['’]t|never) use (this )?(when|before|after|during)\b/i;
 // Same pattern, global — used to strip *every* negated clause before checking
 // whether a positive trigger remains. Without /g only the first is removed, so
 // a description carrying two or more negated clauses and no positive one would
