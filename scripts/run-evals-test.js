@@ -1046,6 +1046,66 @@ test('replaces paraphrased grader text with the declared expectation', () => {
   assert.equal(result.expectations.find((r) => r.id === 2).text, 'second expectation');
 });
 
+test('parses fenced grading JSON when surrounding prose contains braces', () => {
+  const expectations = ['first expectation'];
+  const grading = {
+    expectations: [{ id: 1, text: 'first expectation', passed: true, evidence: 'observed' }],
+    summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
+  };
+  const json = JSON.stringify(grading, null, 2);
+
+  const before = `The trace logged {status: 200}.\n\n\`\`\`json\n${json}\n\`\`\``;
+  assert.deepEqual(parseGrading(before, expectations), grading);
+
+  const after = `\`\`\`json\n${json}\n\`\`\`\n\nNote: verified {ok: true}.`;
+  assert.deepEqual(parseGrading(after, expectations), grading);
+
+  const priorJson = `Tool output was {"ok": true}.\n\n\`\`\`json\n${json}\n\`\`\``;
+  assert.deepEqual(parseGrading(priorJson, expectations), grading);
+});
+
+test('parses unfenced grading JSON surrounded by braces or unmatched opening brace', () => {
+  const expectations = ['first expectation'];
+  const grading = {
+    expectations: [{ id: 1, text: 'first expectation', passed: true, evidence: 'observed' }],
+    summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
+  };
+  const json = JSON.stringify(grading);
+
+  const surrounded = `Saw {status: 200} before:\n${json}\nTrailing {note}.`;
+  assert.deepEqual(parseGrading(surrounded, expectations), grading);
+
+  const unmatchedOpen = `Saw { in log:\n${json}`;
+  assert.deepEqual(parseGrading(unmatchedOpen, expectations), grading);
+});
+
+test('preserves braces and escaped quotes inside evidence when prose has braces', () => {
+  const expectations = ['first expectation'];
+  const grading = {
+    expectations: [{ id: 1, text: 'first expectation', passed: true, evidence: 'matched {"ok": true} and }' }],
+    summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
+  };
+  const raw = `Log prefix {a: 1}\n${JSON.stringify(grading)}\nLog suffix {b: 2}`;
+
+  assert.deepEqual(parseGrading(raw, expectations), grading);
+});
+
+test('reports blank evidence on fenced grading JSON even when prose contains braces', () => {
+  const expectations = ['first expectation'];
+  const raw = `Context {status: 200}\n\n\`\`\`json\n${JSON.stringify({
+    expectations: [{ id: 1, text: 'first expectation', passed: true, evidence: '   ' }],
+    summary: { passed: 1, failed: 0, total: 1, pass_rate: 1 },
+  })}\n\`\`\``;
+  let reason = null;
+
+  assert.equal(parseGrading(raw, expectations, (r) => { reason = r; }), null);
+  assert.equal(reason, 'grader returned blank evidence');
+});
+
+test('returns null when output contains only non-grading JSON objects', () => {
+  assert.equal(parseGrading('Tool output was {"ok": true}.', ['first expectation']), null);
+});
+
 // ---------- persistGradingOutcome stale-cleanup tests ----------
 
 test('rejected grading writes raw output', () => {

@@ -514,16 +514,78 @@ function initializeWorkspace(ev, workspace) {
   return workspace;
 }
 
-function parseGrading(raw, expectations, onInvalid = () => {}) {
-  // Grader output may arrive fenced; extract the JSON object and validate shape.
-  const m = raw.match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  let g;
+function tryParseJsonObject(text) {
   try {
-    g = JSON.parse(m[0]);
+    const parsed = JSON.parse(text.trim());
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
+}
+
+function extractBalancedJsonObjects(raw) {
+  const candidates = [];
+  const lastClose = raw.lastIndexOf('}');
+  if (lastClose === -1) return candidates;
+
+  let pos = 0;
+  while (pos <= lastClose) {
+    const start = raw.indexOf('{', pos);
+    if (start === -1 || start > lastClose) break;
+
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    let matchedEnd = -1;
+
+    for (let i = start; i < raw.length; i++) {
+      const ch = raw[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+      if (ch === '"') inString = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) {
+          matchedEnd = i;
+          break;
+        }
+      }
+    }
+
+    if (matchedEnd !== -1) {
+      const parsed = tryParseJsonObject(raw.slice(start, matchedEnd + 1));
+      if (parsed) {
+        candidates.push(parsed);
+        pos = matchedEnd + 1;
+        continue;
+      }
+    }
+    pos = start + 1;
+  }
+  return candidates;
+}
+
+const FENCED_BLOCK_RE = /^ {0,3}(`{3,}|~{3,})[^\r\n]*\r?\n([\s\S]*?)\r?\n {0,3}\1[ \t]*(?:\r?\n|$)/gm;
+
+function extractGradingCandidates(raw) {
+  const direct = tryParseJsonObject(raw);
+  if (direct) return [direct];
+
+  const candidates = [];
+  for (const match of raw.matchAll(FENCED_BLOCK_RE)) {
+    const fenced = tryParseJsonObject(match[2]);
+    if (fenced) candidates.push(fenced);
+  }
+  candidates.push(...extractBalancedJsonObjects(raw));
+  return candidates;
+}
+
+function validateGradingObject(g, expectations, onInvalid) {
   const results = g.expectations;
   const summary = g.summary;
   const n = Array.isArray(expectations) ? expectations.length : 0;
@@ -564,6 +626,19 @@ function parseGrading(raw, expectations, onInvalid = () => {}) {
   // outcome, so recompute it rather than discarding the whole grading.
   summary.pass_rate = passRate;
   return g;
+}
+
+function parseGrading(raw, expectations, onInvalid = () => {}) {
+  // Grader output may arrive fenced or wrapped in prose containing braces.
+  let invalidReason = null;
+  for (const candidate of extractGradingCandidates(raw)) {
+    const grading = validateGradingObject(candidate, expectations, (reason) => {
+      invalidReason = reason;
+    });
+    if (grading) return grading;
+  }
+  if (invalidReason) onInvalid(invalidReason);
+  return null;
 }
 
 function extractExecutorModel(trace) {
