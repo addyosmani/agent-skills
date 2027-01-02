@@ -44,13 +44,19 @@ process.chdir(top);
 const mergeBase = git(['merge-base', base, 'HEAD'])?.trim();
 if (!mergeBase) bail('no merge base against ' + base);
 
-// Unified diff plus untracked files (git diff alone cannot see new files).
-const tracked = git(['diff', '--unified=0', mergeBase, '--']);
+// Unified diff plus untracked files (git diff alone cannot see new files). core.quotePath=false
+// keeps a path with non-ASCII bytes as written: by default git prints it quoted and octal-escaped
+// ("caf\303\251.js"), which names no file and ends in a quote.
+const DIFF = ['-c', 'core.quotePath=false', 'diff', '--unified=0'];
+const tracked = git([...DIFF, mergeBase, '--']);
 if (tracked === null) bail('could not diff against ' + mergeBase);
-const untrackedFiles = git(['ls-files', '--others', '--exclude-standard']);
+// -z lists each path exactly as it is on disk. Without it a name git quotes (one holding a double
+// quote, a backslash or a tab) is handed on in its quoted form, `git diff --no-index` cannot open
+// that, and its exit 1 with no output reads as a file with nothing in it.
+const untrackedFiles = git(['ls-files', '--others', '--exclude-standard', '-z']);
 if (untrackedFiles === null) bail('could not list untracked files');
-const untracked = untrackedFiles.split('\n').filter(Boolean).map((f) => {
-  const d = git(['diff', '--no-index', '--unified=0', '/dev/null', f], { diffExit: true });
+const untracked = untrackedFiles.split('\0').filter(Boolean).map((f) => {
+  const d = git([...DIFF, '--no-index', '/dev/null', f], { diffExit: true });
   if (d === null) bail('could not diff untracked file ' + f);
   return d;
 }).join('\n');
