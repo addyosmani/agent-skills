@@ -118,6 +118,10 @@ const cases = [
   ['a skipped test in a new untracked file is a violation', 1, (root) => {
     fs.writeFileSync(path.join(root, 'new.test.js'), "test.skip('regression', () => {});\n");
   }],
+  // Git writes a name with non-ASCII bytes as a quoted, octal-escaped string unless told not to.
+  ['a suppression in a new untracked file with a non-ASCII name is a violation', 1, (root) => {
+    fs.writeFileSync(path.join(root, '新.js'), '// @ts-ignore\nmodule.exports = 1;\n');
+  }],
   ['a suppression in a staged new file is a violation', 1, (root) => {
     fs.writeFileSync(path.join(root, 'new.js'), '// @ts-ignore\nmodule.exports = 1;\n');
     git(root, 'add', '-A');
@@ -174,6 +178,17 @@ for (const [name, expectedExit, mutate] of cases) {
   });
 }
 
+// Git quotes a name that holds a double quote whatever core.quotePath says, so only a NUL-separated
+// listing hands the real name on. Windows allows no such file name.
+test('floor guard: a suppression in a new untracked file with a double quote in its name is a violation', (t) => {
+  if (process.platform === 'win32') return t.skip('a file name cannot hold a double quote on Windows');
+  const root = makeRepo();
+  fs.writeFileSync(path.join(root, 'say "hi".js'), '// @ts-ignore\nmodule.exports = 1;\n');
+  const result = runGuard(root);
+  assert.equal(result.status, 1, `stdout: ${result.stdout}\nstderr: ${result.stderr}`);
+  assert.match(result.stderr, /\[silenced-checker\]/);
+});
+
 test('floor guard: a removed exception row is silent', () => {
   const root = makeRepo();
   editConstraints(root, '| W1 | no-explicit-any | @owner | 2026-11-01 |\n', '');
@@ -205,6 +220,7 @@ const TEST_FILES = [
   ['lib/api_spec.rb', 'expect(api).to eq(1)'],
   ['src/ApiSpec.scala', 'assert(api == 1)'],
   ['src/ApiTests.cs', 'Assert.Equal(1, Api()); // assert'],
+  ['tests/新.js', 'expect(api()).toBe(1);'], // a non-ASCII name, which git quotes by default
 ];
 
 for (const [name, assertion] of TEST_FILES) {
