@@ -189,6 +189,35 @@ test('floor guard: a missing merge base exits 2, never 0', () => {
   assert.equal(result.status, 2, result.stderr);
 });
 
+// Node keeps at most 1 MiB of a child's output unless told otherwise. A diff larger than that is
+// ordinary (a regenerated lockfile, a vendored file), and it must be read, not reported as a git
+// failure.
+test('floor guard: a new file larger than 1 MiB is still read', () => {
+  const root = makeRepo();
+  const generated = path.join(root, 'generated.js');
+  fs.writeFileSync(generated, 'const a = 1;\n'.repeat(100000));
+  const clean = runGuard(root);
+  assert.equal(clean.status, 0, clean.stderr);
+
+  fs.appendFileSync(generated, '// @ts-ignore\n');
+  const flagged = runGuard(root);
+  assert.equal(flagged.status, 1, flagged.stderr);
+  assert.match(flagged.stderr, /\[silenced-checker\] generated\.js:100001/);
+});
+
+test('floor guard: a tracked change larger than 1 MiB is still read', () => {
+  const root = makeRepo();
+  const app = path.join(root, 'app.js');
+  fs.writeFileSync(app, 'const a = 1;\n'.repeat(100000) + 'module.exports = 1;\n');
+  const clean = runGuard(root);
+  assert.equal(clean.status, 0, clean.stderr);
+
+  fs.appendFileSync(app, '// @ts-ignore\n');
+  const flagged = runGuard(root);
+  assert.equal(flagged.status, 1, flagged.stderr);
+  assert.match(flagged.stderr, /\[silenced-checker\] app\.js:100002/);
+});
+
 // A test file is known by its name or by its folder, and projects use many of both.
 const TEST_FILES = [
   ['src/__tests__/api.js', 'expect(api()).toBe(1);'],
